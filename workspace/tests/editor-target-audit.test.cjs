@@ -77,3 +77,25 @@ test('legacy and translated fourth sections retain their original identity and f
   assert.deepEqual(b.operations,['edit','format']);assert.ok(b.inheritedOperations.includes('remove-with-example'));
  }
 });
+
+
+test('formatted Common catalog fields reopen repeatedly without losing original nodes, values or format records',()=>{
+ for(const [chapter,slot,key] of [['c1','c1.block-3','Text 2'],['c2','c2.block-14','Text 3'],['c2','c2.block-24','Text 2']]){
+  const document=parseHTML(read('common/aiwise-'+chapter+'-final.html')).document;
+  const window=loadRuntime();vm.runInNewContext(read('workspace/studio-editing.js'),{window,document});
+  const M=window.AIWiseStudioBlocks,blocks=window.AIWiseCommonContent.catalog(document,chapter);
+  const row=JSON.parse(read('content/approved/nl/common/'+chapter+'.json'));
+  const values=clone(row.slots),block=blocks.find(b=>b.path===slot),ref=block.nodes[Object.keys(block.fields).indexOf(key)];
+  assert.ok(values._studio.formats.some(f=>f.slot===slot&&f.path[0]===key));
+  const original=JSON.stringify(values),s={values,commonBlocks:blocks,isCommon:true,locale:'nl',layoutEnabled:true,blocksEnabled:true};
+  for(let pass=0;pass<3;pass++){
+   M.restore(document);M.common(document,values,blocks);
+   assert.equal(ref.parentElement,null,'preview temporarily detaches original text node');
+   const wrap=document.createElement('label'),input=document.createElement('textarea');input.value=values[slot][key];
+   window.AIWiseStudioEditing.field(s,wrap,input,slot,[key]);
+   assert.ok(wrap.querySelector('.cs-formatbar'),'formatting remains available on reopen');
+   assert.equal(JSON.stringify(values),original,'opening and previewing must be read-only');
+  }
+  M.restore(document);assert.ok(ref.parentElement,'original identity restored');
+ }
+});

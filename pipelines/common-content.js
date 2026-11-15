@@ -111,6 +111,11 @@
   }
   // Retain original Text nodes so repeated preview renders cannot change positional labels.
   const replaced = new WeakMap();
+  // Rich preview spans temporarily detach catalog Text nodes. Resolve their live
+  // host without recataloguing (which would change positional field identities).
+  function textHost(node) {
+    return node?.parentElement || (replaced.get(node?.ownerDocument)||[]).find(pair=>pair.node===node)?.wrapper.parentElement || null;
+  }
   function restore(doc,group='common') {
     const pairs=replaced.get(doc)||[];for(const pair of pairs.filter(p=>p.group===group)){if(pair.wrapper.parentNode)pair.wrapper.replaceWith(pair.node);}
     replaced.set(doc,pairs.filter(p=>p.group!==group));
@@ -216,7 +221,7 @@
     if(!field&&(!valid(value[key],value)||!valid(base[key],base)))return false;
     return Object.keys(base).filter(k=>field||k!==key).every(k=>k==='typing_note'&&!Object.hasOwn(value,k)&&Object.hasOwn(base,'typing')||validCopy(value[k],base[k],k))&&Object.keys(value).every(k=>!field&&k===key||Object.hasOwn(base,k)||k==='typing_note'&&Object.hasOwn(base,'typing')&&typeof value[k]==='string');
   }
-  window.AIWiseStudioBlocks={key,sizes,templates,clone,plain,rich,format,valid,validRuns,validSAT,validCopy,clean,extension,renderRuns,replaceText,restore,nodes,candidates,common,course,exampleBox,exampleIndex,boxFamily,unknownFamily,unknownBox,unknownFor,unknownTitle};
+  window.AIWiseStudioBlocks={key,sizes,templates,clone,plain,rich,format,valid,validRuns,validSAT,validCopy,clean,extension,renderRuns,replaceText,textHost,restore,nodes,candidates,common,course,exampleBox,exampleIndex,boxFamily,unknownFamily,unknownBox,unknownFor,unknownTitle};
 })();
 
 /* Shared text catalog and safe approved-content renderer. Course slots are excluded. */

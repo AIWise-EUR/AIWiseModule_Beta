@@ -33,7 +33,8 @@ const server=http.createServer((req,res)=>{
  if(process.env.EDITOR_SOURCE_DIR&&['/workspace/studio-editing.js','/workspace/content-studio.js'].includes(url.pathname))file=path.join(process.env.EDITOR_SOURCE_DIR,path.basename(file));
  try{res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'})[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
 });
-(async()=>{
+module.exports={server,root};
+if(require.main===module)(async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
  let browser;
  try{

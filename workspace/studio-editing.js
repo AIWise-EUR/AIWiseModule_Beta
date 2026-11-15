@@ -98,7 +98,7 @@
   function field(s,wrap,input,slot,path){
     if(!capabilities(s).boxTools)return;
     // Attributes and diagram labels stay plain; their DOM does not accept inline spans.
-    if(s.isCommon){const block=s.commonBlocks?.find(b=>b.path===slot),i=block&&Object.keys(block.fields).indexOf(path[0]);if(i===undefined||i<0||block.nodes[i].nodeType!==3||block.nodes[i].parentElement.closest('svg,title'))return;}
+    if(s.isCommon){const block=s.commonBlocks?.find(b=>b.path===slot),i=block&&Object.keys(block.fields).indexOf(path[0]);if(i===undefined||i<0||block.nodes[i].nodeType!==3||!M().textHost(block.nodes[i])||M().textHost(block.nodes[i]).closest('svg,title'))return;}
     const target=slotTarget(s,slot,path);
     toolbar(s,wrap,input,()=>target.readRuns()||M().rich(input.value),target.writeRuns);
   }

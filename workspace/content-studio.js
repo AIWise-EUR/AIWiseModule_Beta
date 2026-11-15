@@ -440,7 +440,7 @@
         input.addEventListener('input', () => {
           const editing=window.AIWiseStudioEditing;
           const targetPath=item.example!==undefined&&valuePath===item.path?[String(item.example),...path]:path;
-          const omitEmpty=path.at(-1)==='typing_note'&&!input.value&&!Object.hasOwn(item.example===undefined?s.base[item.path]:s.base[item.path][item.example],'typing_note');
+          const omitEmpty=path.at(-1)==='typing_note'&&!input.value&&!Object.hasOwn((item.example===undefined?s.base[item.path]:s.base[item.path]?.[item.example])??{},'typing_note');
           editing.editText(s,editing.slotTarget(s,valuePath,targetPath,{omitEmpty}),input.value,{notify:()=>{
             updatePreview(s);controls(s);
             message(s, s.blocked ? 'Preview edits only. Saving is unavailable until the saved draft is reset.' : dirty() ? 'Unsaved edits · Preview only.' : '', s.blocked);
