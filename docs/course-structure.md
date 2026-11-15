@@ -195,6 +195,10 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 ## Log
 
+- **2026-11-15** (Codex) Updated the portable verification guide and Claude prompt
+  to pin the corrected runtime at `6d8a1ec`, including negative fixtures and stateful
+  browser checks. Earlier review pins remain in Git history for reproduction.
+
 - **2026-11-15** (Codex) Applied independent review corrections in order: fixed
   formatted Common field reopening and optional notes on new examples; added explicit
   allowed shapes, negative fixtures and capability/empty-state contracts; compared
