@@ -5,7 +5,7 @@ function setup(values,extra={}){
  const {document}=parseHTML('<html><body><main><div data-slot="c2.examples"></div><div data-slot="c2.sat_example"></div></main><div id="editor"></div></body></html>');
  Object.defineProperty(document,'currentScript',{value:{hasAttribute:()=>true}});
  const window={},context={window,document,crypto,NodeFilter:{SHOW_TEXT:4}};
- for(const file of ['pipelines/common-content.js','workspace/layout-sync.js','workspace/studio-editing.js'])vm.runInNewContext(read(file),context);
+ for(const file of ['pipelines/common-content.js','workspace/layout-sync.js','workspace/editor-targets.js','workspace/studio-editing.js'])vm.runInNewContext(read(file),context);
  const E=window.AIWiseStudioEditing,host=document.getElementById('editor'),calls=[];
  const s={values:copy(values),base:copy(values),locale:'en',blocksEnabled:true,exampleBoxesEnabled:true,satPhasesEnabled:true,undo:[],redo:[],frame:{contentDocument:document},...extra};
  let item={path:'c2.examples',example:0};
@@ -125,4 +125,19 @@ test('language, capability, conflict and box-limit guards preserve existing edit
  }
  const values=examples();values._studio={version:1,formats:[],boxes:Array.from({length:50},(_,i)=>({...box(),id:'box-'+i,family:'box-'+i}))};
  const {s,E,host}=setup(values),before=JSON.stringify(s.values);E.unknownPanel(s,host,2);assert.ok(host.querySelector('textarea').disabled);assert.equal(JSON.stringify(s.values),before);
+});
+
+
+test('clearing an optional formatted note removes only its orphan overlay and Undo restores both',()=>{
+ const values=examples();values['c2.examples'][0].typing_note='Temporary';
+ values._studio={version:1,boxes:[box()],formats:[
+  {slot:'c2.examples',path:['0','typing_note'],runs:[{text:'Temporary',bold:true}]},
+  {slot:'c2.examples',path:['1','thinking'],runs:[{text:'Think 1',italic:true}]}
+ ]};
+ const {s,E,window,open,click}=setup(values),before=JSON.stringify(s.values);open();
+ E.editText(s,E.slotTarget(s,'c2.examples',['0','typing_note'],{omitEmpty:true}),'');
+ assert.equal(Object.hasOwn(s.values['c2.examples'][0],'typing_note'),false);
+ assert.equal(window.AIWiseStudioBlocks.valid(s.values._studio,s.values),true,'clearing an optional note must leave a saveable draft');
+ assert.equal(s.values._studio.formats.length,1);assert.deepEqual(s.values._studio.formats[0],values._studio.formats[1]);assert.deepEqual(s.values._studio.boxes,values._studio.boxes);
+ click('Undo');assert.equal(JSON.stringify(s.values),before);click('Redo');assert.equal(window.AIWiseStudioBlocks.valid(s.values._studio,s.values),true);
 });

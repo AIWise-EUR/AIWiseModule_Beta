@@ -6,7 +6,7 @@ function setup(){
  const {document}=parseHTML('<html><body><main><div data-slot="c2.sat_example" data-slot-type="sat-example"></div></main></body></html>');
  Object.defineProperty(document,'currentScript',{value:{src:'https://test/repo/pipelines/course-loader.js',hasAttribute:()=>true}});
  const window={},context={document,window,URL,URLSearchParams,console,NodeFilter:{SHOW_TEXT:4}};
- for(const p of ['pipelines/common-content.js','pipelines/course-loader.js','workspace/studio-editing.js'])vm.runInNewContext(read(p),context);
+ for(const p of ['pipelines/common-content.js','pipelines/course-loader.js','workspace/editor-targets.js','workspace/studio-editing.js'])vm.runInNewContext(read(p),context);
  return {document,window};
 }
 test('empty SAT cycles are hidden without modifying saved data; later cycles and exact rich-text paths stay intact',()=>{

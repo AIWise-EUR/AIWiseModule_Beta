@@ -14,16 +14,7 @@
     write();notify(s);
     if(reopen)s.blockEditing.open();
   }
-  function capabilities(s){
-    const language=s.locale==='en'||!!s.layoutEnabled;
-    return {
-      boxTools:!!s.blocksEnabled&&language,
-      examplePlacement:!!s.exampleBoxesEnabled&&language,
-      exampleText:!!s.blocksEnabled&&!!s.exampleBoxesEnabled&&language&&!s.blocked&&!s.layoutProblem,
-      satStructure:!!s.blocksEnabled&&!!s.satPhasesEnabled&&!s.blocked,
-      legacyTranslation:!!s.isCommon&&s.locale==='nl'&&!s.layoutEnabled
-    };
-  }
+  const targets=()=>window.AIWiseEditorTargets, capabilities=s=>targets().capabilities(s);
   function mutate(s,fn,reopen=false){if(s.layoutEnabled&&s.layoutProblem){s.blockEditing.message(s.layoutProblem);return;}change(s,fn,{reopen});}
   function formatRecord(s,slot,path){return s.values._studio?.formats.find(f=>f.slot===slot&&JSON.stringify(f.path)===JSON.stringify(path));}
   function textChanged(s,slot,path,text){const f=formatRecord(s,slot,path);if(f)editRuns(f,text);}
@@ -34,7 +25,13 @@
       writeText:text=>{
         if(!path.length){s.values[slot]=text;return;}
         const parent=path.slice(0,-1).reduce((value,key)=>value[key],s.values[slot]),key=path.at(-1);
-        if(omitEmpty&&!text)delete parent[key];else parent[key]=text;
+        if(omitEmpty&&!text){
+          delete parent[key];
+          // An omitted optional field cannot retain a format overlay: validators
+          // require every overlay to point at an existing string. Undo keeps both.
+          const f=formatRecord(s,slot,path);
+          if(f)s.values._studio.formats=s.values._studio.formats.filter(record=>record!==f);
+        }else parent[key]=text;
       }
     };
   }
@@ -97,8 +94,7 @@
   }
   function field(s,wrap,input,slot,path){
     if(!capabilities(s).boxTools)return;
-    // Attributes and diagram labels stay plain; their DOM does not accept inline spans.
-    if(s.isCommon){const block=s.commonBlocks?.find(b=>b.path===slot),i=block&&Object.keys(block.fields).indexOf(path[0]);if(i===undefined||i<0||block.nodes[i].nodeType!==3||!M().textHost(block.nodes[i])||M().textHost(block.nodes[i]).closest('svg,title'))return;}
+    if(!targets().field(s,slot,path,input.value).formatOffered)return;
     const target=slotTarget(s,slot,path);
     toolbar(s,wrap,input,()=>target.readRuns()||M().rich(input.value),target.writeRuns);
   }
@@ -204,11 +200,11 @@
         const boxes=s.values._studio?.boxes||[],scoped=boxes.filter(M().exampleBox);
         if(scoped.length&&!s.exampleBoxesEnabled)return;
         if(op==='duplicate'&&boxes.length+scoped.filter(b=>M().exampleIndex(b)===i).length>50)return;
-        if(op==='add'&&a.length<50)a.splice(i+1,0,{title:'New example',thinking:'',typing:'',processing:''});
-        if(op==='duplicate'&&a.length<50){a.splice(i+1,0,clone(a[i]));duplicate=i+1;}
+        if(op==='add'&&a.length<targets().listRule('c2.examples',[]).max)a.splice(i+1,0,{title:'New example',thinking:'',typing:'',processing:''});
+        if(op==='duplicate'&&a.length<targets().listRule('c2.examples',[]).max){a.splice(i+1,0,clone(a[i]));duplicate=i+1;}
         if(op==='up'&&i>0)[a[i-1],a[i]]=[a[i],a[i-1]];
         if(op==='down'&&i<a.length-1)[a[i+1],a[i]]=[a[i],a[i+1]];
-        if(op==='remove'&&a.length>1)a.splice(i,1);
+        if(op==='remove'&&a.length>targets().listRule('c2.examples',[]).min)a.splice(i,1);
         remapCollection(s,{slot:'c2.examples',indexPath:[],exampleBoxes:true},old,a,duplicate,i);
       },true);
       for(const [label,op] of [['Add same card','add'],['Duplicate card','duplicate'],['Move up','up'],['Move down','down'],['Remove card','remove']]){const control=button(label,()=>change(op));control.disabled=!!s.values._studio?.boxes.some(M().exampleBox)&&!s.exampleBoxesEnabled||op==='duplicate'&&(s.values._studio?.boxes.length||0)+(s.values._studio?.boxes.filter(b=>M().exampleBox(b)&&M().exampleIndex(b)===item.example).length||0)>50;actions.append(control);}
@@ -240,7 +236,7 @@
     container.append(note);
     const change=(index,kind)=>{
       if(!capabilities(s).satStructure)return;
-      if(kind!=='delete'&&sat.phases.length>=50)return;
+      if(kind!=='delete'&&sat.phases.length>=targets().listRule(item.path,['phases']).max)return;
       mutate(s,()=>{
         const before=sat.phases.slice();
         if(kind==='delete'){sat.phases.splice(index,1);s.satEditingIndex=undefined;}
@@ -255,7 +251,7 @@
     function addControls(index){
       const bar=document.createElement('div');bar.className='cs-formatbar';
       for(const [name,kind] of [['Add Self–AI box','ai'],['Add Self–Team box','team']]){
-        const b=button(name,()=>change(index,kind));b.disabled=!enabled||sat.phases.length>=50;bar.append(b);
+        const b=button(name,()=>change(index,kind));b.disabled=!enabled||sat.phases.length>=targets().listRule(item.path,['phases']).max;bar.append(b);
       }
       return bar;
     }

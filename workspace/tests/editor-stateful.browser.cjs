@@ -53,7 +53,10 @@ const assert=require('node:assert/strict');
    await start('psychology','c2',locale,'c2.examples');
    const length=await page.evaluate(()=>testState.values['c2.examples'].length);await select('c2.examples',length-1);await open();
    await page.getByRole('button',{name:'Add same card',exact:true}).click();await close();await select('c2.examples',length);await open();
-   input=page.locator('.cs-fields [name="typing_note"]');await input.fill('Temporary note');await input.fill('');
+   input=page.locator('.cs-fields [name="typing_note"]');await input.fill('Temporary note');
+   await input.evaluate(n=>{n.focus();n.setSelectionRange(0,9);n.dispatchEvent(new Event('select',{bubbles:true}));});
+   await input.locator('..').getByRole('button',{name:'Bold',exact:true}).click();await input.fill('');
+   assert.equal(await page.evaluate(()=>AIWiseStudioBlocks.valid(testState.values._studio,testState.values)),true);
    assert.equal(await page.evaluate(n=>Object.hasOwn(testState.values['c2.examples'][n],'typing_note'),length),false);
    await page.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await input.inputValue(),'Temporary note');
    await page.getByRole('button',{name:'Redo',exact:true}).click();assert.equal(await input.inputValue(),'');
@@ -112,6 +115,40 @@ const assert=require('node:assert/strict');
   await start('psychology','c2','nl','c2.sat_example',true);await open();
   assert.equal(await page.getByRole('button',{name:'Add Self–AI box',exact:true}).count(),0);
   assert.ok(await page.locator('.cs-fields [name="phases.0.steps.0.actor"]').count());await close();
+  // Exercise all supported added-box templates, including ones absent from approved data.
+  for(const template of ['gradient-row','fn-card','dual-card','sl-card','text']){
+   let selected;
+   for(const chapter of ['c1','c2','c3']){
+    await start('common',chapter,'en',0);
+    selected=await page.evaluate(template=>{
+     const M=AIWiseStudioBlocks;
+     const block=testState.commonBlocks.find(b=>!b.node.closest('header,footer,nav,svg')&&b.node.closest('main')&&M.candidates(b.node,template).length);
+     if(!block)return null;
+     const choices=M.templates.filter(t=>t!=='text').flatMap(type=>M.candidates(block.node,type).map(()=>type));
+     return {slot:block.path,index:choices.indexOf(template),chapter:testState.chapter};
+    },template);
+    if(selected)break;
+   }
+   assert.ok(selected,'template source '+template);await select(selected.slot);await open();
+   const previous=await page.evaluate(()=>testState.values._studio?.boxes.length||0);
+   if(template==='text')await page.getByRole('button',{name:'Add text box',exact:true}).click();
+   else await page.evaluate(index=>{
+    const menu=[...document.querySelectorAll('.cs-block-actions details')].find(n=>n.querySelector('summary')?.textContent==='Add same box after…');
+    menu.querySelectorAll('button')[index].click();
+   },selected.index);
+   assert.equal(await page.evaluate(()=>testState.values._studio.boxes.length),previous+1);
+   const box=page.locator('.cs-block-actions > fieldset').last(),field=box.locator('textarea').first();await field.fill(template+' preserved 🙂');
+   await field.evaluate(n=>{n.focus();n.setSelectionRange(0,4);n.dispatchEvent(new Event('select',{bubbles:true}));});
+   await field.locator('..').getByRole('button',{name:'Bold',exact:true}).click();
+   const state=await values(),id=await page.evaluate(()=>testState.values._studio.boxes.at(-1).id);
+   await box.getByRole('button',{name:'Duplicate',exact:true}).click();await page.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await values(),state);
+   await close();await open();assert.equal(await values(),state,'unsaved added box preserved');
+   assert.equal(await page.evaluate(id=>testState.frame.contentDocument.querySelectorAll('[data-studio-box="'+id+'"]').length,id),1);
+   await page.locator('[data-cs-save]').click();await page.waitForFunction(()=>document.querySelector('.cs-status').textContent.startsWith('Draft saved'));
+   const raw=await stored();await page.reload();await capture();await page.evaluate(({chapter,slot})=>startStudio('common',chapter,slot),selected);
+   await page.waitForFunction(()=>!document.querySelector('[data-cs-edit]').disabled);assert.deepEqual(JSON.parse(await values()),JSON.parse(state));assert.equal(await stored(),raw);
+   console.log('PASS added template '+template+' create/edit/format/duplicate/undo/reopen/save/restore');
+  }
   console.log('PASS empty AMD, XML chooser states, legacy Dutch box/SAT entry; '+inspected+' controls compared.');
   assert.deepEqual(errors,[]);console.log('PASS stateful regressions; no production access.');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

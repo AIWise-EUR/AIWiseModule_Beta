@@ -432,15 +432,16 @@
     function field(value, path, name, valuePath = item.path) {
       if (typeof value === 'string') {
         const wrap = document.createElement('label'); wrap.textContent = label(name);
-        const options = name === 'actor' ? ['self','ai','team'] : name === 'tag' && (valuePath==='c3.amd_example'||['adopt','modify','discard'].includes(value)) ? ['adopt','modify','discard'] : null;
-        const input = document.createElement(options ? 'select' : (['title','typing_note','heading','tag','name','label'].includes(name) || s.isCommon && name.startsWith('Heading')) ? 'input' : 'textarea');
-        if (options) (value===''?['',...options]:options).forEach(text => { const option = document.createElement('option'); option.value = text; option.textContent = text?label(text):'Choose an action…'; input.appendChild(option); });
+        const targets=window.AIWiseEditorTargets;
+        const targetPath=item.example!==undefined&&valuePath===item.path?[String(item.example),...path]:path;
+        const definition=targets.field(s,valuePath,targetPath,value),options=definition.choices;
+        const input=document.createElement(definition.control);
+        if(options)options.forEach(text=>{const option=document.createElement('option');option.value=text;option.textContent=text?label(text):'Choose an action…';input.appendChild(option);});
         input.setAttribute('aria-label',label(name)); input.name = path.join('.') || 'value'; input.value = value;
         if (input.tagName === 'TEXTAREA') input.rows = 5;
         input.addEventListener('input', () => {
           const editing=window.AIWiseStudioEditing;
-          const targetPath=item.example!==undefined&&valuePath===item.path?[String(item.example),...path]:path;
-          const omitEmpty=path.at(-1)==='typing_note'&&!input.value&&!Object.hasOwn((item.example===undefined?s.base[item.path]:s.base[item.path]?.[item.example])??{},'typing_note');
+          const omitEmpty=targets.omitEmptyNote(s,item,path,input.value);
           editing.editText(s,editing.slotTarget(s,valuePath,targetPath,{omitEmpty}),input.value,{notify:()=>{
             updatePreview(s);controls(s);
             message(s, s.blocked ? 'Preview edits only. Saving is unavailable until the saved draft is reset.' : dirty() ? 'Unsaved edits · Preview only.' : '', s.blocked);
@@ -448,7 +449,7 @@
         });
         if(!value.trim()){input.placeholder='Enter '+label(name).toLowerCase();const hint=document.createElement('small');hint.textContent='Empty field · add text in this language.';wrap.append(hint);}
         wrap.appendChild(input);
-        if(!options)window.AIWiseStudioEditing?.field(s,wrap,input,valuePath,item.example!==undefined&&valuePath===item.path?[String(item.example),...path]:path);
+        if(definition.formatOffered)window.AIWiseStudioEditing?.field(s,wrap,input,valuePath,targetPath);
         if(s.isCommon && s.translationSync)common().translationField(s,wrap,JSON.stringify(['field',valuePath,path[0]]));
         if(s.locale==='nl') {
           let original=s.englishBase[valuePath];
@@ -467,9 +468,9 @@
     if (typeof value === 'string') container.appendChild(field(value, [], 'Text'));
     else if (s.isCommon) { Object.entries(value).forEach(([name, text]) => container.appendChild(field(text, [name], name))); }
     else if (item.example !== undefined) {
-      ['title','thinking','typing_note','typing','processing'].forEach(key => container.appendChild(field(value[key] || '', [key], key)));
+      window.AIWiseEditorTargets.exampleFields.forEach(key => container.appendChild(field(value[key] || '', [key], key)));
       window.AIWiseStudioEditing?.unknownPanel(s,container,item.example);
-    } else if(item.path==='c2.sat_example'&&(s.locale==='en'||s.layoutEnabled)&&window.AIWiseStudioEditing?.satPanel) {
+    } else if(item.path==='c2.sat_example'&&window.AIWiseEditorTargets.capabilities(s).satPanel&&window.AIWiseStudioEditing?.satPanel) {
       window.AIWiseStudioEditing.satPanel(s,container,item,field);
     } else container.appendChild(field(value, [], label(item.path)));
     window.AIWiseStudioEditing?.panel(s,container,item);

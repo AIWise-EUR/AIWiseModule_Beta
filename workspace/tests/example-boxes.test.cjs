@@ -7,7 +7,7 @@ function setup(boxes=[makeBox(1)]){
  const {document:doc}=parseHTML('<html><body><main><div class="carousel-wrapper"><div class="carousel-track" data-slot="c2.examples" data-slot-type="carousel"></div></div></main><div id="editor"></div></body></html>');
  Object.defineProperty(doc,'currentScript',{value:{src:'https://test/repo/pipelines/course-loader.js',hasAttribute:()=>true}});
  const window={},context={window,document:doc,URL,URLSearchParams,console,crypto,NodeFilter:{SHOW_TEXT:4}};
- for(const file of ['pipelines/common-content.js','pipelines/course-loader.js','workspace/studio-editing.js'])vm.runInNewContext(read(file),context);
+ for(const file of ['pipelines/common-content.js','pipelines/course-loader.js','workspace/editor-targets.js','workspace/studio-editing.js'])vm.runInNewContext(read(file),context);
  const examples=[0,1,2].map(i=>({title:'Example '+i,thinking:'Thinking '+i,typing:'Prompt '+i,processing:'Response '+i}));
  const s={isCommon:false,chapter:'c2',locale:'en',blocksEnabled:true,exampleBoxesEnabled:true,values:{'c2.examples':examples,_studio:{version:1,boxes,formats:[]}},frame:{contentDocument:doc},undo:[],redo:[]};
  let selected=0;const host=doc.getElementById('editor'),E=window.AIWiseStudioEditing,M=window.AIWiseStudioBlocks;

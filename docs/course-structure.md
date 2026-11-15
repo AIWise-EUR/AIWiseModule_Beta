@@ -179,7 +179,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 22 | Editor refactor restore point | Baseline archived and independently restored; no runtime changes | Tag `backup/editor-pre-refactor-2026-11-12`; 62 baseline test files passed; isolated `refactor/editor-core-2026-11-12` branch |
 | 23 | Editor operation consolidation | First pass implemented and verified on refactor branch; not deployed | Shared text lifecycle/targets, collection remapping and capability predicates; 63 test files; 20 real-browser combinations match baseline stored drafts and submission gates |
 | 24 | Editor target definitions and coverage | Initial checks passed; independent review found gaps, being corrected in step 25 | [Definitions and current behavior mapping](editor-target-model.md); [independent verification guide and Claude prompt](editor-audit-handoff.md); source catalog and 19 approved snapshots covered; legacy differences explicitly retained |
-| 25 | Independent editor review corrections | In progress on isolated refactor branch | Existing crash fixes, negative validation, stateful UI checks, then shared target definitions; preserve all content and draft formats |
+| 25 | Independent editor review corrections | Implemented and verified on refactor branch; not deployed | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
 
 ## How to verify
 
@@ -194,6 +194,19 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   Supabase safeguards. After each owner action, confirm in the workspace as well.
 
 ## Log
+
+- **2026-11-15** (Codex) Applied independent review corrections in order: fixed
+  formatted Common field reopening and optional notes on new examples; added explicit
+  allowed shapes, negative fixtures and capability/empty-state contracts; compared
+  2,634 real controls against the separate definitions; then connected the validated
+  definitions to field controls, formatting, list bounds and editor entry gates.
+  Also fixed orphan formatting when intentionally omitting an emptied optional note.
+  Full suite: 64 test files passed. Twenty saved draft records and all submission
+  gates match the pre-refactor baseline (savedAt excluded); stateful regressions and
+  all five box templates pass. Approved content, translations, storage/recovery,
+  layout synchronization and backend files unchanged. Isolated browser profiles and
+  mock services only; no Neus browser access, production writes or deployment.
+
 
 - **2026-11-15** (Codex) Added the independent verification handoff and Claude prompt,
   pinned to `4dbc2c1`: isolated checkout, prerequisites, full/target/browser commands,
