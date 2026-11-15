@@ -10,11 +10,11 @@ const assert=require('node:assert/strict');
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error: '+e.message);});page.on('dialog',d=>d.accept());
   const capture=()=>page.evaluate(()=>{const mount=AIWiseStudioEditing.mount;AIWiseStudioEditing.mount=(s,api)=>{window.testState=s;return mount(s,api);};});
-  async function start(scope,chapter,locale,item){
+  async function start(scope,chapter,locale,item,legacy=false){
    await page.goto(origin+'/workspace/editor-operations-test.html?lang='+locale);await capture();
-   await page.evaluate(async({scope,chapter,item})=>{localStorage.clear();await startStudio(scope,chapter,item);},{scope,chapter,item});
+   await page.evaluate(async({scope,chapter,item,legacy})=>{localStorage.clear();if(legacy)window.testCapabilities={blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:0};await startStudio(scope,chapter,item);},{scope,chapter,item,legacy});
    await page.waitForFunction(()=>document.querySelector('[data-cs-edit]')?.disabled===false);
    if(typeof item==='string')await select(item);
   }
@@ -63,6 +63,56 @@ const assert=require('node:assert/strict');
    assert.deepEqual(JSON.parse(await values()),JSON.parse(final));assert.equal(await stored(),saved);await select('c2.examples',length);await open();assert.equal(await input.inputValue(),'');
    console.log('PASS new optional note clear/undo/redo/save/restore '+locale);
   }
+  // Compare descriptors with the independently implemented, real editor controls.
+  // Include every item, already-formatted approved content and both language modes.
+  let inspected=0;
+  for(const locale of ['en','nl'])for(const scope of ['psychology','pedagogical-sciences','dpas','common'])for(const chapter of scope==='common'?['c1','c2','c3','map']:['c2','c3']){
+   await start(scope,chapter,locale,0);
+   const result=await page.evaluate(()=>{
+    const s=testState,T=AIWiseEditorTargets,problems=[],before=JSON.stringify(s.values),raw=JSON.stringify(Object.entries(localStorage));let count=0;
+    function leaves(value,path=[]){return typeof value==='string'?[{path,value}]:Object.entries(value).flatMap(([key,v])=>leaves(v,[...path,key]));}
+    for(let index=0;index<s.items.length;index++){
+     document.querySelector('[data-cs-choice="'+index+'"]').click();document.querySelector('[data-cs-edit]').click();
+     const item=s.items[index],value=item.example===undefined?s.values[item.path]:s.values[item.path][item.example];
+     const expected=item.example===undefined?leaves(value):T.exampleFields.map(key=>({path:[key],value:value[key]||''}));
+     if(item.titlePath)expected.unshift({path:[],value:s.values[item.titlePath],slot:item.titlePath});
+     const controls=[...document.querySelectorAll('.cs-fields [name]')];
+     if(controls.length!==expected.length)problems.push({slot:item.path,kind:'field-count',actual:controls.length,expected:expected.length});
+     expected.forEach((leaf,i)=>{
+      const input=controls.find(n=>n.name===(leaf.path.join('.')||'value')),slot=leaf.slot||item.path,keys=item.example===undefined||leaf.slot?leaf.path:[String(item.example),...leaf.path];
+      const rule=T.field(s,slot,keys,leaf.value),choices=input?.tagName==='SELECT'?[...input.options].map(o=>o.value):null;
+      const actual={name:input?.name,control:input?.tagName.toLowerCase(),value:input?.value,choices,format:!!input?.parentElement.querySelector('.cs-formatbar')};
+      const expected={name:leaf.path.join('.')||'value',control:rule.control,value:leaf.value,choices:rule.choices,format:rule.formatOffered&&T.capabilities(s).boxTools};
+      if(JSON.stringify(actual)!==JSON.stringify(expected))problems.push({slot,keys,actual,expected});count++;
+     });
+     document.querySelector('[data-cs-close]').click();
+    }
+    if(JSON.stringify(s.values)!==before)problems.push('opening changed values');
+    if(JSON.stringify(Object.entries(localStorage))!==raw)problems.push('opening changed storage');
+    return {count,problems};
+   });
+   assert.deepEqual(result.problems,[],[scope,chapter,locale].join('/'));inspected+=result.count;
+   console.log('PASS actual controls '+[scope,chapter,locale].join('/')+' '+result.count+' fields');
+  }
+  // Exercise the conditional states that are absent from some approved snapshots.
+  await start('dpas','c3','en','c3.amd_example');
+  await page.evaluate(()=>{testState.values['c3.amd_example'].items[0].tag='';testState.blockEditing.update();});await open();
+  assert.deepEqual(await page.locator('.cs-fields [name="items.0.tag"] option').evaluateAll(ns=>ns.map(n=>n.value)),['','adopt','modify','discard']);await close();
+  await select('c3.template_compare.xml');
+  for(const value of ['role','adopt','modify','discard','']){
+   await page.evaluate(value=>{testState.values['c3.template_compare.xml'][0].tag=value;testState.blockEditing.update();},value);await open();
+   assert.equal(await page.locator('.cs-fields [name="0.tag"]').evaluate(n=>n.tagName),['adopt','modify','discard'].includes(value)?'SELECT':'INPUT');await close();
+  }
+  // Legacy Dutch entry remains plain, including the existing no-history box editor.
+  await start('common','c2','nl',0,true);
+  const boxSlot=await page.evaluate(()=>testState.values._studio.boxes[0].slot);await select(boxSlot);await open();
+  assert.equal(await page.locator('.cs-fields .cs-formatbar').count(),0);
+  const legacyInput=page.locator('.cs-block-actions textarea').first();const legacyBefore=await page.evaluate(()=>testState.undo.length);
+  await legacyInput.fill((await legacyInput.inputValue())+' legacy edit');assert.equal(await page.evaluate(()=>testState.undo.length),legacyBefore);await close();
+  await start('psychology','c2','nl','c2.sat_example',true);await open();
+  assert.equal(await page.getByRole('button',{name:'Add Self–AI box',exact:true}).count(),0);
+  assert.ok(await page.locator('.cs-fields [name="phases.0.steps.0.actor"]').count());await close();
+  console.log('PASS empty AMD, XML chooser states, legacy Dutch box/SAT entry; '+inspected+' controls compared.');
   assert.deepEqual(errors,[]);console.log('PASS stateful regressions; no production access.');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -10,12 +10,12 @@ ${['theme','workspace','auth','content-studio','studio-editing','draft-recovery'
 <script src="../pipelines/course-loader.js" data-render-only></script><script src="../pipelines/content-language.js" data-editor-only></script><script src="../pipelines/common-content.js" data-editor-only></script><script src="../pipelines/beta-content.js"></script>
 <script>
 window.AIWiseAuth={snapshot:()=>({status:'member',role:'admin'}),subscribe(){}};
-window.AIWiseBackend={getClient:async()=>({rpc:async()=>({data:{blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1}})})};
+window.AIWiseBackend={getClient:async()=>({rpc:async()=>({data:window.testCapabilities||{blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1}})})};
 window.AIWiseControlTower={submissionName:()=> 'Isolated test editor',submitCommonDraft:async data=>{window.submitted=data;return {id:'test-request'};},submitStudioDraft:async data=>{window.submitted=data;return {id:'test-request'};}};
 const readFixtures=async(scope,locale='en')=>fetch('/__fixtures/'+scope+'?lang='+locale).then(r=>r.json());
 window.AIWiseBetaContent={apply:window.AIWiseBetaContent.apply,editing:readFixtures,read:readFixtures,sources:async()=>[]};
 </script>
-<script src="layout-sync.js"></script><script src="common-studio.js"></script><script src="studio-editing.js"></script><script src="draft-storage.js"></script><script src="draft-recovery.js"></script><script src="content-studio.js"></script>
+<script src="layout-sync.js"></script><script src="common-studio.js"></script><script src="editor-targets.js"></script><script src="studio-editing.js"></script><script src="draft-storage.js"></script><script src="draft-recovery.js"></script><script src="content-studio.js"></script>
 </head><body><main></main><script>
 window.startStudio=async(scope,chapter,item=0)=>{await AIWiseCourseRegistry.ready;AIWiseContentStudio.dispose();await AIWiseContentStudio.render((id,title,description,body)=>{document.querySelector('main').innerHTML='<h1>'+title+'</h1>'+description+body;},scope,chapter,item);};
 </script></body></html>`;

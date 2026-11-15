@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {parseHTML}=require(process.env.LINKEDOM_MODULE||'linkedom');
-const {buildInventory,commonField,courseField,listRule,loadRuntime}=require('../../checks/editor-target-audit.cjs');
+const {buildInventory,commonField,courseField,listRule,loadRuntime,validateCourseValue}=require('../../checks/editor-target-audit.cjs');
 const root=path.resolve(__dirname,'../..'),read=file=>fs.readFileSync(path.join(root,file),'utf8'),clone=value=>JSON.parse(JSON.stringify(value));
 
 test('every current source and approved content target has a definition, without changing source bytes or inventing identities',()=>{
@@ -45,8 +45,8 @@ test('variable-list declarations agree with existing validators; fixed arrays ca
    assert.equal(M.validCopy(value,row.slots),expected,source.file+' '+target.slot+' '+JSON.stringify(target.keys));
   }
  }
- assert.deepEqual(listRule('c2.sat_example',['phases','0','steps']).operations,[]);
- assert.deepEqual(listRule('c3.template_compare.md',[]).operations,[]);
+ assert.deepEqual(clone(listRule('c2.sat_example',['phases','0','steps']).operations),[]);
+ assert.deepEqual(clone(listRule('c3.template_compare.md',[]).operations),[]);
 });
 
 test('semantic values and translatable labels remain distinct, including the existing XML tag synchronization rule',()=>{
@@ -97,5 +97,54 @@ test('formatted Common catalog fields reopen repeatedly without losing original 
    assert.equal(JSON.stringify(values),original,'opening and previewing must be read-only');
   }
   M.restore(document);assert.ok(ref.parentElement,'original identity restored');
+ }
+});
+
+
+test('unknown fields and invalid choices fail the inventory instead of being counted as editable strings',()=>{
+ const file='course-specific/ped/ped.json',before=read(file);
+ const mutations=[
+  ['unknown-field',d=>d.c2.examples[0].unexpected_editor_field='Unreachable'],
+  ['unknown-field',d=>d.c2.sat_example.unexpected_sat_field='Unreachable'],
+  ['invalid-choice',d=>d.c2.sat_example.phases[0].steps[0].actor='student'],
+  ['invalid-choice',d=>d.c3.amd_example.items[0].tag='banana'],
+  ['missing-field',d=>delete d.c2.examples[0].thinking],
+  ['invalid-text',d=>d.c2.examples[0].thinking=123],
+  ['invalid-list-length',d=>d.c2.examples=[]],
+  ['invalid-list-length',d=>d.c2.examples=Array(51).fill(d.c2.examples[0])],
+  ['invalid-list-length',d=>d.c2.sat_example.phases[0].steps.pop()],
+  ['unknown-field',d=>d.c3.template_compare.xml[0].unexpected='Hidden']
+ ];
+ for(const [kind,mutate] of mutations){
+  const report=buildInventory({transformSource:(name,raw)=>{if(name!==file)return raw;const data=JSON.parse(raw);mutate(data);return JSON.stringify(data);}});
+  assert.ok(report.issues.some(issue=>issue.origin===file&&issue.kind===kind),kind);
+  assert.ok(report.summary.unexplained>0);
+ }
+ assert.equal(read(file),before,'negative fixtures never touch source data');
+});
+
+test('empty values, optional notes, fixed lists and value-dependent XML controls have explicit contracts',()=>{
+ const T=loadRuntime().AIWiseEditorTargets;
+ assert.deepEqual(clone(courseField('c3.amd_example',['items','0','tag'],'').choices),['','adopt','modify','discard']);
+ for(const tag of ['adopt','modify','discard'])assert.equal(courseField('c3.template_compare.xml',['0','tag'],tag).control,'select');
+ for(const tag of ['role','', 'rol'])assert.equal(courseField('c3.template_compare.xml',['0','tag'],tag).control,'input');
+ const example={title:'',thinking:'',typing:'',processing:''};
+ assert.deepEqual(clone(validateCourseValue('c2.examples',[example])),[]);
+ assert.deepEqual(clone(validateCourseValue('c2.sat_example',{phases:[],note:''})),[]);
+ assert.deepEqual(clone(validateCourseValue('c2.examples',[{...example,typing_note:''}])),[]);
+ assert.ok(validateCourseValue('c3.template_compare.xml',[{tag:'role',lines:['a','b']}],{base:[{tag:'role',lines:['a']}]}).some(i=>i.kind==='fixed-list-length-changed'));
+ const s={base:{'c2.examples':[example]}};
+ assert.equal(T.omitEmptyNote(s,{path:'c2.examples',example:1},['typing_note'],''),true);
+ assert.deepEqual(clone(T.exampleFields),['title','thinking','typing_note','typing','processing']);
+});
+
+test('capabilities account for entry language, backend flags and draft state without mutating it',()=>{
+ const T=loadRuntime().AIWiseEditorTargets;
+ for(const locale of ['en','nl'])for(const layoutEnabled of [false,true])for(const blocksEnabled of [false,true])for(const satPhasesEnabled of [false,true])for(const exampleBoxesEnabled of [false,true])for(const blocked of [false,true])for(const layoutProblem of [null,'Review needed']){
+  const state={locale,layoutEnabled,blocksEnabled,satPhasesEnabled,exampleBoxesEnabled,blocked,layoutProblem,isCommon:true},before=JSON.stringify(state),c=T.capabilities(state),language=locale==='en'||layoutEnabled;
+  assert.equal(c.satPanel,language);assert.equal(c.satStructure,language&&blocksEnabled&&satPhasesEnabled&&!blocked);
+  assert.equal(c.boxTools,language&&blocksEnabled);assert.equal(c.examplePlacement,language&&exampleBoxesEnabled);
+  assert.equal(c.exampleText,!!(language&&blocksEnabled&&exampleBoxesEnabled&&!blocked&&!layoutProblem));
+  assert.equal(c.legacyTranslation,locale==='nl'&&!layoutEnabled);assert.equal(JSON.stringify(state),before);
  }
 });

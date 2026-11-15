@@ -1,17 +1,7 @@
-/* Read-only inventory of the existing editor. This is an audit model, not a runtime schema. */
+/* Read-only inventory using the shared target descriptions. Never rewrites authored data. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {parseHTML}=require(process.env.LINKEDOM_MODULE||'linkedom');
 const root=path.resolve(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
-const families={
- 'text':{shape:'text',role:'text'},
- 'carousel':{shape:'list',role:'example-card'},
- 'sat-example':{shape:'record',role:'sat-example'},
- 'prompt-example':{shape:'record',role:'prompt-comparison'},
- 'amd-example':{shape:'record',role:'decision-example'},
- 'md-panel':{shape:'list',role:'markdown-template'},
- 'xml-panel':{shape:'list',role:'xml-template'}
-};
-const pairedTitles=new Set(['c2.sat_example_title','c3.full_example_title']);
 function leaves(value,keys=[]){
  if(typeof value==='string')return [{keys,value}];
  if(!value||typeof value!=='object')throw Error('Unsupported content value at '+JSON.stringify(keys));
@@ -21,38 +11,16 @@ function arrays(value,keys=[]){
  if(!value||typeof value!=='object')return [];
  return [...(Array.isArray(value)?[{keys,length:value.length}]:[]),...Object.entries(value).flatMap(([key,v])=>arrays(v,[...keys,key]))];
 }
-function listRule(slot,keys){
- if(slot==='c2.examples'&&!keys.length)return {mode:'variable',min:1,max:50,operations:['add','duplicate','up','down','remove'],identity:'position-with-layout-map'};
- if(slot==='c2.sat_example'&&keys.join('.')==='phases')return {mode:'variable',min:0,max:50,operations:['add-self-ai','add-self-team','remove'],identity:'position-with-layout-map'};
- return {mode:'fixed',operations:[],identity:'position'};
-}
-function commonField(block,key){
- const ref=block.nodes[Object.keys(block.fields).indexOf(key)];
- if(!ref)throw Error('Common field missing from source: '+block.path+'/'+key);
- const adapter=ref.nodeType!==3?'attribute':ref.parentElement.closest('svg')?'svg-text':ref.parentElement.closest('title')?'page-title':block.node.hasAttribute('data-anatomy-copy')?'map-copy':'html-text';
- return {shape:'text',storage:'slot-string',role:block.node.hasAttribute('data-common-copy')?'shared-label':key.startsWith('Heading')?'heading':adapter==='attribute'?'attribute':adapter==='map-copy'?'map-annotation':'copy',
-  adapter,owner:'common',wording:'per-language',structure:'source-defined',
-  control:key.startsWith('Heading')?'input':'textarea',formatOffered:['html-text','map-copy'].includes(adapter),
-  formatRendering:adapter==='map-copy'?'copy-consumer-specific':adapter==='html-text'?'inline':'plain'};
-}
-function courseField(slot,keys,value){
- const name=keys.at(-1)|| (pairedTitles.has(slot)?'title':'Text');
- const choices=name==='actor'?['self','ai','team']:name==='tag'&&(slot==='c3.amd_example'||['adopt','modify','discard'].includes(value))?['adopt','modify','discard']:null;
- return {shape:choices?'enum':'text',storage:'slot-string',role:name,adapter:'course-renderer',owner:'bachelor',
-  placement:slot==='c2.examples'?'example':slot==='c2.sat_example'&&keys[0]==='phases'?'sat-phase':'slot',
-  wording:['actor','tag'].includes(name)?'shared-structural-value':'per-language',
-  control:choices?'select':['title','typing_note','heading','tag','name','label'].includes(name)?'input':'textarea',
-  choices,formatOffered:!choices,optional:name==='typing_note',identity:'slot-and-path'};
-}
 function loadRuntime(){
  const window={},context={window,document:{currentScript:{hasAttribute:()=>true}},NodeFilter:{SHOW_TEXT:4}};
- for(const file of ['pipelines/common-content.js','workspace/layout-sync.js'])vm.runInNewContext(read(file),context);
+ for(const file of ['pipelines/common-content.js','workspace/layout-sync.js','workspace/editor-targets.js'])vm.runInNewContext(read(file),context);
  return window;
 }
-function buildInventory(){
+const {commonField,courseField,listRule,families,validateCourseValue}=loadRuntime().AIWiseEditorTargets;
+function buildInventory({transformSource=(_file,text)=>text}={}){
  const runtime=loadRuntime(),M=runtime.AIWiseStudioBlocks,registry=JSON.parse(read('common/courses/registry.json'));
  const targets=[],issues=[],sources=[],catalogs={},slotCatalog={};
- function source(file){const raw=read(file);sources.push({file,sha256:crypto.createHash('sha256').update(raw).digest('hex')});return raw;}
+ function source(file){const raw=transformSource(file,read(file));sources.push({file,sha256:crypto.createHash('sha256').update(raw).digest('hex')});return raw;}
  function extension(slots,origin,scope,locale){
   const ext=slots._studio;if(!ext)return;
   if(!M.valid(ext,slots))issues.push({origin,kind:'invalid-extension'});
@@ -78,6 +46,9 @@ function buildInventory(){
    const family=families[declared.renderer];
    if(!family){issues.push({origin,kind:'unknown-renderer',slot,renderer:declared.renderer});continue;}
    targets.push({origin,scope,locale,kind:'slot',slot,...family,renderer:declared.renderer,owner:'bachelor'});
+   const problems=validateCourseValue(slot,value);
+   issues.push(...problems.map(problem=>({origin,...problem})));
+   if(problems.length)continue;
    for(const leaf of leaves(value))targets.push({origin,scope,locale,kind:'field',slot,keys:leaf.keys,...courseField(slot,leaf.keys,leaf.value)});
    for(const list of arrays(value))targets.push({origin,scope,locale,kind:'list',slot,...list,...listRule(slot,list.keys)});
   }
@@ -130,5 +101,5 @@ function buildInventory(){
    boxesByTemplate:countBy(targets.filter(t=>t.kind==='box'),'template'),supportedBoxTemplates:Array.from(M.templates),unexplained:issues.length},
   issues,sources,targets};
 }
-module.exports={buildInventory,commonField,courseField,listRule,families,loadRuntime};
+module.exports={buildInventory,commonField,courseField,listRule,families,loadRuntime,validateCourseValue};
 if(require.main===module){const report=buildInventory();console.log(JSON.stringify(process.argv.includes('--details')?report:{...report,targets:undefined},null,2));if(report.issues.length)process.exitCode=1;}
