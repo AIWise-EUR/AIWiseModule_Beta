@@ -183,6 +183,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 24 | Editor target definitions and coverage | Gaps corrected in step 25; independently verified 2026-11-30 | [Definitions and current behavior mapping](editor-target-model.md); [independent verification guide and Claude prompt](editor-audit-handoff.md); source catalog and 19 approved snapshots covered; legacy differences explicitly retained |
 | 25 | Independent editor review corrections | Live on Beta at `46e1c83` (2026-11-30); independently verified | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
 | 26 | Cached-page recovery for the editor scripts | Live on Beta at `46e1c83` (2026-11-30); 65 test files passed | A page cached before `editor-targets.js` existed loads the matching scripts instead of failing on Edit item; `workspace/tests/editor-module-recovery.test.cjs` |
+| 27 | Setup status screen | Implemented on `feat/setup-status`; 66 test files passed; not deployed; not yet run by a signed-in administrator on the live project | Administrator-only, read-only list of what the Workspace needs from Supabase and GitHub, with a cause, a next step and a code per item; `#setup`, linked under Team management; `workspace/setup-status.js` |
 
 ## How to verify
 
@@ -478,3 +479,24 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   overrides (7), and the recommendations in the 2026-11-04 incident record. The
   Supabase connector available to this session has no access to the project, so
   function versions, grants and signed-in behaviour were not inspected.
+
+- **2026-11-30** (Claude) Added the administrator Setup status screen recommended in
+  the 2026-11-04 incident record. Thirteen read-only items in five groups: connection
+  and whether the open tab matches the deployed page; one item per capability flag,
+  naming the feature it switches off and its setup note; bachelors against the
+  registry and source text per area and language; Beta sync, student publishing and
+  the latest Pages run; the Add course service. Each failure is sorted into not
+  installed, refused, unreachable or unexpected, and anything that could not be read
+  is shown as "Could not check" rather than as ready or broken. Copy report gives the
+  same list as plain text with codes such as `capability.approval_merge.absent`.
+  The screen calls no RPC that writes. `workspace.js` reaches it through optional
+  calls so a page cached before this change still routes. Fourteen checks in
+  `workspace/tests/setup-status.test.cjs` use a simulated backend, including the
+  2026-11-04 capability drift. Seen in a real browser on the actual Workspace page at
+  desktop and 390px width with a simulated administrator and backend, healthy and
+  with seven problems; no page errors or horizontal overflow. Full suite: 66 test
+  files passed. No SQL or Edge Function change. Not seen: the screen with a real
+  administrator session, so table read access and the `workspace-courses` answer on
+  the live project are unconfirmed until the owner opens it. The other half of that
+  recommendation, running the live check as a required step of each deployment, is
+  not done.

@@ -32,6 +32,8 @@ publisher bot.
 - SQL and Edge Function changes are applied by the owner in the Supabase dashboard.
   Ship them with a setup note in `supabase/`, and say so in your summary.
 - After the owner applies them, run `checks/live-check.ts` (command in its header).
+  Administrators can see the same kind of answer in the Workspace under Setup status
+  (`#setup`); a new capability flag, table or function needs an item there.
 
 ## Things that have gone wrong here
 

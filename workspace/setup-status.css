@@ -1,0 +1,23 @@
+/* Setup status: administrator-only readiness list. State is always written out in
+   words; colour only reinforces it. */
+.setup-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; margin:24px 0; padding:18px 20px; border:1px solid var(--line); border-radius:var(--r); background:var(--card); }
+.setup-bar .toolbar { margin:0 0 0 auto; }
+.setup-summary { margin:0; font-weight:600; font-size:15px; line-height:1.5; }
+.setup-summary[data-state="ok"] { color:var(--ok); }
+.setup-summary[data-state="problem"] { color:var(--danger); }
+.setup-time { font:12px/1.6 var(--font-mono); color:var(--ink-3); }
+.setup-group { margin:0 0 28px; }
+.setup-group h2 { font:11px/1.6 var(--font-mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); margin:0 0 8px; }
+.setup-group ul { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:var(--r); background:var(--card); }
+.setup-item { display:grid; grid-template-columns:132px minmax(0,1fr); gap:16px; padding:16px 20px; border-top:1px solid var(--line-2); }
+.setup-item:first-child { border-top:0; }
+.setup-item h3 { font-size:15px; line-height:1.4; margin:0 0 4px; }
+.setup-item p { margin:0; font-size:14px; line-height:1.6; color:var(--ink-2); overflow-wrap:anywhere; }
+.setup-item .setup-action { margin-top:8px; color:var(--ink); }
+.setup-item .setup-meta { margin-top:8px; font-size:12px; color:var(--ink-3); }
+.setup-item code { font:12px var(--font-mono); }
+.setup-state { align-self:start; justify-self:start; padding:3px 9px; border:1px solid currentColor; border-radius:999px; font-size:12px; font-weight:600; line-height:1.5; white-space:nowrap; color:var(--ok); }
+.setup-item[data-state="problem"] .setup-state { color:var(--danger); }
+.setup-item[data-state="unknown"] .setup-state { color:var(--ink-3); border-style:dashed; }
+.setup-foot { font-size:13px; line-height:1.6; color:var(--ink-3); max-width:70ch; }
+@media(max-width:600px) { .setup-item { grid-template-columns:1fr; gap:8px; padding:14px 16px; } .setup-bar .toolbar { margin-left:0; } }

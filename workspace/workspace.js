@@ -165,6 +165,7 @@
     if (!accessChanged && (!window.AIWiseBetaSpace.canLeave() || !window.AIWiseTeam.canLeave() || !window.AIWiseControlTower.canLeave() || !window.AIWiseContentStudio.canLeave() || !window.AIWiseCourses.canLeave() || !window.AIWiseBetaReview.canLeave())) { history.replaceState(null, '', location.pathname + location.search + renderedHash); return; }
     window.AIWiseBetaSpace.dispose();
     window.AIWiseTeam.dispose();
+    window.AIWiseSetupStatus?.dispose();
     window.AIWiseControlTower.dispose();
     window.AIWiseContentStudio.dispose();
     window.AIWiseCourses.dispose();
@@ -203,6 +204,7 @@
     else if(isHome) { document.title='AI-Wise WorkSpace'; window.AIWiseMotion.enter(home); }
     else {
       if(area==='team')window.AIWiseTeam.render(shell);
+      else if(area==='setup')window.AIWiseSetupStatus?.render(shell); // absent on a page cached before this screen existed
       else if(area==='profiler')renderProfiler(part);
       else if(area==='manager')renderManager(part);
       else if(area==='studio')renderStudio(part);
