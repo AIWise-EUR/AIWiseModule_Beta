@@ -3,6 +3,7 @@
 //
 //   deno run --allow-read=. --allow-net=cvcvdiohckwgpgoxibia.supabase.co,api.github.com,aiwise-eur.github.io,raw.githubusercontent.com checks/live-check.ts
 //
+// In CI, add --allow-env=GITHUB_TOKEN to send the workflow's token to api.github.com.
 // Exit code 0 when every check passes, 1 when any fails. "SKIP" marks a check the public view cannot answer.
 
 const ORG = 'AIWise-EUR', BETA_REPO = 'AIWiseModule_Beta', BETA_BRANCH = 'development';
@@ -24,8 +25,12 @@ const must = (condition: unknown, message: string) => { if (!condition) throw ne
 async function get(url: string, headers: Record<string, string> = {}) {
   return await fetch(url, { headers, signal: AbortSignal.timeout(20000), cache: 'no-store' });
 }
+// Optional: in CI a GitHub token raises the request limit. It is read only when the run
+// grants --allow-env=GITHUB_TOKEN, and is sent to api.github.com alone.
+const githubToken = Deno.permissions.querySync({ name: 'env', variable: 'GITHUB_TOKEN' }).state === 'granted' ? Deno.env.get('GITHUB_TOKEN') || '' : '';
+const githubAuth: Record<string, string> = githubToken ? { Authorization: 'Bearer ' + githubToken } : {};
 async function github(path: string) {
-  const response = await get('https://api.github.com' + path, { Accept: 'application/vnd.github+json', 'User-Agent': 'aiwise-live-check' });
+  const response = await get('https://api.github.com' + path, { Accept: 'application/vnd.github+json', 'User-Agent': 'aiwise-live-check', ...githubAuth });
   if (response.status === 403 || response.status === 429) { await response.body?.cancel(); throw new Skip('GitHub rate limit reached; retry later.'); }
   must(response.ok, `GitHub ${path} returned ${response.status}`);
   return await response.json();
@@ -134,7 +139,7 @@ await check('Beta site matches the development branch', async () => {
   must(run, `No Pages run found for ${head.slice(0, 7)}.`);
   must(run.status === 'completed' && run.conclusion === 'success', `Pages run for ${head.slice(0, 7)} is ${run.status}/${run.conclusion}.`);
   const path = 'workspace/index.html';
-  const source = await get(`https://api.github.com/repos/${ORG}/${BETA_REPO}/contents/${path}?ref=${head}`, { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'aiwise-live-check' });
+  const source = await get(`https://api.github.com/repos/${ORG}/${BETA_REPO}/contents/${path}?ref=${head}`, { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'aiwise-live-check', ...githubAuth });
   const served = await get(`${PAGES}/${BETA_REPO}/${path}?check=${Date.now()}`);
   must(source.ok && served.ok, `Could not read ${path} (${source.status}/${served.status}).`);
   must(await sha256(await source.text()) === await sha256(await served.text()), `${path} on the site differs from ${head.slice(0, 7)}.`);
@@ -156,7 +161,7 @@ await check('Student site serves one consistent release', async () => {
   }
   must(!mismatched.length, `Pages do not belong to release ${manifest.release_id}: ${mismatched.join(', ')}`);
   const latest = await github(`/repos/${ORG}/${STUDENT_REPO}/commits/${STUDENT_BRANCH}`);
-  const committed = await get(`https://api.github.com/repos/${ORG}/${STUDENT_REPO}/contents/published-content.json?ref=${latest.sha}`, { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'aiwise-live-check' });
+  const committed = await get(`https://api.github.com/repos/${ORG}/${STUDENT_REPO}/contents/published-content.json?ref=${latest.sha}`, { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'aiwise-live-check', ...githubAuth });
   must(committed.ok, `Could not read the committed release (${committed.status}).`);
   must((await committed.json()).release_id === manifest.release_id, 'The site still serves an older release than the latest commit on main.');
   return `V${manifest.version_number} · ${manifest.content.length} content copies`;

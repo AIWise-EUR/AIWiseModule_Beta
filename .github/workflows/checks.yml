@@ -1,0 +1,59 @@
+# Runs the repository tests and the read-only live check after every push to
+# development. Pages deploys this branch by itself, so this cannot stop a
+# deployment; it reports within minutes whether what was deployed is working.
+# Push a branch named ci/<anything> to try a change to this file first.
+name: Checks
+
+on:
+  push:
+    branches: [development, 'ci/**']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Repository tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run checks/run-tests.sh
+        run: DENO="$(command -v deno)" sh checks/run-tests.sh
+
+  live:
+    name: Live check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # The Beta site lags the push by a minute or two, and the check compares the
+      # site with the branch head, so repeat it until Pages has caught up.
+      - name: Run checks/live-check.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if deno run --no-prompt --allow-read=. --allow-env=GITHUB_TOKEN \
+                 --allow-net=cvcvdiohckwgpgoxibia.supabase.co,api.github.com,aiwise-eur.github.io,raw.githubusercontent.com \
+                 checks/live-check.ts; then
+              exit 0
+            fi
+            echo "Attempt $attempt did not pass; waiting for the deployment before trying again."
+            sleep 30
+          done
+          echo "The live check still fails 6 minutes after the push."
+          exit 1
