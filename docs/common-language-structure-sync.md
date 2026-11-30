@@ -10,7 +10,7 @@ share the page layout, while existing Dutch translations and drafts remain intac
 | Common Studio projection and Dutch added-box editor | Implemented on `fix/common-language-structure-sync` |
 | Beta and frozen release rendering | Implemented; uses English from the same reader/version |
 | Unit, real Studio browser and existing PostgreSQL approval contracts | Verified locally; full repository gate recorded below |
-| Production deployment | Owner action; not deployed by Codex |
+| Production deployment | Live on Beta; replaced by the bidirectional follow-up below |
 | New SQL or Edge Function deployment for this change | None |
 | Editing access only follow-up | Beta deployed; navigation, SAT and box actions verified; template links use stable slot identity |
 | Bidirectional follow-up (2026-11-05) | Live, supersedes one-way layout after review; [record](bidirectional-layout.md) |

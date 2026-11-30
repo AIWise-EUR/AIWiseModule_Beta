@@ -12,7 +12,7 @@ examples, and defer further example-specific added-box changes.
 | SAT loop nodes | Width measured from translated labels; shared text nodes unchanged |
 | Studio Open in Beta | Explicit course, fixed=1 and locale; preview course identified |
 | DPAS EN/NL six examples | Live: EN/NL each six; existing content verified unchanged |
-| Deployment | 61 test files passed; desktop/mobile browser checks passed; ready for Beta |
+| Deployment | Live on Beta since 2026-11-05; 61 test files and desktop/mobile browser checks passed beforehand |
 
 ## Evidence and preservation
 

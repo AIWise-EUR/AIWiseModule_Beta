@@ -6,7 +6,7 @@
 | --- | --- |
 | Comparison UI and guarded SQL | Implemented; local SQL and browser tests pass |
 | Frontend | Live on Beta; deployed files verified at `51f03b8` |
-| Supabase activation | RPCs remain installed; 2026-11-04 found SAT installer had removed approval capability flag. Frontend hotfix uses guarded prepare RPC directly; centralized SQL repair pending |
+| Supabase activation | RPCs remain installed; 2026-11-04 found SAT installer had removed approval capability flag. Frontend hotfix uses guarded prepare RPC directly. Repaired since: the live report returns `approval_merge: 1` with the other four flags (verified 2026-11-30) |
 | Live pending requests | All three real signed-in comparisons and final previews verified, then cancelled; no decisions recorded |
 
 ## Target identity and merge rule

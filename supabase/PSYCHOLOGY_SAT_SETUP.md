@@ -36,5 +36,5 @@ preservation. `supabase/tests/psychology_sat.cjs` runs in a disposable database 
 checks unchanged pending rows/examples, both language shapes, actual authenticated
 submission/approval, rerun preservation, and the concurrent-request guard.
 
-Live owner SQL and the subsequent real-account blank-template submission remain
-pending. The three Common Studio box requests have already been submitted separately.
+The owner SQL has been applied: on 2026-11-30 both live Psychology C2 source rows
+hold the S.A.T slots and both approved copies contain an authored example. The three Common Studio box requests have already been submitted separately.

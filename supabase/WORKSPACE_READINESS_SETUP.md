@@ -1,6 +1,8 @@
 # Workspace readiness and DPAS activation
 
-Prepared 2026-11-04 (Korea). **Server changes and DPAS activation are pending.**
+Prepared 2026-11-04 (Korea). **Applied.** On 2026-11-30 the live project reports all
+five capability flags, serves the DPAS scope and its catalogs, and answers on
+`workspace-courses`. The text below is the procedure as it was written beforehand.
 The approval UI hotfix can deploy independently and calls the already installed,
 administrator-guarded comparison RPC. Do not approve or overwrite live requests as
 a setup test. The real C1/C2/C3 Dutch requests remain pending.

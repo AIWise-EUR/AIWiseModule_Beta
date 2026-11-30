@@ -82,10 +82,12 @@ URL paths are final once a link has been given to students.
   describe them later (a third scope kind), but today every course shows its
   bachelor's examples unchanged. No course needs an override yet. Proposed when one
   does: per slot, merged over the bachelor default.
-- **Browser tests are stale.** The five `workspace/tests/*.browser.cjs` files still use
-  `aws1`/`ped` routes and were neither updated nor run: they need Playwright and
-  Chromium, which the machine this was written on does not have. Update them on a
-  machine that can run them.
+- **Some browser tests are stale.** Of the eleven `workspace/tests/*.browser.cjs`
+  files, `shared-studio`, `studio-courses` and `studio-slots` (last changed
+  2026-09-28) still use `aws1`/`ped` routes and have not been updated or run since
+  the course ids changed. The two editor files were run on 2026-11-30 with
+  playwright-core and installed Chrome; the other six were not run that day. None is
+  part of `checks/run-tests.sh`.
 - **Module pages are cached for up to ten minutes.** Their `course-loader.js` URL
   was not version-bumped, because that changes the page hash recorded in
   `pipelines/orientation-schema.json`. A stale copy falls back to default examples
@@ -157,20 +159,20 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 |---|---|---|---|
 | 1 | Registry | on `development` | |
 | 2 | Content scopes | live | SQL applied by the owner on 2026-10-04 |
-| 3 | Workspace, loaders, functions | live | signed-in screens and the two redeployed functions still need a first real use; see Log |
+| 3 | Workspace, loaders, functions | live; in regular use | approvals have been committed by the publisher bot under the new scope ids since 2026-10-05 |
 | 4 | Per-course publishing | fixed share links implemented; folder bundles pending | `?course=<bachelor.course>&fixed=1`; no SQL/function changes for this stage |
 | 5 | Share links | English/Dutch pairs; module badge shows bachelor name | Eight fixed lobby links with Copy, below Published in map and list views; [record](fixed-course-links.md) |
 | 6 | Activities | not started | |
 | 7 | Course overrides | not started | not needed yet |
 | 8 | Published ID compatibility | live; browser verified | [Hotfix and full-transition plan](published-course-compat.md) |
 | 9 | Studio block editing | live; cross-chapter box fix verified | [Compatibility and rollout](studio-block-editing.md); original IDs unchanged |
-| 10 | Psychology SAT empty template | source prepared; owner SQL pending | [Setup](../supabase/PSYCHOLOGY_SAT_SETUP.md); existing requests remain unchanged |
+| 10 | Psychology SAT empty template | live; verified 2026-11-30 | Both Psychology C2 source rows hold the S.A.T slots, and the approved English and Dutch copies of 2026-11-09 contain an authored example; [setup](../supabase/PSYCHOLOGY_SAT_SETUP.md) |
 | 11 | Studio draft recovery | C2 duplicate-placement recovery fix; all 62 test files passed | [Visual comparison, location diagnostics and backups](studio-draft-recovery.md); no SQL or function changes |
 | 12 | Control Tower item approval | live; signed-in previews verified | [Comparison rules and rollout](control-tower-item-approval.md) |
 | 14 | S.A.T per-cycle editing | live; activation verified | Empty cycles hidden; per-box Add/Delete; [record](sat-phase-editing.md) |
 | 15 | C2 reading link | live; browser verified | Passeport citation links to the verified preprint; [record](studio-block-editing.md#2026-10-07-passeport-reading-link) |
-| 16 | Shared course registration | frontend live; missing server function reconfirmed 2026-11-04 | Bachelor selection, shared registry writes, Studio course links, preserved browser entries; [setup](../supabase/WORKSPACE_COURSES_SETUP.md) |
-| 17 | Common language structure | Prepared; owner deployment pending | Dutch reader review notice removed; approved English layout, preserved Dutch drafts and translations; [record](common-language-structure-sync.md) |
+| 16 | Shared course registration | live; `workspace-courses` deployed and rejecting unsigned calls (verified 2026-11-30); a signed-in registration has not been observed by an agent | Bachelor selection, shared registry writes, Studio course links, preserved browser entries; [setup](../supabase/WORKSPACE_COURSES_SETUP.md) |
+| 17 | Common language structure | live; superseded by step 18 on 2026-11-05 | Dutch reader review notice removed; approved English layout, preserved Dutch drafts and translations; [record](common-language-structure-sync.md) |
 | 18 | Bidirectional language layout and DPAS editing | Live; 61 test files and ten live checks passed | Shared structure, separate translations; [record](bidirectional-layout.md) |
 | 19 | Shared heading shortcuts | live; Common and DPAS browser verified | [Entry points and coverage audit](shared-heading-shortcuts.md) |
 | 20 | Content fit and six DPAS examples | Beta deployed; six DPAS slots confirmed; draft recovery fix validated; 61 test files passed | [Record](content-fit-and-examples.md) |
@@ -463,3 +465,16 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   Not seen: signed-in Studio editing on the live site. The owner should open one item,
   edit and save. Rollback, if needed, follows the restore-point section of
   `studio-draft-recovery.md` (revert the refactor commits; do not reset to the tag).
+
+- **2026-11-30** (Claude) Brought the records in line with the live project, read-only,
+  using the public browser key and `checks/live-check.ts` (10 passed). Capability
+  report: `blocks`, `sat_phases`, `example_boxes`, `approval_merge` and
+  `bidirectional_layout` all 1, so the capability drift of 2026-11-04 is repaired.
+  `workspace-courses`, `GitHub-Publish` and `aiwise-release` all answer. Psychology C2
+  has the S.A.T slots in both source rows and an authored example in both approved
+  copies. Steps 3, 10, 16 and 17 and the Status tables of five other records were
+  stale and are corrected; setup notes that still said "pending" now say what was
+  applied. Still open and unchanged: folder bundles (4), activities (6), course
+  overrides (7), and the recommendations in the 2026-11-04 incident record. The
+  Supabase connector available to this session has no access to the project, so
+  function versions, grants and signed-in behaviour were not inspected.

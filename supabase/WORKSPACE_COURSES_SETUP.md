@@ -67,5 +67,6 @@ Local server tests cover authorization/revocation, allowed path/branch, input
 validation, cross-account reads, name updates preserving metadata, stale writes,
 conflicts and lost-response retries. Browser fixtures use two isolated sessions
 against a simulated server; they do not register test courses in the live project.
-Live authenticated registration remains pending owner deployment and use with the
+The function is deployed (it rejects unsigned calls, checked 2026-11-30). Live
+authenticated registration still awaits first use with the
 course's confirmed bachelor.

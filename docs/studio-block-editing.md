@@ -16,8 +16,8 @@ Working record, 2026-10-05. Source baseline: development `d4c31e7`.
 | Passeport reading reference | Live; browser verified | Exact citation opens the verified DOI in a new tab; saved content unchanged |
 | Control Tower, approved archive and frozen release | Implemented | New extension retained; readable comparison; existing approval rules |
 | Cross-chapter course boxes | Fixed; verified before deployment | C2 boxes no longer break C1/C3 or Studio preview; 2026-10-06 incident below |
-| Production backend | Owner will apply in Dashboard | See `supabase/STUDIO_BLOCKS_SETUP.md` |
-| Live signed-in submission | Not verified | Requires backend activation and the real user's session |
+| Production backend | Live; owner activated 2026-10-05; `blocks: 1` in the live report (verified 2026-11-30) | See `supabase/STUDIO_BLOCKS_SETUP.md` |
+| Live signed-in submission | Verified 2026-10-05 | Real Common Studio requests reached Control Tower as Team / Awaiting approval; see the Log in `course-structure.md` |
 
 ## Compatibility contract
 
