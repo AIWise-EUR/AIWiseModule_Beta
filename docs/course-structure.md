@@ -183,7 +183,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 24 | Editor target definitions and coverage | Gaps corrected in step 25; independently verified 2026-11-30 | [Definitions and current behavior mapping](editor-target-model.md); [independent verification guide and Claude prompt](editor-audit-handoff.md); source catalog and 19 approved snapshots covered; legacy differences explicitly retained |
 | 25 | Independent editor review corrections | Live on Beta at `46e1c83` (2026-11-30); independently verified | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
 | 26 | Cached-page recovery for the editor scripts | Live on Beta at `46e1c83` (2026-11-30); 65 test files passed | A page cached before `editor-targets.js` existed loads the matching scripts instead of failing on Edit item; `workspace/tests/editor-module-recovery.test.cjs` |
-| 27 | Setup status screen | Implemented on `feat/setup-status`; 66 test files passed; not deployed; not yet run by a signed-in administrator on the live project | Administrator-only, read-only list of what the Workspace needs from Supabase and GitHub, with a cause, a next step and a code per item; `#setup`, linked under Team management; `workspace/setup-status.js` |
+| 27 | Setup status screen | Live on Beta at `9329b0e` (2026-11-30); 66 test files passed; not yet run by a signed-in administrator on the live project | Administrator-only, read-only list of what the Workspace needs from Supabase and GitHub, with a cause, a next step and a code per item; `#setup`, linked under Team management; `workspace/setup-status.js` |
 
 ## How to verify
 
@@ -500,3 +500,10 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   the live project are unconfirmed until the owner opens it. The other half of that
   recommendation, running the live check as a required step of each deployment, is
   not done.
+
+- **2026-11-30** (Claude) At the owner's request, deployed the Setup status screen:
+  `development` fast-forwarded to `9329b0e`. The five changed Workspace files on the
+  live site match the tested source byte for byte. `checks/live-check.ts`: 10 passed.
+  On the live page, signed out, the module loads, the sidebar link exists, `#setup`
+  shows the sign-in screen and the console has no errors. Still to do by the owner:
+  open Setup status while signed in as an administrator and confirm the thirteen items.
