@@ -177,10 +177,10 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 21 | Fourth C2 example section | 61 test files passed; browser layout verified | Restored-draft carousel navigation corrected; independent title/body; shared heading typography; existing text retained; [record](studio-block-editing.md#2026-11-06-fourth-c2-example-section) |
 
 | 22 | Editor refactor restore point | Baseline archived and independently restored; no runtime changes | Tag `backup/editor-pre-refactor-2026-11-12`; 62 baseline test files passed; isolated `refactor/editor-core-2026-11-12` branch |
-| 23 | Editor operation consolidation | Independently verified 2026-11-30; merge to `development` awaits the owner | Shared text lifecycle/targets, collection remapping and capability predicates; 63 test files; 20 real-browser combinations match baseline stored drafts and submission gates |
+| 23 | Editor operation consolidation | Live on Beta at `46e1c83` (2026-11-30); independently verified | Shared text lifecycle/targets, collection remapping and capability predicates; 63 test files; 20 real-browser combinations match baseline stored drafts and submission gates |
 | 24 | Editor target definitions and coverage | Gaps corrected in step 25; independently verified 2026-11-30 | [Definitions and current behavior mapping](editor-target-model.md); [independent verification guide and Claude prompt](editor-audit-handoff.md); source catalog and 19 approved snapshots covered; legacy differences explicitly retained |
-| 25 | Independent editor review corrections | Independently verified 2026-11-30; merge to `development` awaits the owner | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
-| 26 | Cached-page recovery for the editor scripts | Implemented on the refactor branch; 65 test files passed; not deployed | A page cached before `editor-targets.js` existed loads the matching scripts instead of failing on Edit item; `workspace/tests/editor-module-recovery.test.cjs` |
+| 25 | Independent editor review corrections | Live on Beta at `46e1c83` (2026-11-30); independently verified | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
+| 26 | Cached-page recovery for the editor scripts | Live on Beta at `46e1c83` (2026-11-30); 65 test files passed | A page cached before `editor-targets.js` existed loads the matching scripts instead of failing on Edit item; `workspace/tests/editor-module-recovery.test.cjs` |
 
 ## How to verify
 
@@ -453,3 +453,13 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   save with the change and fail without it. Full suite: 65 test files passed. The 20
   saved records still match the pre-refactor baseline; stateful check passed. No
   storage, content, SQL or Edge Function change. Not merged or deployed.
+
+- **2026-11-30** (Claude) At the owner's request, fast-forwarded `development` to the
+  refactor branch at `46e1c83` and pushed. Pages run `46351207037` succeeded. The live
+  `index.html`, `content-studio.js`, `studio-editing.js`, `editor-targets.js` and
+  `common-content.js` match the tested source byte for byte, and the live Workspace
+  page loads all four editor scripts with no console errors. `checks/live-check.ts`:
+  10 passed, 0 failed; student site unchanged at V26. No SQL or Edge Function change.
+  Not seen: signed-in Studio editing on the live site. The owner should open one item,
+  edit and save. Rollback, if needed, follows the restore-point section of
+  `studio-draft-recovery.md` (revert the refactor commits; do not reset to the tag).
