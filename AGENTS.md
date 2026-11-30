@@ -18,8 +18,10 @@ publisher bot.
 ## Before you change anything
 
 1. `git fetch` and start from the latest `development`.
-2. Read the record for the area you are touching. Active work:
-   [docs/course-structure.md](docs/course-structure.md) — bachelor – course structure.
+2. Read the record for the area you are touching. Start at the Status table in
+   [docs/course-structure.md](docs/course-structure.md): it indexes every record in
+   `docs/`. Active work: the editor refactor (steps 22–26), described in
+   [docs/editor-target-model.md](docs/editor-target-model.md).
 3. More than one agent works here. If a record names a step as in progress, do not
    start on it; pick another or ask the owner.
 
@@ -39,3 +41,13 @@ publisher bot.
   deployed function names, real rows, or Supabase safeguards. Check the live project.
 - Requests marked "Browser only" in Control Tower live in one browser's storage and
   never reach Beta. Only "Team" requests do.
+- Each setup SQL file that redefines `workspace_studio_capabilities()` replaces the
+  whole report. On 2026-11-04 a later installer removed an earlier capability flag and
+  blocked approvals. See
+  [the incident record](docs/workspace-readiness-incident-2026-11-04.md).
+- `?v=` on a script address does not tie files together. For about ten minutes after a
+  deployment a cached page can load a new script beside old ones, so a script that
+  needs a newly added file must cope with its absence.
+- `checks/run-tests.sh` does not run `workspace/tests/*.browser.cjs`. Those need Node,
+  Playwright and Chrome; commands are in
+  [docs/editor-audit-handoff.md](docs/editor-audit-handoff.md).

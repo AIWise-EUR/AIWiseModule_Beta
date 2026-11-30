@@ -23,7 +23,8 @@
  function commonField(block,key){
   const ref=block?.nodes[Object.keys(block.fields).indexOf(key)];
   if(!ref)throw Error('Common field missing from source: '+block?.path+'/'+key);
-  const host=window.AIWiseStudioBlocks.textHost(ref);
+  // textHost is absent from a cached common-content.js; its parent lookup is the earlier behavior.
+  const host=(window.AIWiseStudioBlocks.textHost||(node=>node?.parentElement||null))(ref);
   const adapter=ref.nodeType!==3?'attribute':host?.closest('svg')?'svg-text':host?.closest('title')?'page-title':block.node.hasAttribute('data-anatomy-copy')?'map-copy':'html-text';
   return {shape:'text',storage:'slot-string',role:block.node.hasAttribute('data-common-copy')?'shared-label':key.startsWith('Heading')?'heading':adapter==='attribute'?'attribute':adapter==='map-copy'?'map-annotation':'copy',
    adapter,owner:'common',wording:'per-language',structure:'source-defined',control:key.startsWith('Heading')?'input':'textarea',

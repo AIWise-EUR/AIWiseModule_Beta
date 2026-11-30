@@ -177,9 +177,10 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 21 | Fourth C2 example section | 61 test files passed; browser layout verified | Restored-draft carousel navigation corrected; independent title/body; shared heading typography; existing text retained; [record](studio-block-editing.md#2026-11-06-fourth-c2-example-section) |
 
 | 22 | Editor refactor restore point | Baseline archived and independently restored; no runtime changes | Tag `backup/editor-pre-refactor-2026-11-12`; 62 baseline test files passed; isolated `refactor/editor-core-2026-11-12` branch |
-| 23 | Editor operation consolidation | First pass implemented and verified on refactor branch; not deployed | Shared text lifecycle/targets, collection remapping and capability predicates; 63 test files; 20 real-browser combinations match baseline stored drafts and submission gates |
-| 24 | Editor target definitions and coverage | Initial checks passed; independent review found gaps, being corrected in step 25 | [Definitions and current behavior mapping](editor-target-model.md); [independent verification guide and Claude prompt](editor-audit-handoff.md); source catalog and 19 approved snapshots covered; legacy differences explicitly retained |
-| 25 | Independent editor review corrections | Implemented and verified on refactor branch; not deployed | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
+| 23 | Editor operation consolidation | Independently verified 2026-11-30; merge to `development` awaits the owner | Shared text lifecycle/targets, collection remapping and capability predicates; 63 test files; 20 real-browser combinations match baseline stored drafts and submission gates |
+| 24 | Editor target definitions and coverage | Gaps corrected in step 25; independently verified 2026-11-30 | [Definitions and current behavior mapping](editor-target-model.md); [independent verification guide and Claude prompt](editor-audit-handoff.md); source catalog and 19 approved snapshots covered; legacy differences explicitly retained |
+| 25 | Independent editor review corrections | Independently verified 2026-11-30; merge to `development` awaits the owner | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
+| 26 | Cached-page recovery for the editor scripts | Implemented on the refactor branch; 65 test files passed; not deployed | A page cached before `editor-targets.js` existed loads the matching scripts instead of failing on Edit item; `workspace/tests/editor-module-recovery.test.cjs` |
 
 ## How to verify
 
@@ -418,3 +419,37 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - 2026-11-09 — Module bottom-left badges now display registry bachelor names (Psychology, Pedagogical Sciences, DPAS). Course identities, fixed links, content lookup and individual course chooser entries remain unchanged. Existing loader checks cover all four fixed course links and the unpinned badge.
 
 - **2026-11-12** (Codex) Preserved deployed baseline `c444116a8913474d79c873f37fe688b6fbf92c8c` before editor unification. Tagged source, created full-history bundle and source ZIP, verified independent restoration and all 62 tests. Future work is isolated; code rollback must preserve subsequent approved content and online/browser work. See the restore-point section of `studio-draft-recovery.md`.
+
+- **2026-11-30** (Claude) Independent verification of the editor refactor at `6d8a1ec`,
+  in a separate checkout, following `editor-audit-handoff.md`. Deno 2.9.7, Node 26.13.1,
+  playwright-core 1.65.1 with installed Chrome 154. Full suite: 64 test files passed.
+  Target definitions: 9 checks passed; every summary figure matches the guide (243
+  Common blocks / 879 fields, 3,818 field occurrences, 44 boxes, 0 unexplained, no
+  issues). Browser: 20 combinations and 14 mocked submissions passed on the refactor
+  and with the two pre-refactor editor scripts; the 20 saved records are identical
+  (savedAt excluded). Stateful check passed, 2,634 controls and all five box templates.
+  Separately from the repository's tests, the same seeded random edit sequences
+  (typing, formatting, choices, card and S.A.T operations, undo, navigation; 11
+  set-ups, two seeds, 120 steps) were run against both versions. Course content,
+  S.A.T and the legacy Dutch translation panel saved the same drafts. In Common the
+  pre-refactor code stops with `Cannot read properties of null (reading 'closest')`
+  when a formatted field is reopened; the refactor does not, which confirms that fix.
+  Some checkpoints differed between runs of the same code (timing in the random
+  driver, most often DPAS C3 Dutch), so that set-up counts as no difference found
+  rather than proven identical. No regression introduced by the refactor was found.
+  Found during review: the new `content-studio.js` and `studio-editing.js` need
+  `editor-targets.js`, which a page cached before this change does not load. On the
+  verified commit that page cannot open Edit item until it is reloaded (reproduced).
+  Also noted, no change made: `validateCourseValue` rejects the earlier actor value
+  `student`; it is used by the audit only and must not be wired to saving as it is.
+  Not covered: live database rows, real browser drafts, signed-in screens.
+
+- **2026-11-30** (Claude) Added recovery for that cached page. `content-studio.js`
+  loads the matching `editor-targets.js` and `studio-editing.js` before editing starts
+  when either is missing or older; `studio-editing.js` requests `editor-targets.js`
+  when loaded without it; `editor-targets.js` falls back to the parent lookup when a
+  cached `common-content.js` has no `textHost`. Nothing runs when the page is current.
+  Three mismatched-script pages were reproduced in a real browser: all open, edit and
+  save with the change and fail without it. Full suite: 65 test files passed. The 20
+  saved records still match the pre-refactor baseline; stateful check passed. No
+  storage, content, SQL or Edge Function change. Not merged or deployed.

@@ -1,6 +1,8 @@
 /* Existing Studio shell, menus, preview and authenticated submission remain the entry points. */
 (() => {
   'use strict';
+  // A cached page from before editor-targets.js existed can load this file without it.
+  if(!window.AIWiseEditorTargets&&typeof document!=='undefined'&&document.head){const el=document.createElement('script');el.src='editor-targets.js?v=editor-targets-v1';document.head.append(el);}
   const M=()=>window.AIWiseStudioBlocks, clone=v=>JSON.parse(JSON.stringify(v));
   const valueAt=(s,slot,path)=>path.reduce((v,k)=>v?.[k],s.values[slot]);
   function ext(s){return s.values._studio ||= {version:1,formats:[],boxes:[]};}

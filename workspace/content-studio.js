@@ -671,9 +671,18 @@
       } catch { /* An unreadable earlier draft is left where it is. */ }
     }
   }
+  // For a few minutes after a deployment, a cached page can pair this file with
+  // editor scripts from before the shared target definitions. Load the matching
+  // ones before editing starts instead of failing when an item is opened.
+  async function editorModules() {
+    const load = src => new Promise(resolve => { const el = document.createElement('script'); el.src = src; el.onload = el.onerror = resolve; document.head.append(el); });
+    if (!window.AIWiseEditorTargets) await load('editor-targets.js?v=editor-targets-v1');
+    if (!window.AIWiseStudioEditing?.editText) await load('studio-editing.js?v=editor-targets-v1');
+  }
   async function render(shell, courseId, chapter = 'c2', itemIndex = 0, focusCopy = null) {
     const isCommon = courseId === 'common', locale=language().current();
     if (isCommon ? !common().chapters.includes(chapter) : !supports(courseId) || !['c2','c3'].includes(chapter)) throw Error('Course editor not connected');
+    if (!window.AIWiseEditorTargets || !window.AIWiseStudioEditing?.editText) await editorModules();
     // Common Studio shows one bachelor's examples as read-only context.
     const context = isCommon ? registry().bachelors()[0].id : courseId, preview = registry().course(registry().previewCourse(context));
     const config = isCommon ? {label: 'AI-Wise Common', source: scopeConfig(context).source} : scopeConfig(courseId), chapterName = chapter.toUpperCase();
