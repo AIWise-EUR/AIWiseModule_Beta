@@ -184,6 +184,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 25 | Independent editor review corrections | Live on Beta at `46e1c83` (2026-11-30); independently verified | Crash fixes; shared field/capability definitions; 64 test files, 20 baseline-equivalent saved records, 2,634 real controls, all five box templates; [results](editor-target-model.md#최종-검증-결과) |
 | 26 | Cached-page recovery for the editor scripts | Live on Beta at `46e1c83` (2026-11-30); 65 test files passed | A page cached before `editor-targets.js` existed loads the matching scripts instead of failing on Edit item; `workspace/tests/editor-module-recovery.test.cjs` |
 | 27 | Setup status screen | Live on Beta at `9329b0e` (2026-11-30); 66 test files passed; not yet run by a signed-in administrator on the live project | Administrator-only, read-only list of what the Workspace needs from Supabase and GitHub, with a cause, a next step and a code per item; `#setup`, linked under Team management; `workspace/setup-status.js` |
+| 28 | Checks after each push | Workflow verified on `ci/deploy-checks` (run `46352749498`, both jobs passed); not yet on `development` | `.github/workflows/checks.yml` runs `checks/run-tests.sh` and `checks/live-check.ts` on every push to `development`; reports after the deployment, cannot stop it |
 
 ## How to verify
 
@@ -507,3 +508,16 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   On the live page, signed out, the module loads, the sidebar link exists, `#setup`
   shows the sign-in screen and the console has no errors. Still to do by the owner:
   open Setup status while signed in as an administrator and confirm the thirteen items.
+
+- **2026-11-30** (Claude) Added `.github/workflows/checks.yml`, the other half of the
+  2026-11-04 recommendation. On every push to `development` (and to any `ci/**` branch,
+  for trying changes to the workflow) it runs the repository tests and, separately, the
+  read-only live check, repeating the live check for up to six minutes while Pages
+  catches up. Pages deploys the branch by itself, so this reports on a deployment and
+  cannot prevent one. `checks/live-check.ts` now sends the workflow's token to
+  `api.github.com` when the run grants `--allow-env=GITHUB_TOKEN`; without that it
+  behaves as before. The workflow has read-only permissions and no secrets. First
+  run on `ci/deploy-checks`: Repository tests passed in 58 s on Linux, Live check in
+  14 s. A failed run shows as a red mark on the commit and GitHub emails the person
+  who pushed; the publisher bot's commits also start a run, but nobody is emailed for
+  those. Not merged to `development`.

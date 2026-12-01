@@ -35,6 +35,13 @@ publisher bot.
   Administrators can see the same kind of answer in the Workspace under Setup status
   (`#setup`); a new capability flag, table or function needs an item there.
 
+## After you push
+
+- Every push to `development` starts the Checks workflow (`.github/workflows/checks.yml`):
+  the repository tests and the live check. Look at its result on the commit before
+  calling the work done. It runs after the Beta deployment and cannot stop it.
+- To try a change to the workflow itself, push a branch named `ci/<anything>`.
+
 ## Things that have gone wrong here
 
 - Edge Function slugs are case-sensitive. The deployed commit worker is
