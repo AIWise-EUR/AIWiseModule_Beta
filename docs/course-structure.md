@@ -185,6 +185,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 26 | Cached-page recovery for the editor scripts | Live on Beta at `46e1c83` (2026-11-30); 65 test files passed | A page cached before `editor-targets.js` existed loads the matching scripts instead of failing on Edit item; `workspace/tests/editor-module-recovery.test.cjs` |
 | 27 | Setup status screen | Live on Beta at `9329b0e` (2026-11-30); 66 test files passed; not yet run by a signed-in administrator on the live project | Administrator-only, read-only list of what the Workspace needs from Supabase and GitHub, with a cause, a next step and a code per item; `#setup`, linked under Team management; `workspace/setup-status.js` |
 | 28 | Checks after each push | Live on `development` since `f55a31d` (2026-12-01); first run `46572952310` passed | `.github/workflows/checks.yml` runs `checks/run-tests.sh` and `checks/live-check.ts` on every push to `development`; reports after the deployment, cannot stop it |
+| 29 | Component inventory of the Common pages | Recorded 2026-12-03; read-only; grouping not reviewed by the owner or re-checked by a second agent | 122 content blocks in 22 proposed families, 121 interface blocks; half of the content blocks are fragments of ten larger groups; [record](component-inventory.md); `checks/component-inventory.cjs` |
 
 ## How to verify
 
@@ -526,3 +527,10 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   `development` at `f55a31d`. That push started Pages run `46572950408` and Checks run
   `46572952310`; all three results were success. The Live check job waited for the
   deployment as intended and passed in 46 s; Repository tests took 83 s.
+
+- **2026-12-03** (Claude) At the owner's request, counted the kinds of component on
+  the four Common pages before any work on a style list or a new edit mode. Added
+  `checks/component-inventory.cjs` (read-only, not part of `run-tests.sh`) and
+  [component-inventory.md](component-inventory.md). No page, content or SQL changed.
+  The record lists what a second agent should test.
+  `sh checks/run-tests.sh`: all 66 test files passed.
