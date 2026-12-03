@@ -10,7 +10,7 @@ identifier was introduced.
 | --- | --- |
 | Inventory script | `checks/component-inventory.cjs`; runs against the repository only |
 | Counts | 243 blocks and 879 fields, equal to the earlier audit in [editor-target-model.md](editor-target-model.md) |
-| Grouping into families | A proposal by Claude. Not reviewed by the owner and not re-checked by a second agent |
+| Grouping into families | A proposal by Claude. Codex reviewed selected families and editing implications in the [independent review](component-inventory-review.md). Owner review is pending. |
 | Decisions | None taken. See [Open decisions](#open-decisions) |
 
 ## Why this was done
