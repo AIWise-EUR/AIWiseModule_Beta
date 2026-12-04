@@ -186,6 +186,8 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 27 | Setup status screen | Live on Beta at `9329b0e` (2026-11-30); 66 test files passed; not yet run by a signed-in administrator on the live project | Administrator-only, read-only list of what the Workspace needs from Supabase and GitHub, with a cause, a next step and a code per item; `#setup`, linked under Team management; `workspace/setup-status.js` |
 | 28 | Checks after each push | Live on `development` since `f55a31d` (2026-12-01); first run `46572952310` passed | `.github/workflows/checks.yml` runs `checks/run-tests.sh` and `checks/live-check.ts` on every push to `development`; reports after the deployment, cannot stop it |
 | 29 | Component inventory of the Common pages | Recorded 2026-12-03; read-only; grouping not reviewed by the owner or re-checked by a second agent | 122 content blocks in 22 proposed families, 121 interface blocks; half of the content blocks are fragments of ten larger groups; [record](component-inventory.md); `checks/component-inventory.cjs` |
+| 30 | Workspace remodel direction | Recorded 2026-12-04; agreed with the owner in conversation; nothing built except step 31 | Editing on the module page, Control Tower as a map, personal drafts and side-by-side proposals, presence, external review links; group on screen before touching the source pages; [record](workspace-remodel-direction.md) |
+| 31 | Grouping prototype (`lab/`) | Built 2026-12-04; view only; checked in headless Chrome; awaiting the owner | Two visual groups (C2 comparison, C3 prompt techniques) shown over the existing blocks and slots, with Common or bachelor per part; parts named by kind of information, with font, size and alignment shown against the default for that kind (preview only); unlinked, no saving; [lab/README.md](../lab/README.md) |
 
 ## How to verify
 
@@ -534,3 +536,35 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   [component-inventory.md](component-inventory.md). No page, content or SQL changed.
   The record lists what a second agent should test.
   `sh checks/run-tests.sh`: all 66 test files passed.
+
+- **2026-12-04** (Claude) At the owner's go-ahead, recorded the remodel direction
+  ([workspace-remodel-direction.md](workspace-remodel-direction.md)) and built a
+  view-only prototype in `lab/`. It opens the real C2 and C3 pages in a frame, takes
+  the blocks from the page's own catalogue and shows the functional comparison and
+  the first technique group as one object with parts. No existing file was changed
+  apart from this record and `AGENTS.md`. Checked in headless Chrome against a local
+  copy, with and without network: both groups open from the page and from the list,
+  a chosen technique switches its tab, the bachelor example follows the course, the
+  page left browser storage empty, and the only outside requests were the module
+  page's own (fonts and its Beta content read). Not checked: the built-in browser
+  pane (it stopped responding), a phone, and the deployed Beta address.
+  `sh checks/run-tests.sh`: all 67 test files passed.
+- **2026-12-04** (Claude) Owner's first comment on the prototype: frame lines
+  overlapped. The frames are now drawn on a separate layer with per-side placement,
+  so no two lines touch and none crosses wording. Measured in headless Chrome across
+  37 states at three widths (1440, 700 and 390 px): smallest distance between two
+  frames 6 px, wording crossed 0. `sh checks/run-tests.sh`: all 67 test files passed.
+- **2026-12-04** (Claude) Owner: classify parts by kind of information and rank, not
+  by content, and let authors select font, size and layout with the default taken
+  from the same kind elsewhere and stated in the control. Recorded as decisions 15
+  and 16 in [the direction record](workspace-remodel-direction.md). The prototype now
+  names every part by one of 28 proposed kinds (590 content fields on C1 to C3, none
+  left without a kind), lists the group by structure, by kind or as the editor lists
+  it, and shows font, size and alignment against the default with a preview that is
+  not saved. Checked in headless Chrome: 58 states at three widths, smallest distance
+  between two frames 6 px, wording crossed 0, browser storage empty.
+  `sh checks/run-tests.sh`: all 67 test files passed. Not checked: the built-in
+  browser pane, the deployed address, bachelor example renderers. Later the same day
+  the owner placed the line above a technique title one step above the title; the
+  kinds became 29, with six heading levels, and a format choice now asks whether it
+  applies to the one part or to all parts of the kind. All 67 test files passed again.

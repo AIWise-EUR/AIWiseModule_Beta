@@ -1,0 +1,216 @@
+# Workspace remodel: agreed direction
+
+Working record, 2026-12-04 (Claude). The owner (Seyoon) brought handwritten idea
+notes and settled the points below one question at a time between 1 and 4 December
+2026. This file records those answers so that agents work from the same basis.
+
+Nothing here is built except the view-only prototype in `lab/`. Anything that needs a
+new table, policy or function will need SQL applied by the owner.
+
+## Status
+
+| Part | State |
+| --- | --- |
+| Direction | Agreed in conversation; recorded here. Open points are listed below |
+| Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
+| Grouping on screen | View-only prototype in `lab/`; see [lab/README.md](../lab/README.md) |
+| Editing in the new mode | Not started |
+| Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
+| Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
+
+## What the owner wants changed
+
+From the notes, in the owner's words where possible.
+
+- Menu names are not intuitive. "Common Studio" and "Content Studio" both need explaining.
+- Too much is shown at once, the process is long, and it is unclear where you are.
+- If the current format is kept, the problem is that it is crude: existing text and
+  boxes are not connected or organised. Editing features have to reflect an
+  understanding of the existing content.
+- Each person sends their work separately, so collecting and merging is hard, and
+  drafts in different states conflict.
+
+## Decisions: Workspace
+
+1. **Editing happens on the module page.** A team member reads the Beta page and turns
+   edit mode on in place, as in a word processor's read and edit modes. Turning it on
+   should feel like starting a car: tools appear over the page like a head-up display.
+2. **Three surfaces.** Preview and feedback (the module page plus functions), Edit
+   (the mode on that page) and Control.
+3. **Control Tower becomes a map.** It is an overview opened from anywhere, not a
+   stage to pass through. It shows where you are, who is editing where and where
+   proposals are waiting, and it takes you there. Approval happens on the map. The
+   name "Control Tower" is to be replaced; "Map" is a working name only.
+4. **Common Studio and Content Studio merge into one Edit.** Course Profile Builder is
+   hidden for now.
+5. **Common or bachelor is shown on entry.** On opening a component the editor says
+   whether it is Common or differs by bachelor. If it differs, the author chooses
+   which bachelor before editing.
+6. **Drafts are personal and stored with the account.** Not in the browser. Only the
+   author sees a draft.
+7. **Proposals.** An author submits a draft for a component as a proposal. From then
+   it is visible to the whole team. Several proposals can stand side by side on one
+   component. An administrator applies one or dismisses them, per component.
+8. **Real time means visibility.** A new proposal or a decision appears for everyone
+   without reloading. Typing in the same sentence at once is not required and is
+   deferred.
+9. **Presence.** A component someone has open for editing is highlighted with their
+   name for everyone else, on the page and on the map. It does not lock.
+10. **Two roles.** Administrator and team member, as today. Every team member can
+    draft, propose, and see everything including others' proposals. Administrators
+    additionally permit: apply or dismiss proposals, and publish Beta to the student site.
+11. **External reviewers.** The team sends an external-only link. The visitor picks a
+    name, with no password, previews and comments. A visitor sees only their own
+    comments; the team sees all of them. Drafts, proposals and the map are not shown.
+    Assumed by Claude and not objected to: an administrator can switch the link off or
+    replace it, and external comments are marked as external.
+12. **What an author may change.** Wording, plus a choice from predefined styles. Not
+    free placement. See the open point on adding below.
+13. **Navigation.** Both a horizontal bar at the top, where the whole table of contents
+    is visible at once, and a side area for other uses such as tools, bookmarks and
+    comments. Navigation serves editing as much as reading: its job is to get an
+    author to the place they want to change. A priority view lists what the author
+    bookmarked and where comments are waiting.
+14. **Order of work.** Group on screen first, check, and only then touch the source
+    pages. Reasons are in [the inventory](component-inventory.md) and below.
+15. **Parts are classified by kind of information and its rank, not by content.**
+    (2026-12-04) A part is a title, a label, body text, a caution, evidence or an
+    example, whatever it says; six technique panels are then one template with six
+    fillings. Rank means the level of the information itself (a title above a
+    sub-heading above body text above a note), not what contains what. Rank follows
+    the concept, not the type size. Example given by the owner: in the technique
+    panel, "Perspective Assignment" is the essence and "Role / Persona" is the easier
+    way of saying it, so the small line above the title is the higher concept, by a
+    small step.
+16. **Format: a choice, with a default from the same kind.** (2026-12-04) Font, size
+    and layout can be selected. The default is how the same kind is formatted in the
+    other components of the same kind, and the format control says that this is the
+    default. The interface is in English. This refines decision 12.
+17. **A tab name and its panel title are edited separately.** (2026-12-04) In all six
+    techniques they are the same words today, kept as two fields (`c3.block-8` and
+    the panel block). They stay two parts; changing one does not change the other.
+18. **A format change asks how far it goes.** (2026-12-04) Each time, the author
+    chooses between this part only and every part of the same kind. Applied to all,
+    the choice becomes the default they share.
+
+## Decisions: module framework
+
+These concern how the module describes itself, not the Workspace.
+
+1. **The Core / Bridge labels no longer fit the content.** Core was defined as general
+   and independent of the course, yet Core now holds course-specific parts, which is
+   what Content Studio edits. Bridge has two defining traits: specific to a course,
+   and practical. A Bridge item is Core content applied to a course and a situation.
+2. **The names stay; the definitions are to be rewritten.**
+3. **Two components, by amount.** Each part is described by how much understanding and
+   how much practicality it carries. They vary independently; a part can be high in
+   both. Placement is never an either-or.
+4. **Information and tool are different marks, not a third axis.** What Content Studio
+   edits is information; what Bridge provides is tools.
+5. **Human and AI: direction is perspective.** A perspective presupposes understanding
+   of its own subject. What position on that line means is undefined.
+6. **No single unifying axis is sought.**
+
+## Why the source pages are not cleaned up first
+
+Checked on 2026-12-04 at `7d0c3bf`.
+
+- A page applies approved Common content only if the number of blocks, their paths and
+  their field names match the source exactly. Otherwise it shows the unedited source
+  with "The latest shared content could not be loaded" (`pipelines/common-content.js`,
+  `apply`). The repository holds 7 approved Common files with 445 blocks and 1,669
+  fields keyed this way. The live database, pending requests, saved versions and
+  browser drafts hold more that local tests cannot see.
+- Unifying markup changes field names inside a block as well as block numbers, so a
+  wrong mapping puts text in the wrong place without any error.
+- Publishing compares each page with the hash in `pipelines/orientation-schema.json`
+  and refuses with `source_schema_outdated` until the schema is rebuilt.
+- There is no automated visual comparison in `checks/run-tests.sh`.
+
+Grouping on screen changes none of these, because stored paths stay as they are.
+
+## The pilot
+
+Two components, chosen in the [independent review](component-inventory-review.md):
+
+| Component | What it tests |
+| --- | --- |
+| C2 functional comparison (3 column headings, 10 cards, 13 blocks) | Can one visual group be read and edited at two levels: the group, then a card? |
+| C3 prompt techniques, first group (labels, 6 panels, 6 bachelor examples) | Can one surface show Common wording and a bachelor example without confusing them? |
+
+Steps:
+
+1. View-only prototype in `lab/`. Shows the real page, the group, its parts by kind
+   of information, their format and its default, their existing paths and who would
+   see a change. No saving. **Built; awaiting the owner.**
+2. First editable slice, using the existing editor's functions and save path, English
+   only, the C2 comparison first, behind a switch. Known difficulty: an editing
+   session today covers one scope, one chapter and one language with one draft, and a
+   technique panel spans Common and a bachelor.
+3. Stable identifiers and source clean-up, with a mapping, a freeze, a restore point
+   and live-data verification.
+
+## Open
+
+- **What counts as one component:** the visual group, the small part, or both levels
+  (group for the map and presence, part for editing and proposals). Step 1 of the
+  pilot exists to help decide this.
+- **The ladder of ranks.** Decision 15 settles that rank is the level of the
+  information. The steps themselves are not agreed. The prototype uses Claude's
+  proposal: six heading levels (page title, section title, sub-heading, group title,
+  concept, title), then body, then supporting text, with tab labels, step labels and
+  markers given no rank of their own. Only "concept just above title" comes from the
+  owner. The name "Concept" is Claude's; the earlier name "label" was not understood.
+- **The kinds themselves.** The 29 kinds in `lab/group-model.js` and their names are
+  Claude's proposal from the markup, not the owner's list.
+- **Text inside diagrams** does not wrap and needs a length limit if authors may edit
+  it; step bar and narrow tab labels grow sideways. Measured 2026-12-04.
+- Rewritten definitions of Core and Bridge; the meaning of position on the Human and
+  AI line; names to replace "C1 to C3"; menu names.
+- Whether search is needed at all if titles are short.
+- Adding: the notes list duplicating a template and adding a box or section, drawn
+  from existing shapes and from commonly used templates. This goes beyond decision 12.
+- Hiding (deactivating) as an alternative to deleting.
+- A note or description attached to a change.
+
+## Raised in the notes, not yet discussed
+
+- **Feedback in two rounds:** preview, collect feedback and devise a solution, edit,
+  annotate one's own draft, second feedback session, revise, choose one of the update
+  options, publish. Supporting pieces named: real-time feedback, comment tags, and a
+  way to show whether a comment was acted on.
+- **Conflicts the owner expects:** real-time synchronisation; an edit to one component
+  breaking or changing another; handling accumulated feedback comments.
+- **Kinds of work:** small wording change, addition, deletion or hiding, translation
+  as a version, and one more version kind that could not be read from the note.
+- **AI Dock:** each person plugs their own AI into the Workspace, to type and edit for
+  them and to give technical support with access to how the space is built, without
+  permission to change the system. Claude's suggestion, not a decision: such edits go
+  through the same draft and proposal path as a person's, so they cannot bypass an
+  administrator.
+
+## Log
+
+- **2026-12-04** (Claude) Recorded the direction at the owner's go-ahead, before
+  building the `lab/` prototype.
+- **2026-12-04** (Claude) Owner: classify by kind of information and rank, not by
+  content; let authors select font, size and layout, defaulting to the same kind
+  elsewhere and saying so; interface in English. Recorded as decisions 15 and 16 and
+  shown in the prototype. Also measured that text boxes grow with longer wording at
+  1280, 390 and 320 px with nothing cut off, except text inside diagrams, the C3 step
+  bar and the technique tab strip on narrow screens; bachelor example renderers were
+  not measured.
+- **2026-12-04** (Claude) Owner, asked which sense of rank: the level of the
+  information. Decision 15 updated; the ladder of ranks is open. Prototype unchanged.
+- **2026-12-04** (Claude) Owner on the small line above a technique title: it is the
+  essence of the title and so ranks slightly above it. The prototype now calls it
+  Concept, heading level 5 of 6, with Title at 6. `.sat-subtitle` in C2, which
+  expands a title instead, became its own kind, Subtitle, without a rank.
+  `sh checks/run-tests.sh`: all 67 test files passed.
+- **2026-12-04** (Claude) Owner: a tab name and its panel title are edited
+  separately. Recorded as decision 17. The prototype already lists them as two parts.
+- **2026-12-04** (Claude) Owner: a format change offers the choice between this part
+  and all parts of the kind. Recorded as decision 18 and added to the prototype as
+  "Apply to". Checked in headless Chrome: 64 states at three widths, smallest
+  distance between two frames 6 px, wording crossed 0.
+  `sh checks/run-tests.sh`: all 67 test files passed.

@@ -13,6 +13,7 @@ publisher bot.
 - `supabase/` — migrations, Edge Functions, setup notes, tests
 - `content/approved/` — approved content committed by the bot; do not edit by hand
 - `checks/` — test runner and read-only live check
+- `lab/` — prototypes for the Workspace remodel; unlinked, read-only, not part of the Workspace or the student site
 - `docs/` — working records for larger changes
 
 ## Before you change anything
@@ -20,8 +21,8 @@ publisher bot.
 1. `git fetch` and start from the latest `development`.
 2. Read the record for the area you are touching. Start at the Status table in
    [docs/course-structure.md](docs/course-structure.md): it indexes every record in
-   `docs/`. Active work: the editor refactor (steps 22–26), described in
-   [docs/editor-target-model.md](docs/editor-target-model.md).
+   `docs/`. Active work: the Workspace remodel, described in
+   [docs/workspace-remodel-direction.md](docs/workspace-remodel-direction.md).
 3. More than one agent works here. If a record names a step as in progress, do not
    start on it; pick another or ask the owner.
 
