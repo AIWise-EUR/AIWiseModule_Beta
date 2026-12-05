@@ -9,7 +9,25 @@ body{display:flex;flex-direction:column;font:14px/1.5 system-ui,-apple-system,"S
 button,select{font:inherit;color:inherit}
 .lab-bar button{padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
 .lab-bar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.lab-bar select{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.lab-bar label { display:flex; align-items:center; gap:8px; max-width:100%; color:#315456; font-weight:600; }
+.lab-bar select {
+  appearance:none;
+  min-width:0;
+  max-width:100%;
+  padding:6px 32px 6px 11px;
+  border:1px solid #9bb3b1;
+  border-radius:8px;
+  color:#184b4e;
+  background:
+    linear-gradient(45deg, transparent 50%, #23575b 50%) right 15px center / 5px 5px no-repeat,
+    linear-gradient(135deg, #23575b 50%, transparent 50%) right 10px center / 5px 5px no-repeat,
+    #f2f7f5;
+  cursor:pointer;
+}
+.lab-bar select:hover { border-color:#23575b; }
+.lab-bar select:focus-visible { outline:2px solid #27746f; outline-offset:2px; }
+@media (pointer:coarse) { .lab-bar select { min-height:44px; font-size:16px; } }
+@media (forced-colors:active) { .lab-bar select { appearance:auto; background:Canvas; color:CanvasText; } }
 .lab-status{margin-left:auto;font-size:13px;color:var(--soft)}
 .lab-status.is-warning{color:var(--warn)}
 .lab-main{flex:1;min-height:0;display:flex}

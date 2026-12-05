@@ -109,18 +109,77 @@
      line to meet and the page shows one thing at a time. */
   const INSET = 3, OUT = 6, GAP = 4, OUTSET = 12, SIDES = ['left', 'top', 'right', 'bottom'];
   // The popup can be made larger or smaller by dragging its lower right corner, as a window can. The size is kept for the next part, in memory only.
-  const POPUP = ':host{all:initial;position:absolute;z-index:1000;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2328}'
-    + '*{box-sizing:border-box}.box{width:380px;min-width:280px;min-height:200px;max-width:calc(100vw - 16px);overflow:auto;resize:both;padding:14px 16px 16px;border:1px solid #d1d9e0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(31,35,40,.18)}'
-    + '.head{display:flex;align-items:center;gap:8px}.kind{flex:1;min-width:0;font-weight:600;font-size:15px}'
-    + '.tag{flex:none;padding:1px 8px;border-radius:999px;font-size:12px;white-space:nowrap;background:#ddf4ff;color:#0969da}.tag.is-bachelor{background:#fff8c5;color:#9a6700}'
-    + 'button{font:inherit;color:inherit;cursor:pointer}.close{flex:none;width:28px;height:28px;border:0;border-radius:6px;background:none;font-size:18px;line-height:1}.close:hover{background:#f6f8fa}'
-    + 'textarea{display:block;width:100%;margin:0 0 6px;padding:6px 8px;border:1px solid #d1d9e0;border-radius:6px;background:#fff;font:inherit;font-size:14px;color:inherit;resize:none}textarea.is-bold{font-weight:700}textarea:focus-visible{outline:2px solid #0969da;outline-offset:1px}'
-    + '.reset{margin:10px 0 0;padding:0;border:0;background:none;font-size:12px;color:#0969da;text-decoration:underline}.reset[hidden]{display:none}'
-    + '.wording{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0 0;font-size:13px;color:#59636e}'
-    + '.label{margin:14px 0 6px;font-size:12px;font-weight:600;color:#59636e}.choices{display:flex;flex-wrap:wrap;gap:6px}'
-    + '.choices button{padding:5px 12px;border:1px solid #d1d9e0;border-radius:6px;background:#fff}.choices button[aria-pressed=true]{border-color:#1f2328;background:#1f2328;color:#fff}'
-    + '.note{margin:6px 0 0;font-size:12px;color:#59636e}.foot{margin:14px 0 0;padding-top:10px;border-top:1px solid #d1d9e0;font-size:12px;color:#59636e}'
-    + 'button:focus-visible{outline:2px solid #0969da;outline-offset:2px}';
+  const POPUP = `
+    :host {
+      all: initial;
+      position: absolute;
+      z-index: 1000;
+      font: 15px/1.45 'DM Sans', system-ui, sans-serif;
+      color: #16363a;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    .box {
+      --teal: #23575b;
+      --muted: #50666a;
+      --line: #cddbd9;
+      width: 380px;
+      min-width: min(280px, calc(100vw - 16px));
+      max-width: calc(100vw - 16px);
+      min-height: 200px;
+      padding: 0 16px 14px;
+      overflow: auto;
+      resize: both;
+      border: 1px solid #9bb3b1;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 12px 32px rgb(13 48 51 / 16%), 0 2px 5px rgb(13 48 51 / 9%);
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 -16px;
+      padding: 9px 12px 9px 16px;
+      background: #123e42;
+      color: #fff;
+    }
+    .kind { flex: 1; min-width: 0; font: 23px/1.15 'Instrument Serif', Georgia, serif; }
+    .tag { padding: 3px 8px; border-radius: 6px; background: #daece7; color: #184f4b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+    .tag.is-bachelor { background: #f6e7c8; color: #654c20; }
+    button, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .close { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid #739292; border-radius: 8px; background: transparent; color: white; font-size: 22px; line-height: 1; }
+    .close:hover { background: #31595c; }
+    .label { margin: 12px 0 5px; color: var(--teal); font-size: 13px; font-weight: 700; }
+    textarea { display: block; width: 100%; margin: 0 0 5px; padding: 7px 10px; resize: none; border: 1px solid #a9bfbd; border-radius: 7px; background: #fbfdfc; font-size: 15px; }
+    textarea.is-bold { font-weight: 700; }
+    .choices { display: flex; flex-wrap: wrap; gap: 4px; }
+    .choices button { flex: 1 1 auto; min-height: 34px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 13px; }
+    .choices button:hover { border-color: var(--teal); background: #edf4f2; }
+    .choices button[aria-pressed=true] { border-color: var(--teal); background: var(--teal); color: #fff; }
+    [data-look=emphasis] { font-weight: 700; }
+    [data-look=subtle] { color: var(--muted); }
+    .scope button { flex: 0 1 auto; text-align: start; }
+    .scope button::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border: 1px solid currentColor; border-radius: 50%; }
+    .scope button[aria-pressed=true] { background: #e7f2ee; color: #174f4b; }
+    .scope button[aria-pressed=true]::before { background: currentColor; box-shadow: inset 0 0 0 2px #e7f2ee; }
+    .note, .wording, .foot { color: var(--muted); }
+    .note { margin: 6px 0 0; font-size: 12px; }
+    .wording { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 12px 0 0; font-size: 14px; }
+    .reset { margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+    .reset[hidden] { display: none; }
+    .foot { margin: 12px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); font-size: 12px; }
+    :is(button, textarea):focus-visible { outline: 2px solid #27746f; outline-offset: 2px; }
+    .close:focus-visible { outline-color: white; }
+    @media (pointer: coarse) {
+      .choices button, .close { min-height: 44px; }
+      .close { width: 44px; }
+      textarea { font-size: 16px; }
+    }
+    @media (forced-colors: active) {
+      .choices button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px; }
+    }
+  `;
   function decorate(doc) {
     // The layer sits above the page content and below the page's own sticky header (z-index 30).
     const style = doc.createElement('style');
@@ -345,7 +404,7 @@
         : 'Different from the ' + list.length + ' other ' + kind + ', which use ' + (name(shared) || 'another format') + '.';
       html += '<p class="label" id="lab-look">Style</p><div class="choices" role="group" aria-labelledby="lab-look">' + LOOKS.map(([id, label]) => '<button type="button" data-look="' + id + '" aria-pressed="' + (now === id) + '">' + label + '</button>').join('') + '</div>'
         + '<p class="note">' + escape(note) + '</p>';
-      if (list.length) html += '<p class="label" id="lab-scope">Apply to</p><div class="choices" role="group" aria-labelledby="lab-scope"><button type="button" data-scope="one" aria-pressed="' + !item.all + '">This part only</button>'
+      if (list.length) html += '<p class="label" id="lab-scope">Apply to</p><div class="choices scope" role="group" aria-labelledby="lab-scope"><button type="button" data-scope="one" aria-pressed="' + !item.all + '">This part only</button>'
         + '<button type="button" data-scope="all" aria-pressed="' + !!item.all + '">All ' + (list.length + 1) + ' ' + escape(kind) + '</button></div>';
     }
     state.box.innerHTML = html + '<button type="button" class="reset" data-reset' + (changed(item) ? '' : ' hidden') + '>Undo changes to this part</button><p class="foot">' + escape(audience(piece)) + ' Preview only: nothing is saved.</p>';

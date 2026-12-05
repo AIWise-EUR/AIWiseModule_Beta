@@ -13,7 +13,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | View-only prototype in `lab/`; see [lab/README.md](../lab/README.md) |
+| Grouping on screen | Preview in `lab/` with a styled, resizable selection popup and course picker. See [lab/README.md](../lab/README.md) |
 | Editing in the new mode | Not started |
 | Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
@@ -266,3 +266,11 @@ Steps:
   `sh checks/run-tests.sh`: all 67 test files passed. Not checked: the built-in
   browser pane, a touch screen (a phone has no corner to drag with a mouse), and the
   deployed address for this version.
+
+- **2026-12-05** (Codex) Restyled the selection popup and course picker with the
+  module's teal palette. The title and scope share a header. Style presets and
+  application scope have distinct selected and keyboard-focus states. Tested both
+  pilots in headless Chromium at widths of 1280, 390 and 320 px with local source
+  pages: text preview, emphasis, scope selection, undo, closing with Escape, course
+  changes and horizontal fit. Desktop resizing was also exercised. The narrow
+  widths used touch emulation.
