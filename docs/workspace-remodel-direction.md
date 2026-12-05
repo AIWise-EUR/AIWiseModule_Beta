@@ -92,6 +92,16 @@ From the notes, in the owner's words where possible.
 18. **A format change asks how far it goes.** (2026-12-04) Each time, the author
     chooses between this part only and every part of the same kind. Applied to all,
     the choice becomes the default they share.
+19. **Editing opens in a popup beside the part, not in a side bar.** (2026-12-05)
+    There is no docked edit panel. Finding a place is left to the navigation of
+    decision 13. The right-hand panel in the `lab/` prototype is the prototype's own
+    layout and is not the intended editor. Condition noted by Claude: the popup must
+    not cover the wording being edited.
+20. **Format is chosen as one of a few ready-made styles.** (2026-12-05) An ordinary
+    team member does not set font, size and alignment one by one; they pick a named
+    style, as with a title style in a slide program. This narrows decision 16: the
+    default is still what the same kind uses elsewhere, and the control still says
+    so. Storage paths and other technical details are not shown to a team member.
 
 ## Decisions: module framework
 
@@ -140,9 +150,10 @@ Two components, chosen in the [independent review](component-inventory-review.md
 
 Steps:
 
-1. View-only prototype in `lab/`. Shows the real page, the group, its parts by kind
-   of information, their format and its default, their existing paths and who would
-   see a change. No saving. **Built; awaiting the owner.**
+1. View-only prototype in `lab/`. On the real page a part is chosen and a popup
+   beside it gives its kind of information, a choice of ready-made styles with the
+   default named, how far the style goes, and who would see a change. No saving.
+   **Built; awaiting the owner.**
 2. First editable slice, using the existing editor's functions and save path, English
    only, the C2 comparison first, behind a switch. Known difficulty: an editing
    session today covers one scope, one chapter and one language with one draft, and a
@@ -152,6 +163,12 @@ Steps:
 
 ## Open
 
+- **Which styles exist.** Decision 20 settles that there are a few named styles per
+  kind. Their names, their number and their values are not agreed, nor who may see
+  the detailed settings behind them. The prototype offers three candidates: Default,
+  Emphasis (one step larger, bold) and Subtle (one step smaller, lighter).
+- **What a popup covers.** It never covers the part being edited, but it does cover
+  whatever stands beside that part, such as the next column or the page's own menu.
 - **What counts as one component:** the visual group, the small part, or both levels
   (group for the map and presence, part for editing and proposals). Step 1 of the
   pilot exists to help decide this.
@@ -214,3 +231,17 @@ Steps:
   "Apply to". Checked in headless Chrome: 64 states at three widths, smallest
   distance between two frames 6 px, wording crossed 0.
   `sh checks/run-tests.sh`: all 67 test files passed.
+- **2026-12-05** (Claude) Pushed `d56ac82`; Checks run 47510874996 and the Pages
+  deployment succeeded; both groups open at the deployed `lab/` address. Owner:
+  editing in a popup only (decision 19), and the controls must be simpler than the
+  full set of settings the prototype shows (Open).
+- **2026-12-05** (Claude) Owner: format is a choice among a few ready-made styles.
+  Recorded as decision 20. Prototype not yet changed.
+- **2026-12-05** (Claude) At the owner's go-ahead, rebuilt the prototype to decisions
+  19 and 20: no side panel, a popup beside the chosen part, three candidate styles,
+  a bar above the page for moving between parts, and no technical details. The lists
+  by structure, by kind and as the editor lists it are gone with the panel. Checked
+  in headless Chrome: 189 states at 1440, 700 and 390 px; the popup never covered the
+  chosen part and stayed inside the window; smallest distance between two frames
+  6 px; wording crossed 0; browser storage empty. Not checked: the built-in browser
+  pane and the deployed address for this version.

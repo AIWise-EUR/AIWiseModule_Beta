@@ -187,7 +187,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 28 | Checks after each push | Live on `development` since `f55a31d` (2026-12-01); first run `46572952310` passed | `.github/workflows/checks.yml` runs `checks/run-tests.sh` and `checks/live-check.ts` on every push to `development`; reports after the deployment, cannot stop it |
 | 29 | Component inventory of the Common pages | Recorded 2026-12-03; read-only; grouping not reviewed by the owner or re-checked by a second agent | 122 content blocks in 22 proposed families, 121 interface blocks; half of the content blocks are fragments of ten larger groups; [record](component-inventory.md); `checks/component-inventory.cjs` |
 | 30 | Workspace remodel direction | Recorded 2026-12-04; agreed with the owner in conversation; nothing built except step 31 | Editing on the module page, Control Tower as a map, personal drafts and side-by-side proposals, presence, external review links; group on screen before touching the source pages; [record](workspace-remodel-direction.md) |
-| 31 | Grouping prototype (`lab/`) | Built 2026-12-04; view only; checked in headless Chrome; awaiting the owner | Two visual groups (C2 comparison, C3 prompt techniques) shown over the existing blocks and slots, with Common or bachelor per part; parts named by kind of information, with font, size and alignment shown against the default for that kind (preview only); unlinked, no saving; [lab/README.md](../lab/README.md) |
+| 31 | Grouping prototype (`lab/`) | Built 2026-12-04; view only; checked in headless Chrome; awaiting the owner | Two visual groups (C2 comparison, C3 prompt techniques) shown over the existing blocks and slots, with Common or bachelor per part; a part is chosen on the page and a popup beside it names its kind of information and offers ready-made styles against the default for that kind (preview only); unlinked, no saving; [lab/README.md](../lab/README.md) |
 
 ## How to verify
 
@@ -568,3 +568,9 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   the owner placed the line above a technique title one step above the title; the
   kinds became 29, with six heading levels, and a format choice now asks whether it
   applies to the one part or to all parts of the kind. All 67 test files passed again.
+- **2026-12-05** (Claude) Owner: editing in a popup only, and a few ready-made styles
+  in place of detailed settings (decisions 19 and 20 in
+  [the direction record](workspace-remodel-direction.md)). The prototype was rebuilt
+  to match: no side panel, a popup beside the chosen part, three candidate styles.
+  Checked in headless Chrome across 189 states at three widths with no overlap
+  problem. `sh checks/run-tests.sh`: all 67 test files passed.

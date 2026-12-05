@@ -1,21 +1,24 @@
 /* Prototype only: view, no saving. Loads a module page in a frame, asks that page's
-   own catalogue which blocks exist, and shows two visual groups over them. Each part
-   is listed by the kind of information it is, with its format and the default for
-   that kind. A format choice is a preview on the shown page and is kept nowhere.
-   The frame is opened with fixed=1 so the page does not remember the course. */
+   own catalogue which blocks exist, and shows two visual groups over them. A part is
+   chosen on the page itself; a small popup beside it says what kind of information
+   it is and offers a few ready-made styles. A style is a preview on the shown page
+   and is kept nowhere. There is no side panel: the bar above the page moves between
+   the parts of the group. The frame is opened with fixed=1 so the page does not
+   remember the course. */
 (() => {
   'use strict';
   const G = window.AIWiseLabGroups, $ = selector => document.querySelector(selector);
-  const frame = $('#lab-frame'), panel = $('.lab-panel'), status = $('.lab-status'), courseSelect = $('#lab-course');
+  const frame = $('#lab-frame'), nav = $('.lab-nav'), status = $('.lab-status'), courseSelect = $('#lab-course');
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const params = new URL(location.href).searchParams;
-  const state = {pilot: G.PILOTS[params.get('pilot')] ? params.get('pilot') : 'c2-comparison', course: params.get('course') || '', open: false, view: 'structure', part: 0, selected: null, model: null, registry: null, schema: null};
+  const state = {pilot: G.PILOTS[params.get('pilot')] ? params.get('pilot') : 'c2-comparison', course: params.get('course') || '', open: false, selected: null, model: null, registry: null, schema: null};
   const json = url => fetch(url, {cache: 'no-store'}).then(response => { if (!response.ok) throw Error(url + ' could not be read.'); return response.json(); });
   // Element positions are the same in a document and its copy, so they carry a node across.
   const position = node => { const out = []; for (; node.parentElement; node = node.parentElement) out.unshift([...node.parentElement.children].indexOf(node)); return out; };
   const locate = (doc, steps) => steps.reduce((node, index) => node?.children[index], doc.documentElement);
   const pieces = () => state.model.parts.flatMap(part => part.pieces);
   const items = () => pieces().flatMap(piece => piece.items);
+  const picked = () => state.model && state.open && state.selected !== null ? items()[state.selected] : null;
   const say = (message, warning = false) => { status.textContent = message; status.classList.toggle('is-warning', warning); };
 
   // The module pages address a course as <bachelor>.<course>; a short id or an earlier alias is accepted in the address.
@@ -24,8 +27,8 @@
   function bachelor() { return state.registry.bachelors.find(b => b.id === course().bachelor); }
   function load() {
     const pilot = G.PILOTS[state.pilot];
-    state.open = false; state.selected = null; state.part = 0; state.model = null;
-    say('Loading the module page…'); panel.innerHTML = '';
+    state.open = false; state.selected = null; state.model = null;
+    say('Loading the module page…'); nav.innerHTML = '';
     document.querySelectorAll('.lab-pilots button').forEach(button => button.setAttribute('aria-pressed', String(button.value === state.pilot)));
     frame.src = '../common/' + pilot.file + '?course=' + encodeURIComponent(courseId(course())) + '&fixed=1&lang=en';
   }
@@ -49,80 +52,40 @@
       if (!model.node || model.parts.some(part => part.pieces.some(piece => !piece.node)) || every.some(item => !item.node)) throw Error('The shown page and its copy no longer correspond.');
       // The format each part has on the page, read once before any preview changes it.
       model.all.forEach(item => { item.source = format(item.node, win); });
-      state.fonts = new Map(model.all.map(item => [item.source.font, item.source.stack]));
-      state.sizes = [...(win.AIWiseStudioBlocks?.sizes || [14, 16, 18, 22, 28, 36])];
       state.model = model; decorate(live);
       say(differs.length ? differs.length + ' block(s) differ from the recorded structure: ' + differs.join(', ') : model.blockPaths.length + ' blocks match the recorded structure', differs.length > 0);
       model.node.scrollIntoView({block: 'center'}); render();
-    } catch (error) { say(error.message, true); panel.innerHTML = '<p>' + escape(error.message) + '</p>'; }
+    } catch (error) { say(error.message, true); nav.innerHTML = '<span class="lab-hint">' + escape(error.message) + '</span>'; }
   }
-  /* Format. A part's default is what the same kind of information has in the other
-     components of the same kind on this page; where it is alone there, what the same
-     kind has anywhere on the page. The most common value counts as the default.
-     A choice applies to the one part or to every part of that kind, as the author
-     picks each time; applied to all, it becomes the default they share. */
-  const PROPS = [['font', 'Font'], ['size', 'Size'], ['align', 'Alignment']];
+  /* Styles. An author does not set font and size one by one but picks one of a few
+     ready-made styles. Default is how the same kind of information looks in the other
+     components of the same kind on this page (where a part is alone there: the same
+     kind anywhere on the page). The other styles are steps away from that default.
+     The three names and what they change are candidates, not an agreed list. A style
+     applies to the one part or to every part of that kind, as the author picks. */
+  const LOOKS = [['default', 'Default'], ['emphasis', 'Emphasis'], ['subtle', 'Subtle']];
   function format(node, win) {
-    const style = win.getComputedStyle(node), first = style.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
-    return {font: /^(-apple-system|BlinkMacSystemFont|system-ui|sans-serif|serif)$/.test(first) ? 'System font' : first, stack: style.fontFamily,
-      size: Math.round(parseFloat(style.fontSize) * 10) / 10, align: {start: 'left', end: 'right'}[style.textAlign] || style.textAlign,
-      box: /^(block|list-item|table-cell|flow-root)$/.test(style.display)};
+    const style = win.getComputedStyle(node);
+    return {stack: style.fontFamily, size: Math.round(parseFloat(style.fontSize) * 10) / 10, color: style.color};
   }
-  // Alignment can only move wording that sits in a plain text box wider than the wording itself.
-  // A label that its box hugs, or a title its template lays out, stays where the template puts it.
-  function placed(item) {
-    if (!item.source.box) return true;
-    const doc = item.node.ownerDocument, style = doc.defaultView.getComputedStyle(item.node), range = doc.createRange();
-    range.selectNodeContents(item.node);
-    const lines = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1), outer = item.node.getBoundingClientRect();
-    if (!lines.length) return false;
-    const inner = outer.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
-    return inner - Math.max(...lines.map(r => r.width)) < 4;
-  }
-  const chosen = (item, prop) => item.chosen?.[prop] ?? item.source[prop];
   // The other parts a part is compared with, and that a choice for "all" reaches.
   function peers(item) {
     const same = state.model.all.filter(other => other !== item && other.kind.id === item.kind.id), close = same.filter(other => other.component === item.component);
     return close.length ? {list: close, across: false} : {list: same, across: true};
   }
-  // Worked out from what is shown now, so a choice applied to all parts of a kind is their default from then on.
-  function standard(item) {
-    const {list, across} = peers(item), out = {peers: list.length, across};
-    for (const [prop] of PROPS) {
-      const counts = new Map();
-      for (const peer of list) counts.set(chosen(peer, prop), (counts.get(chosen(peer, prop)) || 0) + 1);
-      const top = [...counts].sort((a, b) => b[1] - a[1] || (b[0] === chosen(item, prop)) - (a[0] === chosen(item, prop)))[0];
-      out[prop] = top ? {value: top[0], share: top[1]} : {value: chosen(item, prop), share: 0};
-    }
-    return out;
-  }
-  const differs = item => { const usual = standard(item); return PROPS.some(([prop]) => chosen(item, prop) !== usual[prop].value); };
-  const shown = (prop, value) => prop === 'size' ? value + ' px' : prop === 'align' ? ({left: 'Left', center: 'Centre', right: 'Right', justify: 'Justified'}[value] || value) : value;
-  // A preview only: an inline style on the shown page, removed again when the choice equals what the page has.
+  const commonest = (values, own) => { const counts = new Map(); for (const value of values) counts.set(value, (counts.get(value) || 0) + 1); return [...counts].sort((a, b) => b[1] - a[1] || (b[0] === own) - (a[0] === own))[0]?.[0] ?? own; };
+  // What Default means for a part: the font and size most of its peers have on the page.
+  function usual(item) { const {list} = peers(item); return {stack: commonest(list.map(peer => peer.source.stack), item.source.stack), size: commonest(list.map(peer => peer.source.size), item.source.size)}; }
+  // The style a part shows now. A part that was never given one is Default when it matches its peers, and has no named style when the page itself sets it apart.
+  function look(item) { if (item.look) return item.look; const base = usual(item); return base.stack === item.source.stack && base.size === item.source.size ? 'default' : null; }
+  // A preview only: inline styles on the shown page, cleared again when the part is as the page has it.
   function preview(item) {
-    const style = item.node.style, pick = prop => item.chosen?.[prop] !== undefined && item.chosen[prop] !== item.source[prop] ? item.chosen[prop] : null;
-    style.fontFamily = pick('font') ? state.fonts.get(pick('font')) : '';
-    style.fontSize = pick('size') ? pick('size') + 'px' : '';
-    style.textAlign = pick('align') || '';
-  }
-  function formatControls(item) {
-    if (item.slot) return 'Drawn by the <code>' + escape(item.piece.renderer) + '</code> renderer for the bachelor. No format choice in this prototype.';
-    const usual = standard(item), where = usual.across ? 'on this page' : 'in components of this kind on this page', others = usual.peers + ' other ' + item.kind.plural + ' ' + where;
-    const scope = !usual.peers ? '' : '<div class="lab-format"><label for="lab-format-scope">Apply to</label><select id="lab-format-scope" data-scope>'
-      + '<option value="one"' + (item.all ? '' : ' selected') + '>This part only</option><option value="all"' + (item.all ? ' selected' : '') + '>All ' + (usual.peers + 1) + ' ' + escape(item.kind.plural) + (usual.across ? ' on this page' : ' of this kind') + '</option></select>'
-      + '<small>' + (item.all ? 'A choice below changes all ' + (usual.peers + 1) + ' ' + escape(item.kind.plural + ' ' + where) + ' together and becomes their default.' : 'A choice below changes this part and leaves the others as they are.') + '</small></div>';
-    return scope + PROPS.map(([prop, label]) => {
-      const now = chosen(item, prop), base = usual[prop], all = base.share === usual.peers;
-      const note = !usual.peers ? 'Default: the only one of its kind on this page.'
-        : now === base.value ? 'Default: ' + (all ? 'the same as all ' + others : 'used by ' + base.share + ' of the ' + others) + '.'
-        : 'Not the default. ' + (all ? 'All ' : base.share + ' of the ') + others + ' use ' + shown(prop, base.value) + '.';
-      if (prop === 'align' && placed(item)) return '<div class="lab-format"><span>' + label + '</span><span>' + escape(shown(prop, now)) + '</span><small>Placed by the template of this component; no choice here.</small></div>';
-      const choices = prop === 'font' ? [...state.fonts.keys()] : prop === 'size' ? state.sizes : ['left', 'center', 'right'];
-      const values = [...new Set([base.value, item.source[prop], ...choices])];
-      return '<div class="lab-format"><label for="lab-format-' + prop + '">' + label + '</label><select id="lab-format-' + prop + '" data-format="' + prop + '">'
-        + values.map(value => '<option value="' + escape(value) + '"' + (value === now ? ' selected' : '') + '>' + escape(shown(prop, value)) + (value === base.value ? ' (default)' : value === item.source[prop] ? ' (on the page now)' : '') + '</option>').join('')
-        + '</select><small>' + escape(note) + '</small></div>';
-    }).join('') + '<small class="lab-muted">A choice is previewed on this page only. Nothing is saved.</small>';
+    const style = item.node.style, base = usual(item), name = item.look;
+    const size = name === 'emphasis' ? Math.round(base.size * 1.2) : name === 'subtle' ? Math.round(base.size * 0.9 * 2) / 2 : base.size;
+    style.fontFamily = name && base.stack !== item.source.stack ? base.stack : '';
+    style.fontSize = name && size !== item.source.size ? size + 'px' : '';
+    style.fontWeight = name === 'emphasis' ? '700' : '';
+    style.color = name === 'subtle' ? 'color-mix(in srgb, ' + item.source.color + ' 62%, transparent)' : '';
   }
   /* Frames are drawn on a layer above the page, never as outlines on the elements,
      so their geometry is ours to set. Two rules, each measured per side:
@@ -133,16 +96,27 @@
        free space minus the gap it has to leave, so neighbours cannot meet.
      A part that contains another part (an explanation panel holding an example) is
      drawn as the runs of content around it, not as a box enclosing it. The group
-     frame sits further out than any part can reach. The chosen item inside a part
-     is shown as a tint without a line, so it adds no line that could meet another. */
+     frame sits further out than any part can reach.
+     While a part is chosen, no frame is drawn at all: the chosen part carries a tint
+     without a line and the popup stands beside it, so the popup's edge has no frame
+     line to meet and the page shows one thing at a time. */
   const INSET = 3, OUT = 6, GAP = 4, OUTSET = 12, SIDES = ['left', 'top', 'right', 'bottom'];
+  const POPUP = ':host{all:initial;position:absolute;z-index:1000;width:300px;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2328}'
+    + '*{box-sizing:border-box}.box{padding:12px 14px 14px;border:1px solid #d1d9e0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(31,35,40,.18)}'
+    + '.head{display:flex;align-items:center;gap:8px}.kind{flex:1;min-width:0;font-weight:600;font-size:15px}'
+    + '.tag{flex:none;padding:1px 8px;border-radius:999px;font-size:12px;white-space:nowrap;background:#ddf4ff;color:#0969da}.tag.is-bachelor{background:#fff8c5;color:#9a6700}'
+    + 'button{font:inherit;color:inherit;cursor:pointer}.close{flex:none;width:28px;height:28px;border:0;border-radius:6px;background:none;font-size:18px;line-height:1}.close:hover{background:#f6f8fa}'
+    + '.wording{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0 0;font-size:13px;color:#59636e}'
+    + '.label{margin:14px 0 6px;font-size:12px;font-weight:600;color:#59636e}.choices{display:flex;flex-wrap:wrap;gap:6px}'
+    + '.choices button{padding:5px 12px;border:1px solid #d1d9e0;border-radius:6px;background:#fff}.choices button[aria-pressed=true]{border-color:#1f2328;background:#1f2328;color:#fff}'
+    + '.note{margin:6px 0 0;font-size:12px;color:#59636e}.foot{margin:14px 0 0;padding-top:10px;border-top:1px solid #d1d9e0;font-size:12px;color:#59636e}'
+    + 'button:focus-visible{outline:2px solid #0969da;outline-offset:2px}';
   function decorate(doc) {
     // The layer sits above the page content and below the page's own sticky header (z-index 30).
     const style = doc.createElement('style');
     style.textContent = '[data-lab-layer]{position:absolute;top:0;left:0;width:0;height:0;z-index:25;pointer-events:none}'
       + '[data-lab-frame]{position:absolute;box-sizing:border-box;border:2px solid #0969da;border-radius:4px}'
       + '[data-lab-frame=bachelor]{border-color:#bf8700}'
-      + '[data-lab-frame][data-lab-current]{border-width:3px}'
       + '[data-lab-frame=item]{border:0;border-radius:3px;background:rgba(9,105,218,.14)}'
       + '[data-lab-frame=item][data-lab-tone=bachelor]{background:rgba(191,135,0,.16)}'
       + '[data-lab-frame=group]{border:2px dashed #1f2328;border-radius:8px}'
@@ -152,6 +126,23 @@
     doc.head.append(style);
     const layer = doc.createElement('div'); layer.setAttribute('data-lab-layer', ''); layer.setAttribute('aria-hidden', 'true'); doc.body.append(layer);
     state.layer = layer;
+    // The popup lives in the page so that it moves with it, behind a shadow boundary so that the page's styles do not reach it.
+    const host = doc.createElement('div'); host.setAttribute('data-lab-popup', ''); host.style.display = 'none'; doc.body.append(host);
+    const shadow = host.attachShadow({mode: 'open'});
+    shadow.innerHTML = '<style>' + POPUP + '</style><div class="box" role="dialog" aria-label="Edit this part"></div>';
+    state.host = host; state.box = shadow.querySelector('.box');
+    shadow.addEventListener('click', event => {
+      const item = picked(), style = event.target.closest('[data-look]'), scope = event.target.closest('[data-scope]');
+      if (event.target.closest('[data-close]')) return close();
+      if (!item || (!style && !scope)) return;
+      const others = peers(item).list;
+      if (style) item.look = style.dataset.look; else item.all = scope.dataset.scope === 'all';
+      // Applied to all, the others take this part's style; taken back to one, they return to what the page has.
+      if (item.all) others.forEach(other => { other.look = look(item); other.all = true; });
+      else if (scope) others.forEach(other => { other.look = undefined; other.all = false; });
+      [item, ...others].forEach(preview); popup(); paint(); later();
+      state.box.querySelector(style ? '[data-look="' + item.look + '"]' : '[data-scope="' + (item.all ? 'all' : 'one') + '"]')?.focus();
+    });
     state.model.node.setAttribute('data-lab-group', '');
     const all = pieces();
     all.forEach((piece, index) => {
@@ -166,22 +157,24 @@
         if (run.length) piece.runs.push(run);
       }
     });
-    // Several pieces can share one element's ancestry; the innermost marked element wins.
     doc.addEventListener('click', event => {
-      if (!state.revealing) {
+      if (!state.revealing && !host.contains(event.target)) {
         // The innermost marked element wins: an item, else the first item of the part it sits in.
         const inside = selector => { const hit = event.target.closest?.(selector); return state.open && hit && state.model.node.contains(hit) ? hit : null; };
         const item = inside('[data-lab-item]'), piece = inside('[data-lab-piece]');
         if (item) select(Number(item.getAttribute('data-lab-item')), false);
         else if (piece) select(all[Number(piece.getAttribute('data-lab-piece'))].items[0].index, false);
-        else if (event.target.closest?.('[data-lab-group]')) { state.open = true; render(); }
+        else if (event.target.closest?.('[data-lab-group]')) { state.open = true; state.selected = null; render(); }
+        else if (state.selected !== null) close();
       }
       later();
     }, true);
+    doc.addEventListener('keydown', event => { if (event.key === 'Escape' && state.selected !== null) close(); });
     // The page moves under the layer when a card opens, a tab switches or an entrance animation ends.
-    const later = () => { const win = doc.defaultView; win.requestAnimationFrame(paint); win.setTimeout(paint, 250); win.setTimeout(paint, 700); };
+    const again = () => { paint(); place(); };
+    const later = () => { const win = doc.defaultView; win.requestAnimationFrame(again); win.setTimeout(again, 250); win.setTimeout(again, 700); };
     for (const type of ['transitionend', 'animationend', 'scroll']) doc.addEventListener(type, paint, true);
-    doc.defaultView.addEventListener('resize', paint);
+    doc.defaultView.addEventListener('resize', again);
     new doc.defaultView.ResizeObserver(paint).observe(state.model.node);
     new doc.defaultView.ResizeObserver(paint).observe(doc.documentElement);
     items().forEach((item, index) => { item.index = index; item.node.setAttribute('data-lab-item', index); });
@@ -252,132 +245,114 @@
   }
   function paint() {
     const model = state.model, layer = state.layer; if (!model || !layer?.isConnected) return;
-    const win = layer.ownerDocument.defaultView, frames = [], items = [], picked = state.selected === null ? null : state.model.parts.flatMap(part => part.pieces).flatMap(piece => piece.items)[state.selected];
+    const win = layer.ownerDocument.defaultView, frames = [], drawn = [], item = picked();
     model.node.toggleAttribute('data-lab-open', state.open);
     const group = model.node.getBoundingClientRect();
-    if (group.width) frames.push({kind: 'group', left: group.left - OUTSET, top: group.top - OUTSET, right: group.right + OUTSET, bottom: group.bottom + OUTSET});
-    if (state.open) for (const piece of pieces()) for (const run of piece.runs) {
-      const rect = box(run, win);
-      if (rect) items.push({piece, nodes: run, rect, inside: room(run, rect, win)});
+    if (item) {
+      // One thing at a time: the chosen part as a tint, nothing else.
+      const tint = visible(item.node, win);
+      if (tint) frames.push({kind: 'item', tone: item.scope, ...tint});
+    } else {
+      if (group.width) frames.push({kind: 'group', left: group.left - OUTSET, top: group.top - OUTSET, right: group.right + OUTSET, bottom: group.bottom + OUTSET});
+      if (state.open) for (const piece of pieces()) for (const run of piece.runs) {
+        const rect = box(run, win);
+        if (rect) drawn.push({piece, nodes: run, rect, inside: room(run, rect, win)});
+      }
     }
-    for (const item of items) {
-      const f = {kind: item.piece.scope, current: item.piece === picked?.piece, piece: item.piece.index};
+    for (const part of drawn) {
+      const f = {kind: part.piece.scope, piece: part.piece.index};
       for (const side of SIDES) {
-        const sign = side === 'left' || side === 'top' ? -1 : 1, out = (clearance(item, side, items, win) - GAP) / 2;
+        const sign = side === 'left' || side === 'top' ? -1 : 1, out = (clearance(part, side, drawn, win) - GAP) / 2;
         // Inside when there is padding to run in; otherwise outside if the space allows; as a last resort a hair inside.
-        const shift = item.inside[side] >= 2 * INSET ? -INSET : out >= 1.5 ? Math.min(OUT, out) : -Math.min(INSET, Math.max(1, item.inside[side] / 2));
-        f[side] = item.rect[side] + sign * shift;
+        const shift = part.inside[side] >= 2 * INSET ? -INSET : out >= 1.5 ? Math.min(OUT, out) : -Math.min(INSET, Math.max(1, part.inside[side] / 2));
+        f[side] = part.rect[side] + sign * shift;
       }
       // A part too small to carry a frame is left unmarked instead of drawn over its neighbours.
       if (f.right - f.left > 16 && f.bottom - f.top > 12) frames.push(f);
     }
-    const tint = state.open && picked ? visible(picked.node, win) : null;
-    if (tint) frames.push({kind: 'item', tone: picked.scope, ...tint});
     while (layer.children.length > frames.length) layer.lastChild.remove();
     while (layer.children.length < frames.length) layer.append(layer.ownerDocument.createElement('div'));
     frames.forEach((f, i) => {
       const el = layer.children[i];
-      el.setAttribute('data-lab-frame', f.kind); el.toggleAttribute('data-lab-current', !!f.current);
+      el.setAttribute('data-lab-frame', f.kind);
       if (f.tone) el.setAttribute('data-lab-tone', f.tone); else el.removeAttribute('data-lab-tone');
       if (f.piece === undefined) el.removeAttribute('data-lab-for'); else el.setAttribute('data-lab-for', f.piece);
       el.style.cssText = 'left:' + (f.left + win.scrollX) + 'px;top:' + (f.top + win.scrollY) + 'px;width:' + (f.right - f.left) + 'px;height:' + (f.bottom - f.top) + 'px';
     });
   }
+  function audience(piece) {
+    if (piece.scope === 'common') return 'Shown to every bachelor.';
+    const b = bachelor();
+    return 'Shown to ' + b.name + ' only: ' + state.registry.courses.filter(c => c.bachelor === b.id).map(c => c.short_name).join(', ') + '.';
+  }
+  // The popup: what kind of information the part is, a few styles, and how far a style goes. Nothing technical.
+  function popup() {
+    const item = picked(), host = state.host; if (!host) return;
+    host.style.display = item ? '' : 'none';
+    if (!item) return;
+    const piece = item.piece, wording = item.text || 'Empty for this bachelor.';
+    let html = '<div class="head"><span class="kind">' + escape(item.kind.name) + '</span><span class="tag is-' + piece.scope + '">' + (piece.scope === 'common' ? 'Common' : escape(bachelor().name)) + '</span>'
+      + '<button type="button" class="close" data-close aria-label="Close">×</button></div><p class="wording">' + escape(wording.length > 160 ? wording.slice(0, 160) + '…' : wording) + '</p>';
+    if (item.slot) html += '<p class="note">Styled by the example template of the bachelor. No style choice in this prototype.</p>';
+    else {
+      const {list, across} = peers(item), now = look(item), kind = item.kind.plural + (across ? ' on this page' : ' of this kind'), shared = commonest(list.map(look), now), name = id => LOOKS.find(([key]) => key === id)?.[1];
+      const note = !list.length ? 'The only one of its kind on this page.'
+        : item.all ? 'All ' + (list.length + 1) + ' ' + kind + ' use ' + name(now) + ' here.'
+        : now === null ? 'Set apart on the page itself. The ' + list.length + ' other ' + kind + ' use ' + (name(shared) || 'another format') + '.'
+        : now === shared ? (now === 'default' ? 'Default: the' : 'The') + ' same as the ' + list.length + ' other ' + kind + '.'
+        : 'Different from the ' + list.length + ' other ' + kind + ', which use ' + (name(shared) || 'another format') + '.';
+      html += '<p class="label" id="lab-look">Style</p><div class="choices" role="group" aria-labelledby="lab-look">' + LOOKS.map(([id, label]) => '<button type="button" data-look="' + id + '" aria-pressed="' + (now === id) + '">' + label + '</button>').join('') + '</div>'
+        + '<p class="note">' + escape(note) + '</p>';
+      if (list.length) html += '<p class="label" id="lab-scope">Apply to</p><div class="choices" role="group" aria-labelledby="lab-scope"><button type="button" data-scope="one" aria-pressed="' + !item.all + '">This part only</button>'
+        + '<button type="button" data-scope="all" aria-pressed="' + !!item.all + '">All ' + (list.length + 1) + ' ' + escape(kind) + '</button></div>';
+    }
+    state.box.innerHTML = html + '<p class="foot">' + escape(audience(piece)) + ' Preview only: nothing is saved.</p>';
+    place();
+  }
+  /* The popup stands beside the chosen part and never over it: to its right, else to
+     its left, else below, else above, taking the first place that fits in the window.
+     Where none fits it goes below and the page scrolls to show it. */
+  function place() {
+    const item = picked(), host = state.host; if (!item || !host || host.style.display === 'none') return;
+    const doc = host.ownerDocument, win = doc.defaultView, shown = visible(item.node, win) || item.piece.node.getBoundingClientRect();
+    const size = host.getBoundingClientRect(), w = size.width, h = size.height, EDGE = 8, AWAY = 12;
+    const header = doc.querySelector('header'), top = header && /sticky|fixed/.test(win.getComputedStyle(header).position) ? header.getBoundingClientRect().bottom + EDGE : EDGE;
+    const right = doc.documentElement.clientWidth - EDGE, bottom = win.innerHeight - EDGE, clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+    const beside = clamp(shown.top, top, Math.max(top, bottom - h)), along = clamp(shown.left, EDGE, Math.max(EDGE, right - w));
+    const places = [{x: shown.right + AWAY, y: beside}, {x: shown.left - AWAY - w, y: beside}, {x: along, y: shown.bottom + AWAY}, {x: along, y: shown.top - AWAY - h}];
+    const fits = at => at.x >= EDGE && at.x + w <= right && at.y >= top && at.y + h <= bottom && (at.x >= shown.right || at.x + w <= shown.left || at.y >= shown.bottom || at.y + h <= shown.top);
+    const at = places.find(fits) || places[2];
+    host.style.left = Math.round(at.x + win.scrollX) + 'px'; host.style.top = Math.round(at.y + win.scrollY) + 'px';
+    if (!fits(at)) host.scrollIntoView({block: 'nearest'});
+  }
   function select(index, reveal = true) {
     const item = items()[index], piece = item.piece, part = state.model.parts.find(p => p.pieces.includes(piece));
-    state.selected = index; state.open = true; state.part = state.model.parts.indexOf(part);
+    state.selected = index; state.open = true;
     // Showing the part for the author must not count as the author choosing what was clicked to show it.
     if (reveal) {
       const closed = piece.node.matches('.fn-card:not(.open)') ? piece.node.querySelector('.fn-card-title') : null;
       const steps = [part.tab && !part.tab.classList.contains('active') ? part.tab : null, closed && !closed.contains(item.node) ? closed : null].filter(Boolean);
       state.revealing = true; try { steps.forEach(step => step.click()); } finally { state.revealing = false; }
     }
-    paint(); render(); state.later?.();
+    render(); state.later?.();
     if (reveal) item.node.scrollIntoView({block: 'nearest'});
   }
-  function audience(piece) {
-    if (piece.scope === 'common') return 'Every bachelor: ' + state.registry.bachelors.map(b => b.name).join(', ') + '.';
-    const b = bachelor();
-    return b.name + ' only: ' + state.registry.courses.filter(c => c.bachelor === b.id).map(c => c.short_name).join(', ') + '.';
-  }
-  const tag = piece => '<span class="lab-tag is-' + piece.scope + '">' + (piece.scope === 'common' ? 'Common' : escape(bachelor().name)) + '</span>';
-  // One row: the kind of information first, then the wording. \u0001 marks the row the description goes under.
-  const row = (index, current, kind, wording, piece, extra = '') => (current ? '\u0001' : '') + '<button type="button" class="lab-piece' + extra + '" data-index="' + index + '" aria-current="' + current + '">'
-    + (kind ? '<span class="lab-kind">' + escape(kind) + '</span>' : '') + '<span class="lab-text">' + escape(wording || 'Empty') + '</span>' + tag(piece) + '</button>';
-  const itemRow = (item, extra) => row(item.index, item.index === state.selected, item.kind.name, item.text, item.piece, extra);
-  function detail(item) {
-    const piece = item.piece, kind = item.kind;
-    const where = item.slot ? 'Bachelor slot <code>' + escape(item.slot) + '</code> (' + escape(piece.renderer) + ')'
-      : 'Block <code>' + escape(item.path) + '</code>, ' + (item.keys.length > 1 ? 'fields ' : 'field ') + item.keys.map(key => '<code>' + escape(key) + '</code>').join(', ');
-    const wording = item.text || 'Empty for this bachelor.';
-    return '<section class="lab-detail"><strong>' + escape(kind.name) + '</strong> ' + tag(piece)
-      + '<p class="lab-wording">' + escape(wording.length > 320 ? wording.slice(0, 320) + '…' : wording) + '</p>'
-      + '<dl><dt>Kind of information</dt><dd>' + escape((kind.name === kind.group ? kind.name : kind.name + ' · ' + kind.group) + (kind.level ? ', level ' + kind.level + ' of ' + LEVELS : '')) + '</dd>'
-      + '<dt>Format</dt><dd>' + formatControls(item) + '</dd>'
-      + '<dt>Who would see a change</dt><dd>' + escape(audience(piece)) + '</dd><dt>Where it is stored today</dt><dd>' + where + '</dd></dl></section>';
-  }
-  // How the parts of the group are arranged right now. Read from the page; the template decides it.
-  function layout() {
-    const model = state.model;
-    if (model.parts.some(part => part.tab)) return model.parts.length + ' tabs, one panel shown at a time';
-    const columns = new Set(model.parts.map(part => Math.round(part.node.getBoundingClientRect().left))).size;
-    return columns > 1 ? columns + ' columns side by side' : model.parts.length + ' ' + model.partName + 's stacked';
-  }
-  const ORDER = ['Heading', 'Label', 'Body', 'Supporting', 'Other'], LEVELS = Math.max(...G.KINDS.map(kind => kind.level || 0));
-  const VIEWS = [['structure', 'By structure'], ['kind', 'By kind of information'], ['editor', 'As the editor lists it today']];
+  function close() { state.selected = null; render(); state.later?.(); }
+  // Everything that depends on what is open and chosen: the frames, the popup and the bar above the page.
   function render() {
     const model = state.model; if (!model) return;
-    const all = items(), picked = state.selected === null ? null : all[state.selected], cards = pieces().filter(p => p.role === 'Card').length;
-    const summary = model.id === 'c2-comparison' ? model.parts.length + ' columns, ' + cards + ' cards' : model.parts.length + ' techniques, each with a label, a panel and an example';
-    let html = '<h1>' + escape(model.label) + '</h1><p class="lab-muted">' + summary + '. Today the editor lists this as ' + model.blockPaths.length + ' separate blocks'
-      + (model.slots.length ? ' and ' + model.slots.length + ' bachelor slots, opened in two different places' : '') + '.</p>'
-      + '<p class="lab-muted">Layout: ' + escape(layout()) + '. Set by the template of this group; no choice in this prototype.</p>';
-    if (!state.open) html += '<p>Select the outlined group on the page to open it.</p><div class="lab-row"><button type="button" class="lab-action" data-open>Open the group</button></div>';
-    else {
-      html += '<div class="lab-row" role="group" aria-label="List">' + VIEWS.map(([id, label]) => '<button type="button" class="lab-action" data-view="' + id + '" aria-pressed="' + (state.view === id) + '">' + label + '</button>').join('') + '</div>';
-      if (state.view === 'editor') {
-        const seen = new Set(), current = p => !!picked && (p.path ? picked.piece.path === p.path : picked.piece === p);
-        html += '<h2>Common Studio</h2>' + pieces().filter(p => p.path && !seen.has(p.path) && seen.add(p.path)).map(p => row(p.items[0].index, current(p), '', p.path + ' · ' + (p.partial ? 'All tab labels together' : p.role + ': ' + p.name), p)).join('');
-        if (model.slots.length) html += '<h2>Content Studio, ' + escape(bachelor().name) + '</h2>' + pieces().filter(p => p.slot).map(p => row(p.items[0].index, current(p), '', p.slot, p)).join('');
-      } else if (state.view === 'kind') {
-        // The same kind of information together, whichever part it sits in, so that a format out of line shows.
-        for (const kind of [...new Set(all.map(item => item.kind))].sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || G.KINDS.indexOf(a) - G.KINDS.indexOf(b))) {
-          const own = all.filter(item => item.kind === kind), odd = own.filter(item => !item.slot && differs(item));
-          html += '<h2>' + escape(kind.name) + ' <small>' + own.length + (own[0].slot ? '' : odd.length ? ' · ' + odd.length + ' not in the default format' : ' · all in the default format') + '</small></h2>'
-            + own.map(item => row(item.index, item.index === state.selected, odd.includes(item) ? 'Not default' : '', item.text, item.piece)).join('');
-        }
-      } else html += model.parts.map((part, index) => {
-        const open = index === state.part, count = part.pieces.reduce((n, piece) => n + piece.items.length, 0);
-        return '<button type="button" class="lab-part" data-part="' + index + '" aria-expanded="' + open + '"><span>' + escape(part.name) + '</span><small>' + count + ' parts</small></button>'
-          + (open ? part.pieces.map((piece, at) => piece.items.map((item, i) => itemRow(item, at && model.id === 'c2-comparison' ? ' is-inner' + (i ? '' : ' is-first') : '')).join('')).join('') : '');
-      }).join('');
-      // The description sits directly under the chosen row, where the author is looking.
-      const rows = html.split('\u0001');
-      html = rows.length === 2 ? rows[0] + rows[1].replace('</button>', '</button>' + detail(picked)) : rows.join('') + (picked ? detail(picked) : '');
-      if (!picked) html += '<p class="lab-muted">Select a part to see what kind of information it is, its format and the default, who would see a change and where it is stored.</p>';
-      html += '<h2>Reading this list</h2><p class="lab-muted"><span class="lab-tag is-common">Common</span> the same for every bachelor. <span class="lab-tag is-bachelor">' + escape(bachelor().name) + '</span> differs by bachelor.</p>'
-        + '<p class="lab-muted">The kinds of information are a proposal made for this prototype. The pages do not declare them.</p>';
-    }
-    panel.innerHTML = html;
+    paint(); popup();
+    const item = picked(), at = item ? model.parts.findIndex(part => part.pieces.includes(item.piece)) : -1;
+    nav.innerHTML = '<div class="lab-chips">' + model.parts.map((part, index) => '<button type="button" data-part="' + index + '" aria-current="' + (index === at) + '">' + escape(part.name) + '</button>').join('')
+      + '</div><span class="lab-hint">' + (!state.open ? 'Select the outlined group on the page to open it.' : item ? 'Choose a style in the popup, or select another part.' : 'Select any part on the page to style it.') + '</span>';
   }
-  panel.addEventListener('click', event => {
-    const piece = event.target.closest('[data-index]'), view = event.target.closest('[data-view]'), part = event.target.closest('[data-part]');
-    if (piece) select(Number(piece.dataset.index));
-    else if (view) { state.view = view.dataset.view; render(); }
-    else if (part) { state.part = state.part === Number(part.dataset.part) ? -1 : Number(part.dataset.part); render(); }
-    else if (event.target.closest('[data-open]')) { state.open = true; paint(); render(); }
-  });
-  panel.addEventListener('change', event => {
-    const prop = event.target.dataset?.format, scope = event.target.dataset?.scope !== undefined, item = (prop || scope) && state.selected !== null ? items()[state.selected] : null;
-    if (!item) return;
-    const others = peers(item).list;
-    if (prop) item.chosen = {...item.chosen, [prop]: prop === 'size' ? Number(event.target.value) : event.target.value};
-    else item.all = event.target.value === 'all';
-    // Applied to all, the others take this part's choices; taken back to one, they return to what the page has.
-    if (item.all) others.forEach(other => { other.chosen = {...item.chosen}; other.all = true; });
-    else if (scope) others.forEach(other => { other.chosen = undefined; other.all = false; });
-    [item, ...others].forEach(preview); paint(); render(); state.later?.();
-    panel.querySelector(prop ? '[data-format="' + prop + '"]' : '[data-scope]')?.focus();
+  // The bar above the page goes to a part of the group: it shows the part and leaves the choice of what to edit to the author.
+  nav.addEventListener('click', event => {
+    const button = event.target.closest('[data-part]'); if (!button || !state.model) return;
+    const part = state.model.parts[Number(button.dataset.part)];
+    state.open = true; state.selected = null;
+    if (part.tab && !part.tab.classList.contains('active')) { state.revealing = true; try { part.tab.click(); } finally { state.revealing = false; } }
+    render(); (part.tab && part.node.getBoundingClientRect().height === 0 ? state.model.node : part.node).scrollIntoView({block: 'center'}); state.later?.();
   });
   frame.addEventListener('load', () => { if (frame.contentDocument?.body?.childElementCount) analyse(); });
   Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]).then(([registry, schema]) => {

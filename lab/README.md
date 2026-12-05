@@ -14,14 +14,16 @@ Direction and decisions: [docs/workspace-remodel-direction.md](../docs/workspace
 
 ## group-view.html
 
-Shows two visual groups on the real pages as one object with parts. Each part is
-named by the kind of information it is (concept, title, body, caution,
-evidence, example and so on), not by what it says. For a chosen part it shows the
-kind, its format with the default for that kind, whether it is Common or differs by
-bachelor, who would see a change, and where the wording is stored today.
+Shows how a team member would choose and style a part on the real page.
 
-The list can be read three ways: by structure, by kind of information (the same kind
-together, so a format out of line shows), and as the editor lists it today.
+- The group is outlined on the page. Selecting it shows its parts; selecting a part
+  opens a small popup beside it. There is no side panel.
+- The popup says what kind of information the part is (concept, title, body, caution,
+  evidence, example and so on), whether it is Common or differs by bachelor, and
+  offers three ready-made styles: Default, Emphasis and Subtle.
+- "Apply to" sets how far a style goes: this part only, or every part of that kind.
+- The bar above the page moves between the parts of the group.
+- Nothing technical is shown: no block paths, no field names, no font or pixel values.
 
 | Address | Shows |
 | --- | --- |
@@ -43,28 +45,29 @@ level from 1 (page title) to 6 (title of a card, panel or row). Rank follows wha
 the information is, not how large it is printed: the concept a title stands for
 (“Perspective Assignment” over “Role / Persona”) is level 5, just above its title.
 
-Format: font, size and alignment are read from the page. The default for a part is
-what the same kind of information has in the other components of the same kind on
-that page (the most common value), and the control says so and with how many it
-agrees. "Apply to" sets how far a choice goes: this part only, or every part of that
-kind, in which case it becomes their default. Sizes offered are the editor's existing
-list. Choosing another value is a
-preview: an inline style on the page shown in the frame, gone on reload. Alignment is
-offered only where it can move the wording; elsewhere the template places it. The
-layout of the group is shown and cannot be chosen here. Bachelor examples are drawn
-by their renderer and have no format choice here.
+Styles: Default is how the same kind of information looks in the other components of
+the same kind on that page (the most common font and size), and the popup says with
+how many parts it agrees. Emphasis is one step larger and bold; Subtle is one step
+smaller and lighter. The three names and what they change are candidates, not an
+agreed list. A style is a preview: inline styles on the page shown in the frame, gone
+on reload. Bachelor examples are drawn by their renderer and have no style choice here.
+
+The popup stands beside the chosen part and never over it: to its right, else to its
+left, else below, else above, taking the first place that fits in the window. It does
+cover whatever else is in that place. It sits behind a shadow boundary, so the page's
+styles do not reach it.
 
 `workspace/tests/lab-group-model.test.cjs` checks the arrangement and the kinds
 against the source pages (no content field on C1 to C3 may be left without a kind)
 and that this folder loads no editor script and uses no browser storage.
 
-Limits: English only; two groups only; view only. The default is worked out from one
-page, not across C1 to C3. The frames are drawn on a layer
-inside the frame at run time and are not in the page source. Inside the lab the
-page's floating feedback button and course switch are hidden, so they do not cover
-the frames and nothing is sent from here by accident.
+Limits: English only; two groups only; view only; wording cannot be typed here. The
+default is worked out from one page, not across C1 to C3. Inside the lab the page's
+floating feedback button and course switch are hidden, so they do not cover the
+frames and nothing is sent from here by accident.
 
 Frame lines are placed so that no two touch and none crosses wording: a line runs
 just inside a part that has padding, and out in the free space around a part whose
 wording sits flush against its edge. A part cut off by a scrolling container gets no
-frame. The chosen item inside a part is a tint without a line.
+frame. While a part is chosen no frame is drawn at all: the chosen part carries a
+tint without a line, so the popup's edge has no frame line to meet.
