@@ -67,6 +67,10 @@ test('the parts of both groups are named by kind of information, not by what the
  const [concept,title]=c3.parts[1].pieces[1].items;
  assert.equal(concept.text,'Perspective Assignment');assert.equal(title.text,'Role / Persona');
  assert.equal(concept.kind.level+1,title.kind.level);
+ // Each item carries its wording field by field, so that it can be typed without losing emphasis.
+ const body=c3.parts[1].pieces[1].items[2];
+ assert.deepEqual(plain(body.keys),['Text 3','Emphasis 1','Text 4']);assert.equal(body.values.length,3);assert.equal(body.texts.length,3);
+ assert.equal(body.values.join('').replace(/\s+/g,' ').trim(),body.text);
  // A caution is one item although the catalogue stores it as two fields.
  assert.deepEqual(plain(c3.parts[1].pieces[1].items[3].keys),['Emphasis 2','Text 5']);
  // The default format is taken from the same kind in components of the same kind, so both must be known page-wide.

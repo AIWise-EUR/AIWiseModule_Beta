@@ -1,8 +1,8 @@
 /* Prototype only: view, no saving. Loads a module page in a frame, asks that page's
    own catalogue which blocks exist, and shows two visual groups over them. A part is
    chosen on the page itself; a small popup beside it says what kind of information
-   it is and offers a few ready-made styles. A style is a preview on the shown page
-   and is kept nowhere. There is no side panel: the bar above the page moves between
+   it is, lets the wording be typed, and offers a few ready-made styles. Typing and
+   styles are previews on the shown page and are kept nowhere. There is no side panel: the bar above the page moves between
    the parts of the group. The frame is opened with fixed=1 so the page does not
    remember the course. */
 (() => {
@@ -48,7 +48,14 @@
       model.parts.forEach(part => { part.node = swap(part.node); if (part.tab) part.tab = swap(part.tab); part.pieces.forEach(piece => { piece.node = swap(piece.node); }); });
       const group = model.parts.flatMap(part => part.pieces.flatMap(piece => piece.items.map(item => Object.assign(item, {piece, scope: piece.scope}))));
       const every = [...new Set([...model.all, ...group])];
-      every.forEach(item => { item.node = swap(item.node); });
+      // A piece of wording is carried across by its place among the wording of its part, and only if it says the same there.
+      const words = node => { const out = [], walker = node.ownerDocument.createTreeWalker(node, 4); while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) out.push(walker.currentNode); return out; };
+      every.forEach(item => {
+        const places = item.texts ? (before => item.texts.map(text => before.indexOf(text)))(words(item.node)) : null;
+        item.node = swap(item.node);
+        const after = item.node && places ? words(item.node) : [];
+        item.live = places && places.every((at, i) => after[at]?.nodeValue === item.values[i]) ? places.map(at => after[at]) : null;
+      });
       if (!model.node || model.parts.some(part => part.pieces.some(piece => !piece.node)) || every.some(item => !item.node)) throw Error('The shown page and its copy no longer correspond.');
       // The format each part has on the page, read once before any preview changes it.
       model.all.forEach(item => { item.source = format(item.node, win); });
@@ -101,11 +108,14 @@
      without a line and the popup stands beside it, so the popup's edge has no frame
      line to meet and the page shows one thing at a time. */
   const INSET = 3, OUT = 6, GAP = 4, OUTSET = 12, SIDES = ['left', 'top', 'right', 'bottom'];
-  const POPUP = ':host{all:initial;position:absolute;z-index:1000;width:300px;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2328}'
-    + '*{box-sizing:border-box}.box{padding:12px 14px 14px;border:1px solid #d1d9e0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(31,35,40,.18)}'
+  // The popup can be made larger or smaller by dragging its lower right corner, as a window can. The size is kept for the next part, in memory only.
+  const POPUP = ':host{all:initial;position:absolute;z-index:1000;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2328}'
+    + '*{box-sizing:border-box}.box{width:380px;min-width:280px;min-height:200px;max-width:calc(100vw - 16px);overflow:auto;resize:both;padding:14px 16px 16px;border:1px solid #d1d9e0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(31,35,40,.18)}'
     + '.head{display:flex;align-items:center;gap:8px}.kind{flex:1;min-width:0;font-weight:600;font-size:15px}'
     + '.tag{flex:none;padding:1px 8px;border-radius:999px;font-size:12px;white-space:nowrap;background:#ddf4ff;color:#0969da}.tag.is-bachelor{background:#fff8c5;color:#9a6700}'
     + 'button{font:inherit;color:inherit;cursor:pointer}.close{flex:none;width:28px;height:28px;border:0;border-radius:6px;background:none;font-size:18px;line-height:1}.close:hover{background:#f6f8fa}'
+    + 'textarea{display:block;width:100%;margin:0 0 6px;padding:6px 8px;border:1px solid #d1d9e0;border-radius:6px;background:#fff;font:inherit;font-size:14px;color:inherit;resize:none}textarea.is-bold{font-weight:700}textarea:focus-visible{outline:2px solid #0969da;outline-offset:1px}'
+    + '.reset{margin:10px 0 0;padding:0;border:0;background:none;font-size:12px;color:#0969da;text-decoration:underline}.reset[hidden]{display:none}'
     + '.wording{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0 0;font-size:13px;color:#59636e}'
     + '.label{margin:14px 0 6px;font-size:12px;font-weight:600;color:#59636e}.choices{display:flex;flex-wrap:wrap;gap:6px}'
     + '.choices button{padding:5px 12px;border:1px solid #d1d9e0;border-radius:6px;background:#fff}.choices button[aria-pressed=true]{border-color:#1f2328;background:#1f2328;color:#fff}'
@@ -131,9 +141,31 @@
     const shadow = host.attachShadow({mode: 'open'});
     shadow.innerHTML = '<style>' + POPUP + '</style><div class="box" role="dialog" aria-label="Edit this part"></div>';
     state.host = host; state.box = shadow.querySelector('.box');
+    // Dragging the corner changes the size. Once the drag ends, the wording boxes are fitted to the new width and the popup is put back beside the part.
+    // A press that starts in the popup belongs to the popup wherever it ends, so the click that closes a drag is not read as a click on the page.
+    new doc.defaultView.ResizeObserver(() => { state.resized = true; }).observe(state.box);
+    shadow.addEventListener('pointerdown', () => { state.held = true; });
+    doc.addEventListener('pointerup', () => { if (!state.resized) return; state.resized = false; state.box.querySelectorAll('textarea').forEach(fit); place(); }, true);
+    // Typing changes the wording on the page as it is typed. The popup is left as it is, so the cursor stays where it was.
+    shadow.addEventListener('input', event => {
+      const item = picked(), at = event.target.dataset?.word;
+      if (!item?.live || at === undefined) return;
+      const was = item.values[at];
+      item.words = item.words || item.values.map(value => value.trim()); item.words[at] = event.target.value;
+      item.live[at].nodeValue = was.match(/^\s*/)[0] + event.target.value + was.match(/\s*$/)[0];
+      state.box.querySelector('[data-reset]').hidden = !changed(item);
+      fit(event.target); paint(); place();
+    });
     shadow.addEventListener('click', event => {
       const item = picked(), style = event.target.closest('[data-look]'), scope = event.target.closest('[data-scope]');
       if (event.target.closest('[data-close]')) return close();
+      if (item && event.target.closest('[data-reset]')) {
+        // Back to what the page has: the wording, the style, and the style of the others if it was shared with them.
+        const shared = item.all ? peers(item).list : [];
+        item.live?.forEach((text, i) => { text.nodeValue = item.values[i]; });
+        [item, ...shared].forEach(part => { part.look = undefined; part.all = false; preview(part); }); item.words = undefined;
+        popup(); paint(); later(); return;
+      }
       if (!item || (!style && !scope)) return;
       const others = peers(item).list;
       if (style) item.look = style.dataset.look; else item.all = scope.dataset.scope === 'all';
@@ -158,7 +190,8 @@
       }
     });
     doc.addEventListener('click', event => {
-      if (!state.revealing && !host.contains(event.target)) {
+      const held = state.held; state.held = false;
+      if (!state.revealing && !held && !host.contains(event.target)) {
         // The innermost marked element wins: an item, else the first item of the part it sits in.
         const inside = selector => { const hit = event.target.closest?.(selector); return state.open && hit && state.model.node.contains(hit) ? hit : null; };
         const item = inside('[data-lab-item]'), piece = inside('[data-lab-piece]');
@@ -173,7 +206,9 @@
     // The page moves under the layer when a card opens, a tab switches or an entrance animation ends.
     const again = () => { paint(); place(); };
     const later = () => { const win = doc.defaultView; win.requestAnimationFrame(again); win.setTimeout(again, 250); win.setTimeout(again, 700); };
-    for (const type of ['transitionend', 'animationend', 'scroll']) doc.addEventListener(type, paint, true);
+    for (const type of ['transitionend', 'animationend']) doc.addEventListener(type, paint, true);
+    // The popup lives on the page and so moves with it; after a scroll it is put back beside the part, without moving the page.
+    doc.addEventListener('scroll', event => { if (!host.contains(event.target)) { paint(); place(false); } }, true);
     doc.defaultView.addEventListener('resize', again);
     new doc.defaultView.ResizeObserver(paint).observe(state.model.node);
     new doc.defaultView.ResizeObserver(paint).observe(doc.documentElement);
@@ -285,15 +320,22 @@
     const b = bachelor();
     return 'Shown to ' + b.name + ' only: ' + state.registry.courses.filter(c => c.bachelor === b.id).map(c => c.short_name).join(', ') + '.';
   }
-  // The popup: what kind of information the part is, a few styles, and how far a style goes. Nothing technical.
+  // A wording box is as tall as its wording, up to a few lines.
+  const fit = box => { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight + 2, 132) + 'px'; };
+  const changed = item => !!item.look || !!item.words?.some((value, i) => value !== item.values[i].trim());
+  // The popup: what kind of information the part is, its wording, a few styles, and how far a style goes. Nothing technical.
   function popup() {
     const item = picked(), host = state.host; if (!host) return;
     host.style.display = item ? '' : 'none';
     if (!item) return;
     const piece = item.piece, wording = item.text || 'Empty for this bachelor.';
     let html = '<div class="head"><span class="kind">' + escape(item.kind.name) + '</span><span class="tag is-' + piece.scope + '">' + (piece.scope === 'common' ? 'Common' : escape(bachelor().name)) + '</span>'
-      + '<button type="button" class="close" data-close aria-label="Close">×</button></div><p class="wording">' + escape(wording.length > 160 ? wording.slice(0, 160) + '…' : wording) + '</p>';
-    if (item.slot) html += '<p class="note">Styled by the example template of the bachelor. No style choice in this prototype.</p>';
+      + '<button type="button" class="close" data-close aria-label="Close">×</button></div>';
+    // One box per piece of wording. A part with emphasised words has several, the emphasised ones shown in bold.
+    if (item.live) html += '<p class="label" id="lab-words">Wording</p>' + item.live.map((text, i) => { const value = item.words?.[i] ?? item.values[i].trim();
+      return '<textarea data-word="' + i + '" rows="1" aria-labelledby="lab-words"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : '') + '>' + escape(value) + '</textarea>'; }).join('');
+    else html += '<p class="wording">' + escape(wording.length > 160 ? wording.slice(0, 160) + '…' : wording) + '</p>';
+    if (item.slot) html += '<p class="note">An example belongs to the bachelor and is drawn by its template. It cannot be typed or styled in this prototype.</p>';
     else {
       const {list, across} = peers(item), now = look(item), kind = item.kind.plural + (across ? ' on this page' : ' of this kind'), shared = commonest(list.map(look), now), name = id => LOOKS.find(([key]) => key === id)?.[1];
       const note = !list.length ? 'The only one of its kind on this page.'
@@ -306,28 +348,43 @@
       if (list.length) html += '<p class="label" id="lab-scope">Apply to</p><div class="choices" role="group" aria-labelledby="lab-scope"><button type="button" data-scope="one" aria-pressed="' + !item.all + '">This part only</button>'
         + '<button type="button" data-scope="all" aria-pressed="' + !!item.all + '">All ' + (list.length + 1) + ' ' + escape(kind) + '</button></div>';
     }
-    state.box.innerHTML = html + '<p class="foot">' + escape(audience(piece)) + ' Preview only: nothing is saved.</p>';
+    state.box.innerHTML = html + '<button type="button" class="reset" data-reset' + (changed(item) ? '' : ' hidden') + '>Undo changes to this part</button><p class="foot">' + escape(audience(piece)) + ' Preview only: nothing is saved.</p>';
+    state.box.querySelectorAll('textarea').forEach(fit);
     place();
   }
   /* The popup stands beside the chosen part and never over it: to its right, else to
      its left, else below, else above, taking the first place that fits in the window.
-     Where none fits it goes below and the page scrolls to show it. */
-  function place() {
+     Where none fits, the page is moved so that the part sits at the top of the window
+     and the popup goes below it, scrolling inside itself if it is taller than the
+     room left. A part that fills the window leaves no room at all: the popup then
+     sits at the bottom of the window over the part's last lines, which is the one
+     case where it covers any of it. Scrolling the page by hand never moves the page
+     again in return. */
+  function place(arrange = true) {
     const item = picked(), host = state.host; if (!item || !host || host.style.display === 'none') return;
-    const doc = host.ownerDocument, win = doc.defaultView, shown = visible(item.node, win) || item.piece.node.getBoundingClientRect();
-    const size = host.getBoundingClientRect(), w = size.width, h = size.height, EDGE = 8, AWAY = 12;
+    const doc = host.ownerDocument, win = doc.defaultView, EDGE = 8, AWAY = 12, LEAST = 200;
     const header = doc.querySelector('header'), top = header && /sticky|fixed/.test(win.getComputedStyle(header).position) ? header.getBoundingClientRect().bottom + EDGE : EDGE;
     const right = doc.documentElement.clientWidth - EDGE, bottom = win.innerHeight - EDGE, clamp = (value, low, high) => Math.max(low, Math.min(value, high));
-    const beside = clamp(shown.top, top, Math.max(top, bottom - h)), along = clamp(shown.left, EDGE, Math.max(EDGE, right - w));
-    const places = [{x: shown.right + AWAY, y: beside}, {x: shown.left - AWAY - w, y: beside}, {x: along, y: shown.bottom + AWAY}, {x: along, y: shown.top - AWAY - h}];
+    const where = () => visible(item.node, win) || item.piece.node.getBoundingClientRect();
+    const put = (at, room) => { state.box.style.maxHeight = Math.round(room) + 'px'; host.style.left = Math.round(at.x + win.scrollX) + 'px'; host.style.top = Math.round(at.y + win.scrollY) + 'px'; };
+    let shown = where();
+    state.box.style.maxHeight = Math.round(bottom - top) + 'px';
+    const size = host.getBoundingClientRect(), w = size.width, h = size.height, along = () => clamp(shown.left, EDGE, Math.max(EDGE, right - w));
+    const beside = clamp(shown.top, top, Math.max(top, bottom - h));
+    const places = [{x: shown.right + AWAY, y: beside}, {x: shown.left - AWAY - w, y: beside}, {x: along(), y: shown.bottom + AWAY}, {x: along(), y: shown.top - AWAY - h}];
     const fits = at => at.x >= EDGE && at.x + w <= right && at.y >= top && at.y + h <= bottom && (at.x >= shown.right || at.x + w <= shown.left || at.y >= shown.bottom || at.y + h <= shown.top);
-    const at = places.find(fits) || places[2];
-    host.style.left = Math.round(at.x + win.scrollX) + 'px'; host.style.top = Math.round(at.y + win.scrollY) + 'px';
-    if (!fits(at)) host.scrollIntoView({block: 'nearest'});
+    // The side it already stands on is kept while it still fits, so the popup does not jump about during typing.
+    const at = [places[state.side], ...places].find(spot => spot && fits(spot));
+    if (at) { state.side = places.indexOf(at); return put(at, bottom - top); }
+    const sheet = () => { const tall = Math.min(h, Math.max(LEAST, (bottom - top) / 2)); put({x: along(), y: bottom - tall}, tall); };
+    if (!arrange) return state.side === 4 ? sheet() : undefined;
+    win.scrollBy({top: shown.top - top, behavior: 'instant'}); shown = where();
+    const room = bottom - shown.bottom - AWAY;
+    if (room >= LEAST) { state.side = 2; put({x: along(), y: shown.bottom + AWAY}, room); } else { state.side = 4; sheet(); }
   }
   function select(index, reveal = true) {
     const item = items()[index], piece = item.piece, part = state.model.parts.find(p => p.pieces.includes(piece));
-    state.selected = index; state.open = true;
+    state.selected = index; state.open = true; state.side = null;
     // Showing the part for the author must not count as the author choosing what was clicked to show it.
     if (reveal) {
       const closed = piece.node.matches('.fn-card:not(.open)') ? piece.node.querySelector('.fn-card-title') : null;
@@ -337,14 +394,14 @@
     render(); state.later?.();
     if (reveal) item.node.scrollIntoView({block: 'nearest'});
   }
-  function close() { state.selected = null; render(); state.later?.(); }
+  function close() { state.selected = null; state.side = null; render(); state.later?.(); }
   // Everything that depends on what is open and chosen: the frames, the popup and the bar above the page.
   function render() {
     const model = state.model; if (!model) return;
     paint(); popup();
     const item = picked(), at = item ? model.parts.findIndex(part => part.pieces.includes(item.piece)) : -1;
     nav.innerHTML = '<div class="lab-chips">' + model.parts.map((part, index) => '<button type="button" data-part="' + index + '" aria-current="' + (index === at) + '">' + escape(part.name) + '</button>').join('')
-      + '</div><span class="lab-hint">' + (!state.open ? 'Select the outlined group on the page to open it.' : item ? 'Choose a style in the popup, or select another part.' : 'Select any part on the page to style it.') + '</span>';
+      + '</div><span class="lab-hint">' + (!state.open ? 'Select the outlined group on the page to open it.' : item ? 'Type or choose a style in the popup, or select another part.' : 'Select any part on the page to edit it.') + '</span>';
   }
   // The bar above the page goes to a part of the group: it shows the part and leaves the choice of what to edit to the author.
   nav.addEventListener('click', event => {

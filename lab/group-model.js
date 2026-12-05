@@ -59,7 +59,9 @@
       for (; node; node = node === block.node ? null : node.parentElement) if ((kind = KINDS.find(k => node.matches(k.match)))) break;
       if (!kind) { node = wording.parentElement; kind = UNCLASSIFIED; }
       const same = out.find(item => item.node === node);
-      if (same) same.keys.push(keys[i]); else out.push({kind, node, path: block.path, component: component(block.node), keys: [keys[i]]});
+      // `texts` are the pieces of wording themselves and `values` what they say, one per catalogue field.
+      if (same) { same.keys.push(keys[i]); same.texts.push(wording); same.values.push(wording.nodeValue); }
+      else out.push({kind, node, path: block.path, component: component(block.node), keys: [keys[i]], texts: [wording], values: [wording.nodeValue]});
     });
     out.forEach(item => { item.text = item.keys.map(key => block.fields[key]).join('').replace(/\s+/g, ' ').trim(); });
     return out;

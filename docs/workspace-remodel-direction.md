@@ -102,6 +102,10 @@ From the notes, in the owner's words where possible.
     style, as with a title style in a slide program. This narrows decision 16: the
     default is still what the same kind uses elsewhere, and the control still says
     so. Storage paths and other technical details are not shown to a team member.
+21. **The popup is where the wording is changed, and its size can be changed by
+    dragging.** (2026-12-05) Wording and style are edited in the same popup. The popup
+    opens larger than the first prototype's, and the person editing drags its corner
+    to make it wider or taller, as with a window.
 
 ## Decisions: module framework
 
@@ -245,3 +249,20 @@ Steps:
   chosen part and stayed inside the window; smallest distance between two frames
   6 px; wording crossed 0; browser storage empty. Not checked: the built-in browser
   pane and the deployed address for this version.
+- **2026-12-05** (Claude) Owner asked where text editing had gone. The prototype had
+  never had it; it is now in the popup: wording boxes that change the page as they
+  are typed, one per run where a part has emphasised words, and an undo for the part.
+  Still a preview that nothing saves. Checked in headless Chrome: 198 states at three
+  widths, no overlap or placement problem; in 4 phone states the part filled the
+  window and the popup sat at the bottom over its last lines.
+  `sh checks/run-tests.sh`: all 67 test files passed.
+- **2026-12-05** (Claude) Owner: the popup must be larger, better still resizable by
+  dragging (decision 21). The popup now opens 380 px wide and its lower-right corner
+  drags it between 280 px and the window's width; the chosen size is kept for the
+  next part until the page is reloaded. Checked in headless Chrome: dragged larger,
+  smaller and past the window edge, the popup stayed inside the window and clear of
+  the chosen part; the full walk again gave 198 states with no overlap or placement
+  problem (3 phone states where the part fills the window).
+  `sh checks/run-tests.sh`: all 67 test files passed. Not checked: the built-in
+  browser pane, a touch screen (a phone has no corner to drag with a mouse), and the
+  deployed address for this version.
