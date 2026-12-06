@@ -187,7 +187,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 28 | Checks after each push | Live on `development` since `f55a31d` (2026-12-01); first run `46572952310` passed | `.github/workflows/checks.yml` runs `checks/run-tests.sh` and `checks/live-check.ts` on every push to `development`; reports after the deployment, cannot stop it |
 | 29 | Component inventory of the Common pages | Recorded 2026-12-03; read-only; grouping not reviewed by the owner or re-checked by a second agent | 122 content blocks in 22 proposed families, 121 interface blocks; half of the content blocks are fragments of ten larger groups; [record](component-inventory.md); `checks/component-inventory.cjs` |
 | 30 | Workspace remodel direction | Recorded 2026-12-04; agreed with the owner in conversation; nothing built except step 31 | Editing on the module page, Control Tower as a map, personal drafts and side-by-side proposals, presence, external review links; group on screen before touching the source pages; [record](workspace-remodel-direction.md) |
-| 31 | Grouping prototype (`lab/`) | Built 2026-12-04; view only; checked in headless Chrome; awaiting the owner | Two visual groups (C2 comparison, C3 prompt techniques) shown over the existing blocks and slots, with Common or bachelor per part; a part is chosen on the page and a popup beside it names its kind of information, lets its wording be retyped and offers ready-made styles against the default for that kind (preview only); the styled popup can be dragged larger or smaller; unlinked, no saving; [lab/README.md](../lab/README.md) |
+| 31 | Grouping prototype (`lab/`) | Built 2026-12-04; view only; checked in headless Chrome; awaiting the owner | Two visual groups (C2 comparison, C3 prompt techniques) shown over the existing blocks and slots, with Common or bachelor per part; a part is chosen on the page and a centred popup names its kind of information, lets its wording be retyped and offers ready-made styles against the default for that kind (preview only); drag the title bar to move the popup or the corner to resize it; unlinked, no saving; [lab/README.md](../lab/README.md) |
 
 ## How to verify
 
@@ -584,3 +584,5 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - **2026-12-05** (Codex) Updated the lab selection popup and course picker.
   Verification details are in the [remodel log](workspace-remodel-direction.md#log).
+
+- **2026-12-06** (Codex) Updated the lab editing window for decision 22. See the [remodel record](workspace-remodel-direction.md).

@@ -1,6 +1,6 @@
 /* Prototype only: view, no saving. Loads a module page in a frame, asks that page's
    own catalogue which blocks exist, and shows two visual groups over them. A part is
-   chosen on the page itself; a small popup beside it says what kind of information
+   chosen on the page itself; a movable popup says what kind of information
    it is, lets the wording be typed, and offers a few ready-made styles. Typing and
    styles are previews on the shown page and are kept nowhere. There is no side panel: the bar above the page moves between
    the parts of the group. The frame is opened with fixed=1 so the page does not
@@ -105,14 +105,13 @@
      drawn as the runs of content around it, not as a box enclosing it. The group
      frame sits further out than any part can reach.
      While a part is chosen, no frame is drawn at all: the chosen part carries a tint
-     without a line and the popup stands beside it, so the popup's edge has no frame
-     line to meet and the page shows one thing at a time. */
+     without a line while the author works in the floating window. */
   const INSET = 3, OUT = 6, GAP = 4, OUTSET = 12, SIDES = ['left', 'top', 'right', 'bottom'];
   // The popup can be made larger or smaller by dragging its lower right corner, as a window can. The size is kept for the next part, in memory only.
   const POPUP = `
     :host {
       all: initial;
-      position: absolute;
+      position: fixed;
       z-index: 1000;
       font: 15px/1.45 'DM Sans', system-ui, sans-serif;
       color: #16363a;
@@ -122,10 +121,11 @@
       --teal: #23575b;
       --muted: #50666a;
       --line: #cddbd9;
-      width: 380px;
+      width: 560px;
       min-width: min(280px, calc(100vw - 16px));
       max-width: calc(100vw - 16px);
-      min-height: 200px;
+      min-height: min(230px, calc(100dvh - 16px));
+      max-height: calc(100dvh - 16px);
       padding: 0 16px 14px;
       overflow: auto;
       resize: both;
@@ -134,7 +134,17 @@
       background: #fff;
       box-shadow: 0 12px 32px rgb(13 48 51 / 16%), 0 2px 5px rgb(13 48 51 / 9%);
     }
+    @media (prefers-reduced-motion: no-preference) {
+      .box { animation: popup-open 160ms ease-out; }
+      @keyframes popup-open { from { opacity: 0; transform: scale(.97); } }
+    }
     .head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -143,6 +153,8 @@
       background: #123e42;
       color: #fff;
     }
+    .head:active { cursor: grabbing; }
+    .head:focus-visible { outline: 2px solid white; outline-offset: -4px; }
     .kind { flex: 1; min-width: 0; font: 23px/1.15 'Instrument Serif', Georgia, serif; }
     .tag { padding: 3px 8px; border-radius: 6px; background: #daece7; color: #184f4b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
     .tag.is-bachelor { background: #f6e7c8; color: #654c20; }
@@ -195,16 +207,52 @@
     doc.head.append(style);
     const layer = doc.createElement('div'); layer.setAttribute('data-lab-layer', ''); layer.setAttribute('aria-hidden', 'true'); doc.body.append(layer);
     state.layer = layer;
-    // The popup lives in the page so that it moves with it, behind a shadow boundary so that the page's styles do not reach it.
+    // Use the module viewport for the floating window and isolate its controls from page styles.
     const host = doc.createElement('div'); host.setAttribute('data-lab-popup', ''); host.style.display = 'none'; doc.body.append(host);
     const shadow = host.attachShadow({mode: 'open'});
     shadow.innerHTML = '<style>' + POPUP + '</style><div class="box" role="dialog" aria-label="Edit this part"></div>';
     state.host = host; state.box = shadow.querySelector('.box');
-    // Dragging the corner changes the size. Once the drag ends, the wording boxes are fitted to the new width and the popup is put back beside the part.
-    // A press that starts in the popup belongs to the popup wherever it ends, so the click that closes a drag is not read as a click on the page.
-    new doc.defaultView.ResizeObserver(() => { state.resized = true; }).observe(state.box);
-    shadow.addEventListener('pointerdown', () => { state.held = true; });
-    doc.addEventListener('pointerup', () => { if (!state.resized) return; state.resized = false; state.box.querySelectorAll('textarea').forEach(fit); place(); }, true);
+    let drag = null;
+    const box = state.box;
+    new doc.defaultView.ResizeObserver(() => {
+      if (host === state.host && host.style.display !== 'none') place();
+    }).observe(box);
+    doc.addEventListener('pointerdown', () => { state.held = false; }, true);
+    shadow.addEventListener('pointerdown', event => {
+      state.held = true;
+      if (!event.isPrimary || event.button !== 0) return;
+      const rect = host.getBoundingClientRect();
+      const head = event.target.closest('.head');
+      if (!head || event.target.closest('button')) {
+        // Keep the top-left corner stationary during native resizing.
+        if (event.target === box && event.clientX >= rect.right - 20 && event.clientY >= rect.bottom - 20) {
+          state.windowPosition = {x: rect.left, y: rect.top};
+        }
+        return;
+      }
+      drag = {id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top};
+      head.setPointerCapture(event.pointerId);
+    });
+    shadow.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      state.windowPosition = {x: event.clientX - drag.dx, y: event.clientY - drag.dy};
+      place();
+    });
+    shadow.addEventListener('lostpointercapture', event => {
+      if (drag?.id === event.pointerId) drag = null;
+    });
+    shadow.addEventListener('keydown', event => {
+      if (!event.target.matches('.head')) return;
+      const delta = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      const rect = host.getBoundingClientRect();
+      state.windowPosition = {x: rect.left + delta[0], y: rect.top + delta[1]};
+      place();
+    });
+    doc.addEventListener('pointerup', () => {
+      if (state.held) box.querySelectorAll('textarea').forEach(fit);
+    }, true);
     // Typing changes the wording on the page as it is typed. The popup is left as it is, so the cursor stays where it was.
     shadow.addEventListener('input', event => {
       const item = picked(), at = event.target.dataset?.word;
@@ -266,8 +314,7 @@
     const again = () => { paint(); place(); };
     const later = () => { const win = doc.defaultView; win.requestAnimationFrame(again); win.setTimeout(again, 250); win.setTimeout(again, 700); };
     for (const type of ['transitionend', 'animationend']) doc.addEventListener(type, paint, true);
-    // The popup lives on the page and so moves with it; after a scroll it is put back beside the part, without moving the page.
-    doc.addEventListener('scroll', event => { if (!host.contains(event.target)) { paint(); place(false); } }, true);
+    doc.addEventListener('scroll', event => { if (!host.contains(event.target)) paint(); }, true);
     doc.defaultView.addEventListener('resize', again);
     new doc.defaultView.ResizeObserver(paint).observe(state.model.node);
     new doc.defaultView.ResizeObserver(paint).observe(doc.documentElement);
@@ -385,10 +432,11 @@
   // The popup: what kind of information the part is, its wording, a few styles, and how far a style goes. Nothing technical.
   function popup() {
     const item = picked(), host = state.host; if (!host) return;
+    if (host.style.display === 'none') state.windowPosition = null;
     host.style.display = item ? '' : 'none';
     if (!item) return;
     const piece = item.piece, wording = item.text || 'Empty for this bachelor.';
-    let html = '<div class="head"><span class="kind">' + escape(item.kind.name) + '</span><span class="tag is-' + piece.scope + '">' + (piece.scope === 'common' ? 'Common' : escape(bachelor().name)) + '</span>'
+    let html = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(item.kind.name) + '</span><span class="tag is-' + piece.scope + '">' + (piece.scope === 'common' ? 'Common' : escape(bachelor().name)) + '</span>'
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>';
     // One box per piece of wording. A part with emphasised words has several, the emphasised ones shown in bold.
     if (item.live) html += '<p class="label" id="lab-words">Wording</p>' + item.live.map((text, i) => { const value = item.words?.[i] ?? item.values[i].trim();
@@ -411,39 +459,23 @@
     state.box.querySelectorAll('textarea').forEach(fit);
     place();
   }
-  /* The popup stands beside the chosen part and never over it: to its right, else to
-     its left, else below, else above, taking the first place that fits in the window.
-     Where none fits, the page is moved so that the part sits at the top of the window
-     and the popup goes below it, scrolling inside itself if it is taller than the
-     room left. A part that fills the window leaves no room at all: the popup then
-     sits at the bottom of the window over the part's last lines, which is the one
-     case where it covers any of it. Scrolling the page by hand never moves the page
-     again in return. */
-  function place(arrange = true) {
-    const item = picked(), host = state.host; if (!item || !host || host.style.display === 'none') return;
-    const doc = host.ownerDocument, win = doc.defaultView, EDGE = 8, AWAY = 12, LEAST = 200;
-    const header = doc.querySelector('header'), top = header && /sticky|fixed/.test(win.getComputedStyle(header).position) ? header.getBoundingClientRect().bottom + EDGE : EDGE;
-    const right = doc.documentElement.clientWidth - EDGE, bottom = win.innerHeight - EDGE, clamp = (value, low, high) => Math.max(low, Math.min(value, high));
-    const where = () => visible(item.node, win) || item.piece.node.getBoundingClientRect();
-    const put = (at, room) => { state.box.style.maxHeight = Math.round(room) + 'px'; host.style.left = Math.round(at.x + win.scrollX) + 'px'; host.style.top = Math.round(at.y + win.scrollY) + 'px'; };
-    let shown = where();
-    state.box.style.maxHeight = Math.round(bottom - top) + 'px';
-    const size = host.getBoundingClientRect(), w = size.width, h = size.height, along = () => clamp(shown.left, EDGE, Math.max(EDGE, right - w));
-    const beside = clamp(shown.top, top, Math.max(top, bottom - h));
-    const places = [{x: shown.right + AWAY, y: beside}, {x: shown.left - AWAY - w, y: beside}, {x: along(), y: shown.bottom + AWAY}, {x: along(), y: shown.top - AWAY - h}];
-    const fits = at => at.x >= EDGE && at.x + w <= right && at.y >= top && at.y + h <= bottom && (at.x >= shown.right || at.x + w <= shown.left || at.y >= shown.bottom || at.y + h <= shown.top);
-    // The side it already stands on is kept while it still fits, so the popup does not jump about during typing.
-    const at = [places[state.side], ...places].find(spot => spot && fits(spot));
-    if (at) { state.side = places.indexOf(at); return put(at, bottom - top); }
-    const sheet = () => { const tall = Math.min(h, Math.max(LEAST, (bottom - top) / 2)); put({x: along(), y: bottom - tall}, tall); };
-    if (!arrange) return state.side === 4 ? sheet() : undefined;
-    win.scrollBy({top: shown.top - top, behavior: 'instant'}); shown = where();
-    const room = bottom - shown.bottom - AWAY;
-    if (room >= LEAST) { state.side = 2; put({x: along(), y: shown.bottom + AWAY}, room); } else { state.side = 4; sheet(); }
+  function place() {
+    const {host, box, windowPosition} = state;
+    if (!host || host.style.display === 'none') return;
+    const viewport = host.ownerDocument.documentElement;
+    const margin = 8;
+    box.style.maxWidth = Math.max(0, viewport.clientWidth - 2 * margin) + 'px';
+    const freeX = viewport.clientWidth - box.offsetWidth;
+    const freeY = viewport.clientHeight - box.offsetHeight;
+    const clamp = (value, free) => Math.max(margin, Math.min(value, free - margin));
+    const x = clamp(windowPosition?.x ?? freeX / 2, freeX);
+    const y = clamp(windowPosition?.y ?? freeY / 2, freeY);
+    host.style.left = x + 'px';
+    host.style.top = y + 'px';
   }
   function select(index, reveal = true) {
     const item = items()[index], piece = item.piece, part = state.model.parts.find(p => p.pieces.includes(piece));
-    state.selected = index; state.open = true; state.side = null;
+    state.selected = index; state.open = true;
     // Showing the part for the author must not count as the author choosing what was clicked to show it.
     if (reveal) {
       const closed = piece.node.matches('.fn-card:not(.open)') ? piece.node.querySelector('.fn-card-title') : null;
@@ -453,7 +485,7 @@
     render(); state.later?.();
     if (reveal) item.node.scrollIntoView({block: 'nearest'});
   }
-  function close() { state.selected = null; state.side = null; render(); state.later?.(); }
+  function close() { state.selected = null; render(); state.later?.(); }
   // Everything that depends on what is open and chosen: the frames, the popup and the bar above the page.
   function render() {
     const model = state.model; if (!model) return;

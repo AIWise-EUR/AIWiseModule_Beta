@@ -17,7 +17,7 @@ Direction and decisions: [docs/workspace-remodel-direction.md](../docs/workspace
 Shows how a team member would choose and style a part on the real page.
 
 - The group is outlined on the page. Selecting it shows its parts; selecting a part
-  opens a small popup beside it. There is no side panel.
+  opens the editing window in the centre of the module viewport. There is no side panel.
 - The popup says what kind of information the part is (concept, title, body, caution,
   evidence, example and so on) and whether it is Common or differs by bachelor. The
   wording can be typed there and changes on the page as it is typed; a part with
@@ -55,17 +55,11 @@ smaller and lighter. The three names and what they change are candidates, not an
 agreed list. Typing and styles are previews on the page shown in the frame, gone on
 reload. Bachelor examples are drawn by their renderer and have no style choice here.
 
-The popup stands beside the chosen part and never over it: to its right, else to its
-left, else below, else above, taking the first place that fits in the window. Where
-none fits the page moves the part to the top of the window and the popup goes below
-it. A part that fills the window leaves no room; the popup then sits at the bottom of
-the window over the part's last lines. It does cover whatever else is in its place.
-It sits behind a shadow boundary, so the page's styles do not reach it.
-
-The popup opens 380 px wide. Dragging its lower-right corner makes it wider or
-taller, down to 280 px and up to the window's width; it is then placed again so that
-it stays in the window and off the chosen part. The size is kept for the next part
-and forgotten on reload. Dragging the corner was checked with a mouse only.
+The window opens centred at 560 px wide, limited by the available space. It fades
+and scales into view when motion is enabled. Drag the title bar to move it, or focus
+the bar and use the arrow keys. The lower-right corner resizes the window. It stays
+in place while the page scrolls. Closing and reopening centres it again and keeps
+the chosen size until reload.
 
 `workspace/tests/lab-group-model.test.cjs` checks the arrangement and the kinds
 against the source pages (no content field on C1 to C3 may be left without a kind)

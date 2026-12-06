@@ -13,7 +13,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/` with a styled, resizable selection popup and course picker. See [lab/README.md](../lab/README.md) |
+| Grouping on screen | Preview in `lab/` with a centred, draggable and resizable selection popup and course picker. See [lab/README.md](../lab/README.md) |
 | Editing in the new mode | Not started |
 | Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
@@ -96,7 +96,7 @@ From the notes, in the owner's words where possible.
     There is no docked edit panel. Finding a place is left to the navigation of
     decision 13. The right-hand panel in the `lab/` prototype is the prototype's own
     layout and is not the intended editor. Condition noted by Claude: the popup must
-    not cover the wording being edited.
+    not cover the wording being edited. Decision 22 supersedes this placement rule.
 20. **Format is chosen as one of a few ready-made styles.** (2026-12-05) An ordinary
     team member does not set font, size and alignment one by one; they pick a named
     style, as with a title style in a slide program. This narrows decision 16: the
@@ -106,6 +106,10 @@ From the notes, in the owner's words where possible.
     dragging.** (2026-12-05) Wording and style are edited in the same popup. The popup
     opens larger than the first prototype's, and the person editing drags its corner
     to make it wider or taller, as with a window.
+
+22. **Open the editing window in the centre and drag its title bar to move it.**
+    (2026-12-06) The window opens larger with a short entrance effect. Its corner
+    still resizes it.
 
 ## Decisions: module framework
 
@@ -155,7 +159,7 @@ Two components, chosen in the [independent review](component-inventory-review.md
 Steps:
 
 1. View-only prototype in `lab/`. On the real page a part is chosen and a popup
-   beside it gives its kind of information, a choice of ready-made styles with the
+   opens in the centre and gives its kind of information, a choice of ready-made styles with the
    default named, how far the style goes, and who would see a change. No saving.
    **Built; awaiting the owner.**
 2. First editable slice, using the existing editor's functions and save path, English
@@ -171,8 +175,6 @@ Steps:
   kind. Their names, their number and their values are not agreed, nor who may see
   the detailed settings behind them. The prototype offers three candidates: Default,
   Emphasis (one step larger, bold) and Subtle (one step smaller, lighter).
-- **What a popup covers.** It never covers the part being edited, but it does cover
-  whatever stands beside that part, such as the next column or the page's own menu.
 - **What counts as one component:** the visual group, the small part, or both levels
   (group for the map and presence, part for editing and proposals). Step 1 of the
   pilot exists to help decide this.
@@ -274,3 +276,5 @@ Steps:
   pages: text preview, emphasis, scope selection, undo, closing with Escape, course
   changes and horizontal fit. Desktop resizing was also exercised. The narrow
   widths used touch emulation.
+
+- **2026-12-06** (Codex) Implemented decision 22 for both lab pilots. The floating window stays inside the module viewport, supports arrow-key movement from the title bar and honours reduced motion.
