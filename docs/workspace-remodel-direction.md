@@ -15,6 +15,7 @@ new table, policy or function will need SQL applied by the owner.
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
 | Grouping on screen | Preview in `lab/` with click to select and double-click to edit, including bachelor example prompts. The editor follows the module’s fade timing. See [lab/README.md](../lab/README.md) |
 | Editing in the new mode | Not started |
+| What an author can do to a part | Under discussion since 2026-12-06; candidates listed under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
@@ -194,10 +195,56 @@ Steps:
 - Rewritten definitions of Core and Bridge; the meaning of position on the Human and
   AI line; names to replace "C1 to C3"; menu names.
 - Whether search is needed at all if titles are short.
-- Adding: the notes list duplicating a template and adding a box or section, drawn
-  from existing shapes and from commonly used templates. This goes beyond decision 12.
-- Hiding (deactivating) as an alternative to deleting.
 - A note or description attached to a change.
+
+### Points for discussion: what an author can do to a part
+
+Raised 2026-12-06 while starting on adding. The owner asked whether the three sizes
+of adding below cover everything editing needs. They do not on their own. The lists
+here are Claude's candidates, set down at the owner's request as points to discuss.
+None of it is decided.
+
+**The whole set, in four verbs.** Every editing need is one of four things done to a
+part: change it, put one in, take one out, move it.
+
+| Verb | Action | Where it stands |
+|---|---|---|
+| Change | Wording | In the `lab/` preview |
+| Change | Style, from ready-made styles (decision 20) | In the `lab/` preview; the styles themselves are open |
+| Change | Kind, such as body text turned into a caution | Not discussed |
+| Change | Different for one bachelor where the wording is Common | Not discussed |
+| Put in | Adding, in the sizes below | Under discussion |
+| Take out | Hiding (deactivating) as an alternative to deleting | Open; raised in the notes |
+| Move | Order of cards, tabs or sections | Not discussed |
+
+**Adding, by size.** The notes list duplicating a template and adding a box or
+section, drawn from existing shapes and from commonly used templates. This goes
+beyond decision 12. Three sizes on a page:
+
+1. One more of the same: another card in a C2 comparison column, a seventh tab in
+   the C3 techniques.
+2. One more part inside an existing box: a caution line in a card that has none.
+3. A whole new section that the page did not have.
+
+Owner (2026-12-06): all three are probably needed.
+
+**Adding that the three sizes do not cover.**
+
+- Inside a sentence: a link, or emphasis on some of the words. Nothing new is made;
+  it happens within the wording.
+- What is not text: a picture or a diagram.
+- Larger than a section: a whole new page.
+
+**Questions that follow.**
+
+- Is the list of actions complete?
+- Which of the actions an ordinary team member gets, and which only an administrator.
+- Where an added part takes its shape from: a copy of its neighbour, or a list of
+  templates.
+- What keeps an added, moved or removed part from breaking its surroundings (a
+  seventh tab in a bar made for six; see the measurements above and the conflicts
+  the owner expects below).
+- How adding, removing and moving appear as a proposal next to wording changes.
 
 ## Raised in the notes, not yet discussed
 
@@ -271,6 +318,12 @@ Steps:
   `sh checks/run-tests.sh`: all 67 test files passed. Not checked: the built-in
   browser pane, a touch screen (a phone has no corner to drag with a mouse), and the
   deployed address for this version.
+- **2026-12-05** (Claude) Pushed `e6fc484`; Checks run 47516535735 and the Pages
+  deployment succeeded. On the deployed address in headless Chrome at 1440 px: typing
+  changed the title on the page and undo restored it, dragging the corner took the
+  popup from 380 to 500 px wide with the popup still open, inside the window and
+  clear of the part; no errors, browser storage empty. Not checked there: phone
+  width, a touch screen, the built-in browser pane.
 
 - **2026-12-05** (Codex) Restyled the selection popup and course picker with the
   module's teal palette. The title and scope share a header. Style presets and
@@ -285,3 +338,10 @@ Steps:
 - **2026-12-06** (Codex) Both lab pilots use double-click to edit. The six C3 technique examples now preview edits to their weak and improved prompts and support undo.
 
 - **2026-12-06** (Codex) Matched the lab popup’s entrance and exit to the module’s page fade, with immediate open and close under reduced motion.
+
+- **2026-12-06** (Claude) Owner chose adding as the next subject, thought all three
+  sizes of adding would be needed, and asked whether they cover every editing need.
+  At the owner's request the answer is recorded under Open as points for discussion:
+  four verbs (change, put in, take out, move), the actions under each with where
+  each stands, and what the three sizes of adding leave out. Nothing decided; no
+  code changed. `sh checks/run-tests.sh`: all 67 test files passed.
