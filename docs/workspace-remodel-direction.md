@@ -13,7 +13,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/` with click to select and double-click to edit, including bachelor example prompts. See [lab/README.md](../lab/README.md) |
+| Grouping on screen | Preview in `lab/` with click to select and double-click to edit, including bachelor example prompts. The editor follows the module’s fade timing. See [lab/README.md](../lab/README.md) |
 | Editing in the new mode | Not started |
 | Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
@@ -283,3 +283,5 @@ Steps:
 - **2026-12-06** (Codex) Implemented decision 22 for both lab pilots. The floating window stays inside the module viewport, supports arrow-key movement from the title bar and honours reduced motion.
 
 - **2026-12-06** (Codex) Both lab pilots use double-click to edit. The six C3 technique examples now preview edits to their weak and improved prompts and support undo.
+
+- **2026-12-06** (Codex) Matched the lab popup’s entrance and exit to the module’s page fade, with immediate open and close under reduced motion.

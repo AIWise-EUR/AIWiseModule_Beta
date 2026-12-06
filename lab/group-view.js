@@ -142,8 +142,9 @@
       box-shadow: 0 12px 32px rgb(13 48 51 / 16%), 0 2px 5px rgb(13 48 51 / 9%);
     }
     @media (prefers-reduced-motion: no-preference) {
-      .box { animation: popup-open 160ms ease-out; }
-      @keyframes popup-open { from { opacity: 0; transform: scale(.97); } }
+      .box { transition: transform; transition-duration: inherit; transition-timing-function: inherit; }
+      :host([hidden]) .box { transform: scale(.97); }
+      @starting-style { .box { transform: scale(.97); } }
     }
     .head {
       position: sticky;
@@ -231,18 +232,33 @@
       + '[data-lab-group]:not([data-lab-open]),[data-lab-open] [data-lab-piece],[data-lab-open] [data-lab-item]{cursor:pointer}'
       // The page's floating feedback button and course switch would sit on top of the frames; the lab has its own course control.
       + '.fb-widget,.aiwise-course-switch{display:none!important}';
+    // The module supplies the opacity timing. A discrete display transition keeps
+    // the window painted until fade-out finishes, even when close is interrupted.
+    style.textContent += `
+      [data-lab-popup][hidden] { display: none; opacity: 0; }
+      [data-lab-popup][inert] { pointer-events: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        [data-lab-popup] { transition-property: opacity, display; transition-behavior: allow-discrete; }
+        @starting-style { [data-lab-popup]:not([hidden]) { opacity: 0; } }
+      }
+      @media (prefers-reduced-motion: reduce) { [data-lab-popup] { transition: none; } }
+    `;
     doc.head.append(style);
     const layer = doc.createElement('div'); layer.setAttribute('data-lab-layer', ''); layer.setAttribute('aria-hidden', 'true'); doc.body.append(layer);
     state.layer = layer;
     // Use the module viewport for the floating window and isolate its controls from page styles.
-    const host = doc.createElement('div'); host.setAttribute('data-lab-popup', ''); host.style.display = 'none'; doc.body.append(host);
+    const host = doc.createElement('div');
+    host.setAttribute('data-lab-popup', '');
+    host.className = 'ui-transition-target';
+    host.hidden = host.inert = true;
+    doc.body.append(host);
     const shadow = host.attachShadow({mode: 'open'});
     shadow.innerHTML = '<style>' + POPUP + '</style><div class="box" role="dialog" aria-label="Edit this part"></div>';
     state.host = host; state.box = shadow.querySelector('.box');
     let drag = null;
     const box = state.box;
     new doc.defaultView.ResizeObserver(() => {
-      if (host === state.host && host.style.display !== 'none') place();
+      if (host === state.host && !host.hidden) place();
     }).observe(box);
     doc.addEventListener('pointerdown', () => { state.held = false; }, true);
     shadow.addEventListener('pointerdown', event => {
@@ -482,8 +498,8 @@
   // The popup: what kind of information the part is, its wording, a few styles, and how far a style goes. Nothing technical.
   function popup() {
     const item = state.editing && picked(), host = state.host; if (!host) return;
-    if (host.style.display === 'none') state.windowPosition = null;
-    host.style.display = item ? '' : 'none';
+    if (host.hidden) state.windowPosition = null;
+    host.hidden = host.inert = !item;
     if (!item) return;
     const piece = item.piece, wording = item.text || 'Empty for this bachelor.';
     let html = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(item.kind.name) + '</span><span class="tag is-' + piece.scope + '">' + (piece.scope === 'common' ? 'Common' : escape(bachelor().name)) + '</span>'
@@ -516,7 +532,7 @@
   }
   function place() {
     const {host, box, windowPosition} = state;
-    if (!host || host.style.display === 'none') return;
+    if (!host || host.hidden) return;
     const viewport = host.ownerDocument.documentElement;
     const margin = 8;
     box.style.maxWidth = Math.max(0, viewport.clientWidth - 2 * margin) + 'px';

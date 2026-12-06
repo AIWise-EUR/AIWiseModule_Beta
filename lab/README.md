@@ -57,8 +57,7 @@ agreed list. Typing and styles are previews on the page shown in the frame, gone
 reload. The six C3 bachelor examples have separate weak and improved prompt fields.
 Their template supplies the markers, line breaks and row styling.
 
-The window opens centred at 560 px wide, limited by the available space. It fades
-and scales into view when motion is enabled. Drag the title bar to move it, or focus
+The window opens centred at 560 px wide, limited by the available space. It fades and scales slightly on open and close, using the module’s 380 ms timing when motion is enabled. Drag the title bar to move it, or focus
 the bar and use the arrow keys. The lower-right corner resizes the window. It stays
 in place while the page scrolls. Closing and reopening centres it again and keeps
 the chosen size until reload.
