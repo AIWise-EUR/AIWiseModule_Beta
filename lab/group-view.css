@@ -38,3 +38,5 @@ button,select{font:inherit;color:inherit}
 .lab-chips button{flex:none;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
 .lab-chips button[aria-current=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .lab-hint{font-size:13px;color:var(--soft)}
+.lab-edit{padding:4px 10px;border:1px solid #9bb3b1;border-radius:6px;background:#f2f7f5;color:#184b4e;cursor:pointer}
+.lab-edit:disabled{opacity:.55;cursor:default}

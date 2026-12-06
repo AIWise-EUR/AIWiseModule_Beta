@@ -11,7 +11,7 @@
   const frame = $('#lab-frame'), nav = $('.lab-nav'), status = $('.lab-status'), courseSelect = $('#lab-course');
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const params = new URL(location.href).searchParams;
-  const state = {pilot: G.PILOTS[params.get('pilot')] ? params.get('pilot') : 'c2-comparison', course: params.get('course') || '', open: false, selected: null, model: null, registry: null, schema: null};
+  const state = {pilot: G.PILOTS[params.get('pilot')] ? params.get('pilot') : 'c2-comparison', course: params.get('course') || '', open: false, editing: false, selected: null, model: null, registry: null, schema: null};
   const json = url => fetch(url, {cache: 'no-store'}).then(response => { if (!response.ok) throw Error(url + ' could not be read.'); return response.json(); });
   // Element positions are the same in a document and its copy, so they carry a node across.
   const position = node => { const out = []; for (; node.parentElement; node = node.parentElement) out.unshift([...node.parentElement.children].indexOf(node)); return out; };
@@ -27,7 +27,7 @@
   function bachelor() { return state.registry.bachelors.find(b => b.id === course().bachelor); }
   function load() {
     const pilot = G.PILOTS[state.pilot];
-    state.open = false; state.selected = null; state.model = null;
+    state.open = false; state.editing = false; state.selected = null; state.model = null;
     say('Loading the module page…'); nav.innerHTML = '';
     document.querySelectorAll('.lab-pilots button').forEach(button => button.setAttribute('aria-pressed', String(button.value === state.pilot)));
     frame.src = '../common/' + pilot.file + '?course=' + encodeURIComponent(courseId(course())) + '&fixed=1&lang=en';
@@ -55,6 +55,13 @@
         item.node = swap(item.node);
         const after = item.node && places ? words(item.node) : [];
         item.live = places && places.every((at, i) => after[at]?.nodeValue === item.values[i]) ? places.map(at => after[at]) : null;
+        if (item.piece?.renderer === 'prompt-example' && item.node) {
+          const data = item.slot.split('.').reduce((value, key) => value?.[key], win.AIWISE_COURSE);
+          item.example = ['bad', 'good'].map(key => {
+            const row = item.node.querySelector('.ex-' + key);
+            return {key, row: row?.cloneNode(true), value: String(data?.[key] ?? '')};
+          });
+        }
       });
       if (!model.node || model.parts.some(part => part.pieces.some(piece => !piece.node)) || every.some(item => !item.node)) throw Error('The shown page and its copy no longer correspond.');
       // The format each part has on the page, read once before any preview changes it.
@@ -162,7 +169,7 @@
     button { cursor: pointer; }
     .close { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid #739292; border-radius: 8px; background: transparent; color: white; font-size: 22px; line-height: 1; }
     .close:hover { background: #31595c; }
-    .label { margin: 12px 0 5px; color: var(--teal); font-size: 13px; font-weight: 700; }
+    .label { display: block; margin: 12px 0 5px; color: var(--teal); font-size: 13px; font-weight: 700; }
     textarea { display: block; width: 100%; margin: 0 0 5px; padding: 7px 10px; resize: none; border: 1px solid #a9bfbd; border-radius: 7px; background: #fbfdfc; font-size: 15px; }
     textarea.is-bold { font-weight: 700; }
     .choices { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -192,6 +199,25 @@
       .choices button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px; }
     }
   `;
+  // Reuse the loaded rows when unchanged. Edited text and line breaks are DOM nodes,
+  // so prompt markup remains literal and the template keeps ownership of its markers.
+  function previewExample(item) {
+    const doc = item.node.ownerDocument;
+    item.node.replaceChildren();
+    item.example.forEach(({key, row, value}, i) => {
+      const wording = item.words?.[i] ?? value;
+      if (wording === value && row) { item.node.append(row.cloneNode(true)); return; }
+      if (!wording) return;
+      const line = doc.createElement('div');
+      line.className = 'ex-' + key;
+      line.append(key === 'bad' ? '✗ ' : '✓ ');
+      wording.split('\n').forEach((part, index) => {
+        if (index) line.append(doc.createElement('br'));
+        line.append(part);
+      });
+      item.node.append(line);
+    });
+  }
   function decorate(doc) {
     // The layer sits above the page content and below the page's own sticky header (z-index 30).
     const style = doc.createElement('style');
@@ -201,6 +227,7 @@
       + '[data-lab-frame=item]{border:0;border-radius:3px;background:rgba(9,105,218,.14)}'
       + '[data-lab-frame=item][data-lab-tone=bachelor]{background:rgba(191,135,0,.16)}'
       + '[data-lab-frame=group]{border:2px dashed #1f2328;border-radius:8px}'
+      + '[data-lab-group] [data-slot-type="prompt-example"]:empty::before{content:"Add an example";display:block;padding:8px 12px;color:#59636e}'
       + '[data-lab-group]:not([data-lab-open]),[data-lab-open] [data-lab-piece],[data-lab-open] [data-lab-item]{cursor:pointer}'
       // The page's floating feedback button and course switch would sit on top of the frames; the lab has its own course control.
       + '.fb-widget,.aiwise-course-switch{display:none!important}';
@@ -256,10 +283,14 @@
     // Typing changes the wording on the page as it is typed. The popup is left as it is, so the cursor stays where it was.
     shadow.addEventListener('input', event => {
       const item = picked(), at = event.target.dataset?.word;
-      if (!item?.live || at === undefined) return;
-      const was = item.values[at];
-      item.words = item.words || item.values.map(value => value.trim()); item.words[at] = event.target.value;
-      item.live[at].nodeValue = was.match(/^\s*/)[0] + event.target.value + was.match(/\s*$/)[0];
+      if ((!item?.live && !item?.example) || at === undefined) return;
+      item.words ??= originalWords(item);
+      item.words[at] = event.target.value;
+      if (item.example) previewExample(item);
+      else {
+        const was = item.values[at];
+        item.live[at].nodeValue = was.match(/^\s*/)[0] + event.target.value + was.match(/\s*$/)[0];
+      }
       state.box.querySelector('[data-reset]').hidden = !changed(item);
       fit(event.target); paint(); place();
     });
@@ -270,7 +301,9 @@
         // Back to what the page has: the wording, the style, and the style of the others if it was shared with them.
         const shared = item.all ? peers(item).list : [];
         item.live?.forEach((text, i) => { text.nodeValue = item.values[i]; });
-        [item, ...shared].forEach(part => { part.look = undefined; part.all = false; preview(part); }); item.words = undefined;
+        item.words = undefined;
+        if (item.example) previewExample(item);
+        else [item, ...shared].forEach(part => { part.look = undefined; part.all = false; preview(part); });
         popup(); paint(); later(); return;
       }
       if (!item || (!style && !scope)) return;
@@ -296,20 +329,36 @@
         if (run.length) piece.runs.push(run);
       }
     });
+    const itemAt = target => {
+      const hit = target.closest?.('[data-lab-item], [data-lab-piece]');
+      if (!hit || !state.model.node.contains(hit)) return null;
+      return hit.hasAttribute('data-lab-item') ? Number(hit.dataset.labItem) : all[Number(hit.dataset.labPiece)].items[0].index;
+    };
     doc.addEventListener('click', event => {
       const held = state.held; state.held = false;
-      if (!state.revealing && !held && !host.contains(event.target)) {
-        // The innermost marked element wins: an item, else the first item of the part it sits in.
-        const inside = selector => { const hit = event.target.closest?.(selector); return state.open && hit && state.model.node.contains(hit) ? hit : null; };
-        const item = inside('[data-lab-item]'), piece = inside('[data-lab-piece]');
-        if (item) select(Number(item.getAttribute('data-lab-item')), false);
-        else if (piece) select(all[Number(piece.getAttribute('data-lab-piece'))].items[0].index, false);
-        else if (event.target.closest?.('[data-lab-group]')) { state.open = true; state.selected = null; render(); }
-        else if (state.selected !== null) close();
-      }
+      if (state.revealing || held || host.contains(event.target)) return;
+      const at = itemAt(event.target);
+      if (at !== null) {
+        // Let the first click activate the page's native tab or accordion just once.
+        if (event.detail > 1) { event.stopPropagation(); return; }
+        select(at);
+      } else if (state.model.node.contains(event.target)) {
+        state.open = true; close();
+      } else if (state.selected !== null) close();
       later();
     }, true);
-    doc.addEventListener('keydown', event => { if (event.key === 'Escape' && state.selected !== null) close(); });
+    doc.addEventListener('dblclick', event => {
+      const at = itemAt(event.target);
+      if (at === null) return;
+      event.preventDefault();
+      select(at, true);
+    });
+    doc.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && state.selected !== null) { close(); return; }
+      if (event.key !== 'Enter' || host.contains(event.target)) return;
+      const at = itemAt(event.target);
+      if (at !== null) { event.preventDefault(); select(at, true); }
+    });
     // The page moves under the layer when a card opens, a tab switches or an entrance animation ends.
     const again = () => { paint(); place(); };
     const later = () => { const win = doc.defaultView; win.requestAnimationFrame(again); win.setTimeout(again, 250); win.setTimeout(again, 700); };
@@ -318,7 +367,7 @@
     doc.defaultView.addEventListener('resize', again);
     new doc.defaultView.ResizeObserver(paint).observe(state.model.node);
     new doc.defaultView.ResizeObserver(paint).observe(doc.documentElement);
-    items().forEach((item, index) => { item.index = index; item.node.setAttribute('data-lab-item', index); });
+    items().forEach((item, index) => { item.index = index; item.node.setAttribute('data-lab-item', index); if (item.node.tabIndex < 0) item.node.tabIndex = 0; });
     state.later = later; paint();
   }
   // An element counts only when all of it is showing: a tab strip that scrolls sideways
@@ -428,10 +477,11 @@
   }
   // A wording box is as tall as its wording, up to a few lines.
   const fit = box => { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight + 2, 132) + 'px'; };
-  const changed = item => !!item.look || !!item.words?.some((value, i) => value !== item.values[i].trim());
+  const originalWords = item => item.example ? item.example.map(field => field.value) : (item.values || []).map(value => value.trim());
+  const changed = item => !!item.look || (item.words && originalWords(item).some((value, i) => value !== item.words[i]));
   // The popup: what kind of information the part is, its wording, a few styles, and how far a style goes. Nothing technical.
   function popup() {
-    const item = picked(), host = state.host; if (!host) return;
+    const item = state.editing && picked(), host = state.host; if (!host) return;
     if (host.style.display === 'none') state.windowPosition = null;
     host.style.display = item ? '' : 'none';
     if (!item) return;
@@ -439,11 +489,13 @@
     let html = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(item.kind.name) + '</span><span class="tag is-' + piece.scope + '">' + (piece.scope === 'common' ? 'Common' : escape(bachelor().name)) + '</span>'
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>';
     // One box per piece of wording. A part with emphasised words has several, the emphasised ones shown in bold.
-    if (item.live) html += '<p class="label" id="lab-words">Wording</p>' + item.live.map((text, i) => { const value = item.words?.[i] ?? item.values[i].trim();
+    if (item.example) html += item.example.map(({key}, i) =>
+      '<label class="label" for="lab-example-' + key + '">' + (key === 'bad' ? 'Weak prompt' : 'Improved prompt') + '</label>'
+      + '<textarea id="lab-example-' + key + '" rows="2" data-word="' + i + '"></textarea>').join('');
+    else if (item.live) html += '<p class="label" id="lab-words">Wording</p>' + item.live.map((text, i) => { const value = item.words?.[i] ?? item.values[i].trim();
       return '<textarea data-word="' + i + '" rows="1" aria-labelledby="lab-words"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : '') + '>' + escape(value) + '</textarea>'; }).join('');
     else html += '<p class="wording">' + escape(wording.length > 160 ? wording.slice(0, 160) + '…' : wording) + '</p>';
-    if (item.slot) html += '<p class="note">An example belongs to the bachelor and is drawn by its template. It cannot be typed or styled in this prototype.</p>';
-    else {
+    if (!item.slot) {
       const {list, across} = peers(item), now = look(item), kind = item.kind.plural + (across ? ' on this page' : ' of this kind'), shared = commonest(list.map(look), now), name = id => LOOKS.find(([key]) => key === id)?.[1];
       const note = !list.length ? 'The only one of its kind on this page.'
         : item.all ? 'All ' + (list.length + 1) + ' ' + kind + ' use ' + name(now) + ' here.'
@@ -456,7 +508,10 @@
         + '<button type="button" data-scope="all" aria-pressed="' + !!item.all + '">All ' + (list.length + 1) + ' ' + escape(kind) + '</button></div>';
     }
     state.box.innerHTML = html + '<button type="button" class="reset" data-reset' + (changed(item) ? '' : ' hidden') + '>Undo changes to this part</button><p class="foot">' + escape(audience(piece)) + ' Preview only: nothing is saved.</p>';
-    state.box.querySelectorAll('textarea').forEach(fit);
+    state.box.querySelectorAll('textarea').forEach((field, i) => {
+      if (item.example) field.value = item.words?.[i] ?? item.example[i].value;
+      fit(field);
+    });
     place();
   }
   function place() {
@@ -473,32 +528,27 @@
     host.style.left = x + 'px';
     host.style.top = y + 'px';
   }
-  function select(index, reveal = true) {
-    const item = items()[index], piece = item.piece, part = state.model.parts.find(p => p.pieces.includes(piece));
-    state.selected = index; state.open = true;
-    // Showing the part for the author must not count as the author choosing what was clicked to show it.
-    if (reveal) {
-      const closed = piece.node.matches('.fn-card:not(.open)') ? piece.node.querySelector('.fn-card-title') : null;
-      const steps = [part.tab && !part.tab.classList.contains('active') ? part.tab : null, closed && !closed.contains(item.node) ? closed : null].filter(Boolean);
-      state.revealing = true; try { steps.forEach(step => step.click()); } finally { state.revealing = false; }
-    }
+  function select(index, editing = false) {
+    state.selected = index; state.open = true; state.editing = editing;
     render(); state.later?.();
-    if (reveal) item.node.scrollIntoView({block: 'nearest'});
+    if (editing) (state.box.querySelector('textarea') || state.box.querySelector('[data-close]'))?.focus({preventScroll: true});
   }
-  function close() { state.selected = null; render(); state.later?.(); }
+  function close() { state.selected = null; state.editing = false; render(); state.later?.(); }
   // Everything that depends on what is open and chosen: the frames, the popup and the bar above the page.
   function render() {
     const model = state.model; if (!model) return;
     paint(); popup();
     const item = picked(), at = item ? model.parts.findIndex(part => part.pieces.includes(item.piece)) : -1;
     nav.innerHTML = '<div class="lab-chips">' + model.parts.map((part, index) => '<button type="button" data-part="' + index + '" aria-current="' + (index === at) + '">' + escape(part.name) + '</button>').join('')
-      + '</div><span class="lab-hint">' + (!state.open ? 'Select the outlined group on the page to open it.' : item ? 'Type or choose a style in the popup, or select another part.' : 'Select any part on the page to edit it.') + '</span>';
+      + '</div><button type="button" class="lab-edit" data-edit' + (item ? '' : ' disabled') + '>Edit selected part</button>'
+      + '<span class="lab-hint">Click a part to select it. Double-click to edit.</span>';
   }
   // The bar above the page goes to a part of the group: it shows the part and leaves the choice of what to edit to the author.
   nav.addEventListener('click', event => {
+    if (event.target.closest('[data-edit]') && picked()) { select(state.selected, true); return; }
     const button = event.target.closest('[data-part]'); if (!button || !state.model) return;
     const part = state.model.parts[Number(button.dataset.part)];
-    state.open = true; state.selected = null;
+    state.open = true; state.selected = null; state.editing = false;
     if (part.tab && !part.tab.classList.contains('active')) { state.revealing = true; try { part.tab.click(); } finally { state.revealing = false; } }
     render(); (part.tab && part.node.getBoundingClientRect().height === 0 ? state.model.node : part.node).scrollIntoView({block: 'center'}); state.later?.();
   });

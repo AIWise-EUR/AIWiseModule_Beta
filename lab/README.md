@@ -16,8 +16,9 @@ Direction and decisions: [docs/workspace-remodel-direction.md](../docs/workspace
 
 Shows how a team member would choose and style a part on the real page.
 
-- The group is outlined on the page. Selecting it shows its parts; selecting a part
-  opens the editing window in the centre of the module viewport. There is no side panel.
+- The group is outlined on the page. Click a part to select it. Double-click to open its editing
+  window in the centre of the module viewport. Enter on a focused part and the
+  Edit selected part button open the same window.
 - The popup says what kind of information the part is (concept, title, body, caution,
   evidence, example and so on) and whether it is Common or differs by bachelor. The
   wording can be typed there and changes on the page as it is typed; a part with
@@ -53,7 +54,8 @@ the same kind on that page (the most common font and size), and the popup says w
 how many parts it agrees. Emphasis is one step larger and bold; Subtle is one step
 smaller and lighter. The three names and what they change are candidates, not an
 agreed list. Typing and styles are previews on the page shown in the frame, gone on
-reload. Bachelor examples are drawn by their renderer and have no style choice here.
+reload. The six C3 bachelor examples have separate weak and improved prompt fields.
+Their template supplies the markers, line breaks and row styling.
 
 The window opens centred at 560 px wide, limited by the available space. It fades
 and scales into view when motion is enabled. Drag the title bar to move it, or focus
@@ -65,8 +67,7 @@ the chosen size until reload.
 against the source pages (no content field on C1 to C3 may be left without a kind)
 and that this folder loads no editor script and uses no browser storage.
 
-Limits: English only; two groups only; nothing is saved; a bachelor example cannot be
-typed or styled here. The
+Limits: English only; two groups only; nothing is saved. The
 default is worked out from one page, not across C1 to C3. Inside the lab the page's
 floating feedback button and course switch are hidden, so they do not cover the
 frames and nothing is sent from here by accident.
