@@ -86,6 +86,12 @@ Apply `../supabase/migrations/20260928132359_common_studio_content.sql` after th
 
 Validation: `LINKEDOM_MODULE=/path/to/linkedom node --test workspace/tests/common-studio.test.cjs` covers all three catalogs, safe text rendering, course-slot preservation, schema mismatch, database field ordering, and saved-draft submission guards. `LINKEDOM_MODULE=/path/to/linkedom PGLITE_MODULE=/path/to/@electric-sql/pglite node supabase/tests/common_studio.cjs` covers real PostgreSQL member/admin sharing, immutable snapshots, retry deduplication, atomic approval, stale releases, revocation, and exact common source baselines. Manual browser checks cover editing and restoration, keyboard panel resizing, narrow layouts, and existing AWS1/PED editors. Live account submission/approval requires the rollout checks in the setup guide.
 
+## Editing on the page (trial)
+
+In Common Studio, C2, English, the toolbar has "Edit on the page · trial". It is off until pressed and is remembered for the browser tab. While it is on, the 13 blocks of the functional comparison are edited by choosing a part on the preview: a click selects, a double-click (or "Edit selected part") opens a floating window with the wording. Typing uses the editor's own text edit and the window's Save draft is the editor's own Save draft, so the draft, its recovery, Send to Control Tower and approval are unchanged. Everything else on the page keeps its Edit button. `page-editing.js` holds it; `common-studio.js` calls `AIWisePageEditing.sync` after drawing the preview and asks `owns` before opening the side editor. Which fields form a part comes from `../lab/group-model.js`.
+
+Validation: `workspace/tests/page-editing.test.cjs` runs with the repository tests. `workspace/tests/page-editing.browser.cjs` needs Playwright and Chrome (`PLAYWRIGHT_MODULE=… CHROMIUM_PATH=… node workspace/tests/page-editing.browser.cjs`) and covers save, reload, the side editor and a simulated submission.
+
 ## Not implemented
 
 Adding or restructuring authored blocks, media replacement, general shared package storage, Published release activation, restoration, and general Records Office persistence are not implemented. Immutable Beta version history, the Published window viewer, and the full Course Profiler Manager workflow remain upcoming work. Local request decisions are available, but the live Published site is not managed by this prototype. No sample approvals, version histories, or live usage numbers are fabricated.

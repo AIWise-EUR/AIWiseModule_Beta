@@ -40,6 +40,11 @@ How it works: the module page is opened in a frame with `fixed=1`, so it does no
 remember the course. The lab asks that page's own catalogue
 (`AIWiseCommonContent.catalog`) for the blocks, on a copy of the document, and
 `group-model.js` arranges them. Block paths and slot names are the existing ones.
+Since 2026-12-08 `group-model.js` is also loaded by the Workspace's on-page editing
+switch (`workspace/page-editing.js`) to decide which fields make up a part. Changing
+`PILOTS`, `KINDS`, `items` or `build` therefore changes what can be selected there;
+it cannot change where text is stored. `workspace/tests/page-editing.test.cjs` checks
+the two together.
 The status line compares the group's blocks with `pipelines/orientation-schema.json`.
 
 Kinds of information: `KINDS` in `group-model.js` is a table of selectors, a proposal

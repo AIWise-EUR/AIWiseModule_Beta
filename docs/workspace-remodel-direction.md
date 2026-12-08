@@ -14,7 +14,7 @@ new table, policy or function will need SQL applied by the owner.
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
 | Grouping on screen | Preview in `lab/` with click to select and double-click to edit, including bachelor example prompts. The editor follows the module’s fade timing. See [lab/README.md](../lab/README.md) |
-| Editing in the new mode | Not started |
+| Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
@@ -170,6 +170,28 @@ Steps:
    only, the C2 comparison first, behind a switch. Known difficulty: an editing
    session today covers one scope, one chapter and one language with one draft, and a
    technique panel spans Common and a bachelor.
+   **Built 2026-12-08 for the C2 comparison; awaiting the owner.** How it is made:
+
+   - Where: Common Studio, C2, English. A button, "Edit on the page · trial", is in
+     the editor's toolbar and is off until pressed. It is remembered for the browser
+     tab only. Other chapters, Dutch and the bachelor Studios do not show it.
+   - What changes when it is on: the 13 blocks of the comparison stop opening the
+     side editor. A click on the preview selects a part (a column heading, a card
+     title, a card's text), a double-click opens a floating window on it, as in
+     decisions 22 and 23. Every other block on the page keeps its Edit button.
+   - Saving: the window's typing calls the editor's own text edit, and its Save
+     draft presses the editor's own Save draft. The draft is therefore the same
+     record under the same key, restored on reload, shown by the side editor, and
+     sent to Control Tower as before. Nothing new is stored and no SQL is involved.
+   - Code: `workspace/page-editing.js`, called from `workspace/common-studio.js`.
+     Which fields make up a part is read from `lab/group-model.js`; what is stored
+     stays the block path and field name, so a change to the kinds table cannot move
+     saved text.
+   - Left out on purpose: styles (decision 20 is not built; the styles are not
+     agreed and a part has nowhere to store one), the C3 techniques and bachelor
+     examples (the difficulty named above), Dutch, adding, hiding and moving.
+   - Not what decisions 1 and 6 ask for yet: this is the preview inside Common
+     Studio, not the Beta page itself, and the draft is still in the browser.
 3. Stable identifiers and source clean-up, with a mapping, a freeze, a restore point
    and live-data verification.
 
@@ -245,7 +267,7 @@ The author usually knows where new content belongs. Choose that position first, 
 
 **Questions that follow.**
 
-- Is the list of actions complete?
+- Is the list of actions complete? Owner (2026-12-08): nothing is missing.
 - Which of the actions an ordinary team member gets, and which only an administrator.
 - Where an added part takes its shape from: a copy of its neighbour, or a list of
   templates.
@@ -355,3 +377,15 @@ The author usually knows where new content belongs. Choose that position first, 
   code changed. `sh checks/run-tests.sh`: all 67 test files passed.
 
 - **2026-12-08** (Codex) Added the [insertion position mockup](#choosing-the-insertion-position) for design discussion.
+- **2026-12-08** (Claude) Owner: no action is missing from the list above; and the
+  pace is to go up, starting with real saving. Built the first editable slice (pilot
+  step 2) as described under The pilot. Checked in headless Chrome with the editor's
+  isolated harness (`workspace/tests/page-editing.browser.cjs`): switch on, select,
+  open the window, type, Save draft, undo, move the window, reload and find the draft
+  restored, see the same field in the side editor, send to Control Tower with the
+  backend simulated; C3 and Dutch show no switch. The existing 20-combination editor
+  regression (`editor-operations.browser.cjs`) still passes, and the real Workspace
+  page loads the new file without errors. `sh checks/run-tests.sh`: all 68 test files
+  passed (one new: `page-editing.test.cjs`). Not checked: a signed-in session on the
+  deployed Workspace, a phone, a touch screen, and a draft that needs recovery beyond
+  the unit test.

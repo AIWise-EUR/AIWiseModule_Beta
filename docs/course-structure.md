@@ -188,6 +188,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 29 | Component inventory of the Common pages | Recorded 2026-12-03; read-only; grouping not reviewed by the owner or re-checked by a second agent | 122 content blocks in 22 proposed families, 121 interface blocks; half of the content blocks are fragments of ten larger groups; [record](component-inventory.md); `checks/component-inventory.cjs` |
 | 30 | Workspace remodel direction | Recorded 2026-12-04; agreed with the owner in conversation; nothing built except step 31 | Editing on the module page, Control Tower as a map, personal drafts and side-by-side proposals, presence, external review links; group on screen before touching the source pages; [record](workspace-remodel-direction.md) |
 | 31 | Grouping prototype (`lab/`) | Built 2026-12-04; view only; checked in headless Chrome; awaiting the owner | Two visual groups (C2 comparison, C3 prompt techniques) shown over the existing blocks and slots, with Common or bachelor per part; a click selects a part and a double-click opens a centred popup with the module’s fade timing. The popup names its kind of information, lets its wording (including C3 bachelor example prompts) be retyped and offers ready-made styles against the default for that kind (preview only); drag the title bar to move the popup or the corner to resize it; unlinked, no saving; [lab/README.md](../lab/README.md) |
+| 32 | Editing on the page, first slice | Built 2026-12-08 behind a switch; checked in headless Chrome; not yet tried by the owner on the deployed Workspace | In Common Studio, C2, English, a switch lets a part of the functional comparison be chosen on the preview and reworded in a floating window. It saves through the existing draft, so review and publishing are unchanged. No SQL. `workspace/page-editing.js`; [record](workspace-remodel-direction.md#the-pilot) |
 
 ## How to verify
 
@@ -590,3 +591,8 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - **2026-12-06** (Codex) Updated the grouping lab for double-click editing and editable C3 bachelor examples. See the [remodel record](workspace-remodel-direction.md).
 
 - **2026-12-06** (Codex) Aligned the grouping lab’s editing window with the module’s fade-in and fade-out timing.
+- **2026-12-08** (Claude) First editable slice of the Workspace remodel (row 32):
+  on-page editing of the C2 functional comparison behind a switch in Common Studio,
+  saved through the existing draft. Details and checks are in
+  [the direction record](workspace-remodel-direction.md#the-pilot).
+  `sh checks/run-tests.sh`: all 68 test files passed.

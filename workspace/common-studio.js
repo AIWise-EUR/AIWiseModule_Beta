@@ -40,9 +40,11 @@
         if (s.chapter !== 'map') { if (node.matches('.technique-pane,.critique-slide')) node.prepend(edit); else node.before(edit); }
         node.addEventListener('click', event => {
           if (event.target.closest('a,button,summary,[role="button"],[data-slot],.carousel-container')) return;
+          // With editing on the page switched on, the parts of this block are chosen on the page instead.
+          if (window.AIWisePageEditing?.owns(s, node)) return;
           event.stopPropagation(); openEditor(s, index);
         });
-        node.addEventListener('keydown', event => { if (event.target===node&&(event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openEditor(s,index); } });
+        node.addEventListener('keydown', event => { if (event.target===node&&(event.key === 'Enter' || event.key === ' ')&&!window.AIWisePageEditing?.owns(s, node)) { event.preventDefault(); openEditor(s,index); } });
       });
       // SVG <use> copies share text with their symbol. Open that existing owner,
       // keeping saved field identities and every rendered copy in sync.
@@ -89,6 +91,8 @@
     }
     linkExampleHeadings(doc, key => s.openSharedHeading?.(key));
     doc.documentElement.lang = s.locale || 'en';
+    // Absent on a cached page from before this file existed; the editor works without it.
+    window.AIWisePageEditing?.sync(s);
   }
   function upgradeDraft(saved,base) {
     if(saved?.scope!=='common'||(saved.locale||'en')!=='en'||!saved.slots||!saved.baseSlots)return null;

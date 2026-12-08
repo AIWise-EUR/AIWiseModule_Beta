@@ -13,7 +13,7 @@ publisher bot.
 - `supabase/` — migrations, Edge Functions, setup notes, tests
 - `content/approved/` — approved content committed by the bot; do not edit by hand
 - `checks/` — test runner and read-only live check
-- `lab/` — prototypes for the Workspace remodel; unlinked, read-only, not part of the Workspace or the student site
+- `lab/` — prototypes for the Workspace remodel; unlinked, read-only, not part of the Workspace or the student site. One exception: `lab/group-model.js` is also loaded by `workspace/page-editing.js` when its switch is on
 - `docs/` — working records for larger changes
 
 ## Before you change anything
