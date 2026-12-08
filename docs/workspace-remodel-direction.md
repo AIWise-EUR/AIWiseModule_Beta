@@ -16,6 +16,7 @@ new table, policy or function will need SQL applied by the owner.
 | Grouping on screen | Preview in `lab/` with click to select and double-click to edit, including bachelor example prompts. The editor follows the module’s fade timing. See [lab/README.md](../lab/README.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
+| Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
 | Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
@@ -401,3 +402,5 @@ The author usually knows where new content belongs. Choose that position first, 
   block. Checked in headless Chrome at 1440 and 390 px (no overlap, no sideways
   scroll) and with the clock set to 10 and 11 December. `sh checks/run-tests.sh`:
   all 68 test files passed.
+
+- 2026-12-08 · Studio box insertions now use stable neighbouring IDs during recovery and approval. Concurrent approvals retain the first approved box in a shared gap. English and Dutch use the current approved translations when projecting a compatible insertion. Page and section placement remain separate design work.

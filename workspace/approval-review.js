@@ -38,6 +38,10 @@
     }
     function row(u, interactive) {
       const n = el('section', '', 'dr-change'); n.append(el('h3', u.title));
+      if (u.kind === 'position') {
+        n.append(interactive ? engine().positionPicker(u, choices[u.id], choice => { choices[u.id] = choice; next.disabled = model.conflicts.some(unit => !choices[unit.id]); }) : el('p', u.reason));
+        return n;
+      }
       const textField = u.kind === 'field' && typeof u.mine?.value === 'string' && typeof u.beta?.value === 'string';
       if (u.kind === 'field' && [u.before?.value, u.mine?.value, u.beta?.value].some(Array.isArray)) n.append(el('p', 'This list is compared as one group because its entries have no stable IDs. Choosing a version keeps that complete list, including its order.', 'dr-notice'));
       if (interactive) n.append(el('p', textField ? 'Both versions changed this paragraph. Choose which wording to keep.' : 'Both versions changed this item. Choose which version to keep.', 'dr-conflict-help'));
@@ -79,6 +83,7 @@
         const noOp = !final.changes.length&&!peerChanges.length&&!context.language_review_required;
         q('#approval-review-title').textContent = noOp ? 'This result is already in Beta' : 'Apply these changes to Beta?';
         q('[data-intro]').textContent = noOp ? 'Approval will record your review. Beta will stay as it is and no new deployment will be created.' : 'These are the exact changes from current Beta. Other content stays as shown in the comparison.';
+        if (model.insertions?.length) content.append(engine().orderPreview(result._studio.boxes, model.insertions));
         final.changes.forEach(u => content.append(row(u, false)));
         if(context.layout){
           content.append(el('h3', 'Shared layout · '+(context.layout.locale==='nl'?'Nederlands':'English')));

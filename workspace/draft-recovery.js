@@ -120,18 +120,95 @@
           units[units.length - 1].decision = empty(beta) ? 'draft' : 'beta';
       }
     }
-    // Independently added boxes keep Beta order followed by draft-only additions.
+    // Start from the existing order decision, then place new boxes in their intended gaps.
     // Reordering pre-existing boxes is a separate explicit choice if both differ.
     const orders = boxes.map(list => list.map(b => b.id));
     const reordered = order => !equal(order.filter(id => orders[0].includes(id)), orders[0].filter(id => order.includes(id)));
     const defaultOrder = [...new Set([...orders[2], ...orders[1]])];
-    if (reordered(orders[1]) || reordered(orders[2])) add(['box-order'], 'order', orders.map(value => ({value})), 'Order of added boxes');
-    return {units, changes: units.filter(u => u.mineChanged || u.betaChanged), conflicts: units.filter(u => u.decision === 'conflict'), defaultOrder, hasExtension: [base, draft, latest].some(v => v._studio)};
+    const draftMoved = reordered(orders[1]), betaMoved = reordered(orders[2]);
+    if (draftMoved || betaMoved) {
+      add(['box-order'], 'order', orders.map(value => ({value})), 'Order of added boxes');
+      if (draftMoved !== betaMoved) units.at(-1).decision = draftMoved ? 'draft' : 'beta';
+    }
+    const insertions = insertionPlan(...boxes, units);
+    const sameLayout = equal(boxes[0].map(b => [b.id, group(b)]), boxes[2].map(b => [b.id, group(b)]));
+    return {units, insertions, originalIds:new Set(orders[0]), soloOrder:sameLayout ? orders[1] : null, changes: units.filter(u => u.mineChanged || u.betaChanged), conflicts: units.filter(u => u.decision === 'conflict'), defaultOrder, hasExtension: [base, draft, latest].some(v => v._studio)};
+  }
+  // A box is rendered relative to a template anchor within a slot (and sometimes a carousel card).
+  const group = b => JSON.stringify([b.slot, b.template, b.anchor, b.example ?? 0]);
+  const boxName = b => b.fields[0]?.map(run => run.text).join('').trim() || b.id;
+  function insertionPlan(base, draft, latest, units) {
+    const original = new Set(base.map(b => b.id)), current = new Map(latest.map(b => [b.id, b]));
+    return draft.flatMap((box, index) => {
+      if (original.has(box.id) || current.has(box.id)) return [];
+      const sibling = b => original.has(b.id) && group(b) === group(box);
+      const left = draft.slice(0, index).findLast(sibling);
+      const anchor = left || draft.find(sibling);
+      const insertion = {box, anchor, after: !!left};
+      if (anchor && (!current.has(anchor.id) || group(current.get(anchor.id)) !== group(box))) {
+        const id = String(units.length);
+        insertion.choiceId = id;
+        units.push({id, kind:'position', path:[box.id], title:'Position of ' + boxName(box),
+          reason:'“' + boxName(anchor) + '” was removed or moved. Choose a position in the original section.',
+          targets:latest.filter(b => group(b) === group(box) && (!original.has(b.id) || draft.some(d => d.id === b.id))),
+          mineChanged:true, betaChanged:true, decision:'conflict'});
+      }
+      return [insertion];
+    });
+  }
+  function insertBoxes(ordered, model, choices) {
+    const {insertions, originalIds} = model;
+    const pending = new Set(insertions.map(i => i.box.id));
+    const result = ordered.filter(b => !pending.has(b.id));
+    for (const {box, anchor, after, choiceId} of insertions) {
+      if (!ordered.some(b => b.id === box.id)) continue;
+      const siblings = result.filter(b => group(b) === group(box));
+      let before;
+      if (choiceId !== undefined) {
+        const selected = choices[choiceId];
+        if (selected?.choice !== 'position' || !(selected.before === null || siblings.some(b => b.id === selected.before)))
+          throw Error('Choose an available position in the original section.');
+        before = siblings.find(b => b.id === selected.before);
+      } else if (anchor) {
+        const i = siblings.findIndex(b => b.id === anchor.id);
+        if (i < 0) throw Error('The chosen anchor is unavailable. Review the box choices.');
+        before = after ? siblings.slice(i + 1).find(b => originalIds.has(b.id)) : siblings[i];
+      }
+      const at = before ? result.indexOf(before) : siblings.length ? result.indexOf(siblings.at(-1)) + 1 : result.length;
+      result.splice(at, 0, box);
+    }
+    return result;
+  }
+  function orderPreview(ordered, inserted) {
+    const section = document.createElement('section');
+    for (const key of new Set(inserted.map(i => group(i.box)))) {
+      const siblings = ordered.filter(b => group(b) === key);
+      if (!siblings.length) continue;
+      const heading = document.createElement('h3'), list = document.createElement('ol');
+      heading.textContent = 'Box order · ' + siblings[0].slot;
+      for (const b of siblings) {
+        const entry = document.createElement('li'); entry.textContent = boxName(b); list.append(entry);
+      }
+      section.append(heading, list);
+    }
+    return section;
+  }
+  function positionPicker(unit, choice, change) {
+    const label = document.createElement('label'), select = document.createElement('select');
+    label.textContent = unit.reason + ' ';
+    const option = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; select.append(o); };
+    option('', 'Choose a position…');
+    for (const b of unit.targets) option(b.id, 'Before ' + boxName(b));
+    option('end', 'End of this section');
+    select.value = choice ? choice.before ?? 'end' : '';
+    select.onchange = () => change(select.value ? {choice:'position', before:select.value === 'end' ? null : select.value} : undefined);
+    label.append(select); return label;
   }
   function combine(model, choices = {}) {
     const result = {}, formats = [], boxes = [];
     let order = model.defaultOrder;
     for (const unit of model.units) {
+      if (unit.kind === 'position') continue;
       const selection = unit.decision === 'conflict' ? choices[unit.id] : unit.decision;
       const decision = typeof selection === 'object' ? selection.choice : selection;
       if (!['beta', 'draft', 'same', 'edit'].includes(decision)) throw Error('Choose a version for every overlapping change.');
@@ -149,7 +226,7 @@
     if (model.hasExtension || boxes.length || formats.length) {
       const ordered = [...new Set([...order, ...model.defaultOrder])].map(id => boxes.find(b => b.id === id)).filter(Boolean);
       formats.sort((a, b) => compareText(a.slot, b.slot) || compareText(JSON.stringify(a.path), JSON.stringify(b.path)));
-      result._studio = {version: 1, formats, boxes: ordered};
+      result._studio = {version: 1, formats, boxes: model.soloOrder && model.insertions.length ? [...new Set([...model.soloOrder, ...ordered.map(b => b.id)])].map(id => ordered.find(b => b.id === id)).filter(Boolean) : insertBoxes(ordered, model, choices)};
     }
     return result;
   }
@@ -264,6 +341,10 @@
     }
     function changeRow(unit, interactive = false) {
       const row = el('section', '', 'dr-change'); row.append(el('h3', unit.title));
+      if (unit.kind === 'position') {
+        row.append(interactive ? positionPicker(unit, choices[unit.id], choice => { choices[unit.id] = choice; next.disabled = unanswered(); }) : el('p', unit.reason));
+        return row;
+      }
       row.append(el('small', 'Location: ' + unit.path.join(' → '), 'dr-change-label'));
       if (interactive) row.append(el('p', unit.reason || (unit.kind === 'field' && typeof unit.mine?.value === 'string' && typeof unit.beta?.value === 'string' ? 'Both versions changed this paragraph. Choose which wording to keep.' : 'Both versions changed this item. Choose which version to keep.'), 'dr-conflict-help'));
       const original = el('details'); original.append(el('summary', 'The original you started from')); const text = el('div', '', 'dr-value'); valueView(text, unit.before); original.append(text); row.append(original);
@@ -328,7 +409,9 @@
       } else {
         q('#dr-title').textContent = 'Apply this combined draft?';
         q('[data-dr-intro]').textContent = 'Review the exact content below. Applying saves your updated browser draft and keeps a backup of the original.';
+        if (model.insertions.length) content.append(orderPreview(combine(model, choices)._studio.boxes, model.insertions));
         for (const unit of model.changes) {
+          if (unit.kind === 'position') continue;
           const decision = selected(unit) || unit.decision, chosen = decision === 'edit' ? {value:choices[unit.id].text,formats:[]} : decision === 'draft' ? unit.mine : unit.beta;
           const row = el('section', '', 'dr-change'); row.append(el('h3', unit.title), el('small', decision === 'edit' ? 'Your replacement text' : decision === 'draft' ? 'From your draft' : decision === 'same' ? 'Same in both copies' : 'From latest Beta', 'dr-change-label'));
           const text = el('div', '', 'dr-value'); valueView(text, chosen); row.append(text); content.append(row);
@@ -353,5 +436,5 @@
     draw();
     return {snapshot,hasChanges:()=>!done && (step===2 || Object.keys(choices).length>0),isBusy:()=>busy,open() { if (!dialog.open) { dialog.showModal(); window.AIWiseMotion?.enter(dialog); q('#dr-title').focus(); } }, dispose() { dialog.close(); dialog.remove(); }};
   }
-  window.AIWiseDraftRecovery = {equal, normalizeSource, sameSource, sourceReport, restrictLocations, plan, combine, storeRecovered, download, mount, valueView};
+  window.AIWiseDraftRecovery = {equal, normalizeSource, sameSource, sourceReport, restrictLocations, plan, combine, storeRecovered, download, mount, valueView, positionPicker, orderPreview};
 })();
