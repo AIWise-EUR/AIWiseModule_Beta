@@ -21,6 +21,9 @@
     ['Searching for literature','searching-literature.html'], ['Organizing literature','organizing-literature.html'],
     ['Creating a draft structure','draft-outline.html'], ['Writing sections','writing-sections.html'], ['Finalizing a paper','finalizing-paper.html']
   ];
+  // The update notice in index.html takes itself down after its last day, by the reader's own clock.
+  const updateNotice = document.querySelector('[data-update-notice]');
+  if (updateNotice && new Date() > new Date(updateNotice.dataset.until + 'T23:59:59')) updateNotice.hidden = true;
   const home = document.getElementById('home');
   const room = document.getElementById('room');
   document.querySelector('.skip').addEventListener('click', event => {

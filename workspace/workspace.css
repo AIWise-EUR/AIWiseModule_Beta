@@ -92,6 +92,11 @@ p { line-height: 1.62; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0 18px; }
 .section-label { font: 11px/1.5 var(--font-mono); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin: 28px 0 12px; color: #6A6354; }
 .notice { margin: 22px 0; padding: 13px 16px; background: #F5EDD8; border: 1px solid #E3D3A6; border-radius: 6px; font-size: 13px; color: #5C5334; line-height: 1.65; }
+.update-notice { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 22px; padding: 13px 16px; background: #F5EDD8; border: 1px solid #E3D3A6; border-left: 5px solid #B7791F; border-radius: 6px; color: #5C5334; font-size: 14px; line-height: 1.6; }
+.update-notice[hidden] { display: none; }
+.update-notice svg { flex: none; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: #8A5A12; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.update-notice p { margin: 0; }
+.update-notice strong { color: #3F3518; }
 .item-list { display: grid; gap: 10px; margin-top: 20px; }
 .item-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 20px; text-decoration: none; font-size: 14px; }
 .item-link:hover { border-color: var(--signal); background: #FCFBF8; }

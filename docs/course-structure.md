@@ -596,3 +596,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   saved through the existing draft. Details and checks are in
   [the direction record](workspace-remodel-direction.md#the-pilot).
   `sh checks/run-tests.sh`: all 68 test files passed.
+- **2026-12-08** (Claude) The Workspace shows an update notice until Thursday 10
+  December 2026 (first phase of the remodel). How to extend or remove it is in
+  [the direction record](workspace-remodel-direction.md#log).

@@ -389,3 +389,15 @@ The author usually knows where new content belongs. Choose that position first, 
   passed (one new: `page-editing.test.cjs`). Not checked: a signed-in session on the
   deployed Workspace, a phone, a touch screen, and a draft that needs recovery beyond
   the unit test.
+- **2026-12-08** (Claude) Pushed `2cdc142` (the first editable slice); Checks run
+  47983413071 and the Pages deployment succeeded, and the deployed Workspace serves
+  `page-editing.js` and the changed `common-studio.js`. The switch itself was not
+  tried there, because that needs a signed-in session.
+- **2026-12-08** (Claude) At the owner's request the Workspace shows a notice to
+  everyone who opens it: an update is in progress, first phase until Thursday 10
+  December 2026. It is a block at the top of `workspace/index.html`;
+  `workspace/workspace.js` takes it down after that day by the reader's clock. To
+  extend it change `data-until` and the date in the sentence; to end it remove the
+  block. Checked in headless Chrome at 1440 and 390 px (no overlap, no sideways
+  scroll) and with the clock set to 10 and 11 December. `sh checks/run-tests.sh`:
+  all 68 test files passed.

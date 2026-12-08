@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="workspace.css?v=course-language-links-v1">
+  <link rel="stylesheet" href="workspace.css?v=update-notice-v1">
   <link rel="stylesheet" href="beta-review.css?v=section-navigation-v1">
   <link rel="stylesheet" href="content-studio.css?v=archive-v1-section-navigation-v1">
   <link rel="stylesheet" href="control-tower.css?v=status-clarity-v1">
@@ -61,7 +61,7 @@
   <script src="team-management.js?v=join-requests-v1" defer></script>
   <link rel="stylesheet" href="setup-status.css?v=setup-status-v1">
   <script src="setup-status.js?v=setup-status-v1" defer></script>
-  <script src="workspace.js?v=setup-status-v1" defer></script>
+  <script src="workspace.js?v=update-notice-v1" defer></script>
   <script src="share-links.js?v=course-language-links-v1" defer></script>
 <link rel="stylesheet" href="controls.css?v=workspace-guides-v1">
 <link rel="stylesheet" href="my-page.css?v=my-page-v1">
@@ -78,6 +78,11 @@
 <body>
   <a class="skip" href="#main">Skip to workspace</a>
   <main id="main" tabindex="-1">
+    <!-- Temporary. workspace.js takes it down after data-until; remove this block when the update is over. -->
+    <aside class="update-notice" data-update-notice data-until="2026-12-10" aria-label="Workspace update notice">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v5m0 2.6v.1"/></svg>
+      <p><strong>Workspace update in progress.</strong> Parts of the Workspace are being rebuilt. The first phase runs until <time datetime="2026-12-10">Thursday 10 December</time>. Screens and menus may change during this time. If something does not work, please report it with the Feedback button.</p>
+    </aside>
     <section id="home" aria-labelledby="home-title">
       <div class="home-heading"><div class="home-status-heading"><p class="eyebrow" id="home-greeting">Hello</p><h1 id="home-title">Workspace status</h1><p id="workspace-status-summary">Loading local activity…</p><div class="home-update-row"><a id="workspace-update" href="#updates">Workspace tips</a><span id="workspace-update-count"></span><div class="update-controls"><button class="button" id="update-prev" type="button" aria-label="Previous tip">‹</button><button class="button" id="update-pause" type="button" aria-label="Pause automatic tips" aria-pressed="false">Pause</button><button class="button" id="update-next" type="button" aria-label="Next tip">›</button><button class="button" id="updates-open" type="button" aria-haspopup="dialog" aria-controls="updates-dialog">View all</button></div></div></div>
         <div class="view-switch" role="group" aria-label="Workspace view"><button id="map-view" type="button" aria-pressed="true">▦ Map</button><button id="list-view" type="button" aria-pressed="false">☷ List</button></div>
