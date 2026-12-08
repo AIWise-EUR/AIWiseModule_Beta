@@ -15,7 +15,7 @@ new table, policy or function will need SQL applied by the owner.
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
 | Grouping on screen | Preview in `lab/` with click to select and double-click to edit, including bachelor example prompts. The editor follows the module’s fade timing. See [lab/README.md](../lab/README.md) |
 | Editing in the new mode | Not started |
-| What an author can do to a part | Under discussion since 2026-12-06; candidates listed under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
+| What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
@@ -228,6 +228,14 @@ beyond decision 12. Three sizes on a page:
 
 Owner (2026-12-06): all three are probably needed.
 
+#### Choosing the insertion position
+
+The author usually knows where new content belongs. Choose that position first, then choose what to add. The author can move the new item later.
+
+**Design proposal.** On the left, the inset line adds content at the end of *Preparation*. On the right, the full-width line adds a new section between *Preparation* and *Practice*. The line and button label show the destination before the author clicks. The same distinction applies at other levels of the module.
+
+![Two views of the same activity page. Add content sits inside Preparation. Add section sits in the gap before Practice.](insertion-position-example.png)
+
 **Adding that the three sizes do not cover.**
 
 - Inside a sentence: a link, or emphasis on some of the words. Nothing new is made;
@@ -345,3 +353,5 @@ Owner (2026-12-06): all three are probably needed.
   four verbs (change, put in, take out, move), the actions under each with where
   each stands, and what the three sizes of adding leave out. Nothing decided; no
   code changed. `sh checks/run-tests.sh`: all 67 test files passed.
+
+- **2026-12-08** (Codex) Added the [insertion position mockup](#choosing-the-insertion-position) for design discussion.
