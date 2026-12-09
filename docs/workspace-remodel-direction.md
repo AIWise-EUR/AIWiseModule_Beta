@@ -4,7 +4,8 @@ Working record, 2026-12-04 (Claude). The owner (Seyoon) brought handwritten idea
 notes and settled the points below one question at a time between 1 and 4 December
 2026. This file records those answers so that agents work from the same basis.
 
-Nothing here is built except the view-only prototype in `lab/`. Anything that needs a
+Nothing here is built except the view-only prototype in `lab/`, which is being
+extended in stages ([lab-build-plan.md](lab-build-plan.md)), and the first editable slice described under the pilot. Anything that needs a
 new table, policy or function will need SQL applied by the owner.
 
 ## Status
@@ -13,7 +14,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/` with click to select and double-click to edit, including bachelor example prompts. The editor follows the module’s fade timing. See [lab/README.md](../lab/README.md) |
+| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; waiting for review by Codex. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
@@ -404,3 +405,17 @@ The author usually knows where new content belongs. Choose that position first, 
   all 68 test files passed.
 
 - 2026-12-08 · Studio box insertions now use stable neighbouring IDs during recovery and approval. Concurrent approvals retain the first approved box in a shared gap. English and Dutch use the current approved translations when projecting a compatible insertion. Page and section placement remain separate design work.
+
+- **2026-12-09** (Claude) The owner asked for everything agreed here to be shown in
+  the `lab/` prototype, in stages, each reviewed with Codex before the next begins.
+  A build record, [lab-build-plan.md](lab-build-plan.md), holds the stages, their
+  state, the builder's choices that are not decisions, how to check, and the review.
+  Stage 1 is built: the page opens for reading and an "Edit mode" switch turns
+  editing on in place (decision 1); a map opens over either (decisions 2 and 3, places
+  only for now); a contents bar shows C1 to C3 with all sections at once and a side
+  area holds bookmarks and tools (decision 13); every part of the three pages can be
+  chosen, not only the two pilot groups; a part that differs by bachelor asks which
+  bachelor before it can be typed (decision 5). Marks are now tints without lines.
+  Nothing is saved; what is typed is held in memory for the visit. No decision was
+  added. `sh checks/run-tests.sh`: all 69 test files passed.
+  `workspace/tests/lab-view.browser.cjs` passed in headless Chrome at 1440 and 390 px.

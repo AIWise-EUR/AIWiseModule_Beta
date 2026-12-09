@@ -108,5 +108,36 @@
     return {id, chapter: pilot.chapter, label: pilot.label, partName: pilot.partName, node: group, parts, all: [...read.values()].flat(),
       blockPaths: [...new Set(pieces.filter(p => p.path).map(p => p.path))], slots: pieces.filter(p => p.slot).map(p => p.slot)};
   }
-  window.AIWiseLabGroups = Object.freeze({PILOTS, KINDS, items, build});
+  // The three module pages, in reading order.
+  const PAGES = {
+    c1: {file: 'aiwise-c1-final.html', label: 'C1'},
+    c2: {file: 'aiwise-c2-final.html', label: 'C2'},
+    c3: {file: 'aiwise-c3-final.html', label: 'C3'}
+  };
+  /* A whole page, for the lab's edit mode: every content block is a piece of Common
+     wording, and every bachelor slot is a piece that differs by bachelor. Interface
+     wording (the catalogue's extra blocks) is left out, as it is in `build`. A slot
+     holding plain text takes the kind of the element it sits in; a slot with its own
+     renderer is an example. */
+  function page(doc, blocks, chapter) {
+    if (!PAGES[chapter]) throw Error('Unknown page: ' + chapter);
+    const sections = [...doc.querySelectorAll('section.hero, section.section')].map(node => ({id: node.id || '', node, title: text(node.querySelector('h2,h3'))}));
+    const sectionOf = node => sections.find(section => section.node.contains(node)) || null;
+    const pieces = blocks.filter(b => b.path.includes('.block-')).map(block => ({role: 'Block', name: block.title, node: block.node, scope: 'common',
+      path: block.path, section: sectionOf(block.node), items: items(block)}));
+    const all = pieces.flatMap(piece => piece.items);
+    doc.querySelectorAll('[data-slot^="' + chapter + '."]').forEach(node => {
+      const renderer = node.dataset.slotType || 'text';
+      let kind = EXAMPLE;
+      if (renderer === 'text') for (let up = node; up && !up.matches('section,body'); up = up.parentElement) {
+        const found = KINDS.find(k => up.matches(k.match));
+        if (found) { kind = found; break; }
+      }
+      pieces.push({role: 'Bachelor part', name: node.dataset.slot, node, scope: 'bachelor', slot: node.dataset.slot, renderer, section: sectionOf(node), value: text(node),
+        items: [{kind, node, slot: node.dataset.slot, component: 'slot', keys: [], text: text(node)}]});
+    });
+    return {chapter, node: doc.body, sections, pieces, all,
+      blockPaths: pieces.filter(p => p.path).map(p => p.path), slots: pieces.filter(p => p.slot).map(p => p.slot)};
+  }
+  window.AIWiseLabGroups = Object.freeze({PILOTS, PAGES, KINDS, items, build, page});
 })();

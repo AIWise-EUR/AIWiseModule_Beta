@@ -12,40 +12,57 @@ the module pages or the student site.
 
 Direction and decisions: [docs/workspace-remodel-direction.md](../docs/workspace-remodel-direction.md).
 
+What is being built here, in which stages, and how each stage is reviewed:
+[docs/lab-build-plan.md](../docs/lab-build-plan.md). Read it before changing this folder.
+
 ## group-view.html
 
-Shows how a team member would choose and style a part on the real page.
+Shows how a team member would read a module page, switch to editing on it, and choose,
+reword and style a part.
 
-- The group is outlined on the page. Click a part to select it. Double-click to open its editing
-  window in the centre of the module viewport. Enter on a focused part and the
-  Edit selected part button open the same window.
-- The popup says what kind of information the part is (concept, title, body, caution,
-  evidence, example and so on) and whether it is Common or differs by bachelor. The
-  wording can be typed there and changes on the page as it is typed; a part with
-  emphasised words has one box per run, the emphasised ones in bold. It offers three
-  ready-made styles: Default, Emphasis and Subtle. "Undo changes to this part" puts
-  back what the page has.
+- The page opens for reading and is left as it is. The "Edit mode" switch brings a
+  tools bar in above the page; from then every part of the page can be chosen.
+- The contents bar lists C1 to C3 with all their sections at once and goes to them.
+  "Map" shows the same places as an overview and marks where you are.
+- "Side area" opens beside the page: the places you bookmarked (Priority), comments
+  (empty for now) and tools: a switch that marks the parts that differ by bachelor,
+  and the list of what was changed in this visit.
+- In edit mode, click a part to select it. Double-click to open its editing window in
+  the centre of the module viewport. Enter on a focused part and the Edit selected
+  part button open the same window.
+- The window says what kind of information the part is (concept, title, body, caution,
+  evidence, example and so on) and whether it is Common or differs by bachelor. A part
+  that differs by bachelor asks which bachelor first. The wording can be typed there
+  and changes on the page as it is typed; a part with emphasised words has one box
+  per run, the emphasised ones in bold. It offers three ready-made styles: Default,
+  Emphasis and Subtle. "Undo changes to this part" puts back what the page has.
 - "Apply to" sets how far a style goes: this part only, or every part of that kind.
-- The bar above the page moves between the parts of the group.
 - Nothing technical is shown: no block paths, no field names, no font or pixel values.
 
 | Address | Shows |
 | --- | --- |
-| `lab/group-view.html?pilot=c2-comparison` | C2 functional comparison: 3 columns, 10 cards |
-| `lab/group-view.html?pilot=c3-techniques` | C3 prompt techniques: 6 techniques, each a label, a panel and a bachelor example |
+| `lab/group-view.html` | C1, reading |
+| `lab/group-view.html?page=c3&mode=edit` | C3 with edit mode on |
+| `lab/group-view.html?pilot=c2-comparison` | The earlier address: C2 at the functional comparison, edit mode on |
+| `lab/group-view.html?pilot=c3-techniques` | The earlier address: C3 at the prompt techniques, edit mode on |
 
-`&course=<id>` chooses the course whose bachelor examples are shown.
+`&course=<id>` chooses the course whose bachelor wording is shown.
+
+Files: `group-view.js` is the hub (frame, model, selection, editing window, mode);
+`contents.js` is the contents bar and the map; `side-area.js` is the side area. They
+talk through `window.AIWiseLab`, described in the build record.
 
 How it works: the module page is opened in a frame with `fixed=1`, so it does not
 remember the course. The lab asks that page's own catalogue
 (`AIWiseCommonContent.catalog`) for the blocks, on a copy of the document, and
-`group-model.js` arranges them. Block paths and slot names are the existing ones.
+`group-model.js` arranges them: `page()` for a whole page, `build()` for the two
+pilot groups. Block paths and slot names are the existing ones.
 Since 2026-12-08 `group-model.js` is also loaded by the Workspace's on-page editing
 switch (`workspace/page-editing.js`) to decide which fields make up a part. Changing
 `PILOTS`, `KINDS`, `items` or `build` therefore changes what can be selected there;
 it cannot change where text is stored. `workspace/tests/page-editing.test.cjs` checks
 the two together.
-The status line compares the group's blocks with `pipelines/orientation-schema.json`.
+The status line compares the page's blocks with `pipelines/orientation-schema.json`.
 
 Kinds of information: `KINDS` in `group-model.js` is a table of selectors, a proposal
 made for this prototype. The pages declare no kinds. For each catalogue field the
@@ -58,8 +75,9 @@ Styles: Default is how the same kind of information looks in the other component
 the same kind on that page (the most common font and size), and the popup says with
 how many parts it agrees. Emphasis is one step larger and bold; Subtle is one step
 smaller and lighter. The three names and what they change are candidates, not an
-agreed list. Typing and styles are previews on the page shown in the frame, gone on
-reload. The six C3 bachelor examples have separate weak and improved prompt fields.
+agreed list. Typing and styles are previews on the page shown in the frame. They are
+held in memory, so they come back when another page or bachelor is shown and the
+author returns, and are gone on reload. The six C3 bachelor examples have separate weak and improved prompt fields.
 Their template supplies the markers, line breaks and row styling.
 
 The window opens centred at 560 px wide, limited by the available space. It fades and scales slightly on open and close, using the module’s 380 ms timing when motion is enabled. Drag the title bar to move it, or focus
@@ -70,14 +88,17 @@ the chosen size until reload.
 `workspace/tests/lab-group-model.test.cjs` checks the arrangement and the kinds
 against the source pages (no content field on C1 to C3 may be left without a kind)
 and that this folder loads no editor script and uses no browser storage.
+`workspace/tests/lab-view.browser.cjs` drives the page in a real browser; it needs
+Node, Playwright and Chrome and is not run by `checks/run-tests.sh`.
 
-Limits: English only; two groups only; nothing is saved. The
+Limits: English only; nothing is saved; the larger bachelor examples can be chosen
+but not typed. The
 default is worked out from one page, not across C1 to C3. Inside the lab the page's
 floating feedback button and course switch are hidden, so they do not cover the
-frames and nothing is sent from here by accident.
+marks and nothing is sent from here by accident.
 
-Frame lines are placed so that no two touch and none crosses wording: a line runs
-just inside a part that has padding, and out in the free space around a part whose
-wording sits flush against its edge. A part cut off by a scrolling container gets no
-frame. While a part is chosen no frame is drawn at all: the chosen part carries a
-tint without a line, so the popup's edge has no frame line to meet.
+Marks are tints without lines: one under the pointer, one on the chosen part, and an
+amber one on each part that differs by bachelor when that switch is on. The earlier
+view drew frame lines around the pilot group and its parts; with the whole page
+selectable no line is drawn, so none can touch another or cross wording. A part cut
+off by a scrolling container gets no mark.

@@ -78,8 +78,37 @@ test('the parts of both groups are named by kind of information, not by what the
  assert.equal(c3.all.filter(item=>item.kind.id==='title'&&item.component==='technique-pane').length,12);
 });
 
+test('a whole page is every content block as Common wording and every bachelor slot as a part that differs by bachelor',()=>{
+ const window={};vm.runInNewContext(read('lab/group-model.js'),{window});
+ const G=window.AIWiseLabGroups,C=loadRuntime().AIWiseCommonContent,slots={c1:0,c2:3,c3:15},sections={c1:3,c2:3,c3:4};
+ assert.deepEqual(plain(Object.keys(G.PAGES)),['c1','c2','c3']);
+ for(const chapter of Object.keys(G.PAGES)){
+  const doc=parseHTML(read('common/'+G.PAGES[chapter].file)).document,blocks=C.catalog(doc,chapter),m=G.page(doc,blocks,chapter);
+  // The opening of the page comes first and has no address of its own; every other section has one.
+  assert.equal(m.sections[0].id,'');assert.deepEqual(plain(m.sections.slice(1).map(s=>s.id)),range(1,sections[chapter]).map(n=>'section-'+n));
+  assert.ok(m.sections.every(s=>s.title));
+  assert.deepEqual(plain(m.blockPaths),plain(blocks.filter(b=>b.path.includes('.block-')).map(b=>b.path)));
+  assert.equal(m.slots.length,slots[chapter]);
+  assert.equal(m.pieces.length,m.blockPaths.length+m.slots.length);
+  for(const piece of m.pieces){
+   assert.equal(piece.scope,piece.slot?'bachelor':'common');
+   assert.ok(piece.items.length>0&&piece.items.every(item=>item.kind.id!=='unclassified'),piece.path||piece.slot);
+  }
+  // Interface wording is not offered for editing.
+  assert.ok(!m.blockPaths.some(p=>p.includes('.extra-')));
+  // The same items that the two pilot groups are made of.
+  assert.equal(m.all.length,m.pieces.filter(p=>p.path).reduce((n,p)=>n+p.items.length,0));
+ }
+ const c3doc=parseHTML(read('common/aiwise-c3-final.html')).document,c3=G.page(c3doc,C.catalog(c3doc,'c3'),'c3');
+ assert.deepEqual(plain(c3.pieces.filter(p=>p.renderer==='prompt-example').map(p=>p.slot)),plain(model('c3-techniques').slots));
+ assert.equal(c3.pieces.find(p=>p.slot==='c3.critique.read').renderer,'text');
+ assert.throws(()=>G.page(c3doc,[],'map'),/Unknown page/);
+});
+
 test('the lab page loads no editor script and writes to no browser storage',()=>{
- const files=['lab/group-view.html','lab/group-view.js','lab/group-model.js'].map(read).join('\n');
+ const files=['lab/group-view.html','lab/group-view.js','lab/group-model.js','lab/contents.js','lab/side-area.js'].map(read).join('\n');
+ // Every script the lab page loads is one of the files checked here.
+ assert.deepEqual([...read('lab/group-view.html').matchAll(/<script src="([^"?]+)/g)].map(m=>'lab/'+m[1]).sort(),['lab/contents.js','lab/group-model.js','lab/group-view.js','lab/side-area.js']);
  for(const name of ['content-studio.js','studio-editing.js','common-studio.js','draft-storage.js','supabase-connection.js'])assert.ok(!files.includes(name),name);
  assert.ok(!/localStorage|sessionStorage|indexedDB/.test(files));
  assert.match(read('lab/group-view.js'),/fixed/);

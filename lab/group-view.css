@@ -1,14 +1,25 @@
 /* Prototype only. See lab/README.md. */
-:root{--ink:#1f2328;--soft:#59636e;--line:#d1d9e0;--bg:#f6f8fa;--common:#0969da;--common-bg:#ddf4ff;--bachelor:#9a6700;--bachelor-bg:#fff8c5;--warn:#cf222e}
+:root{--ink:#1f2328;--soft:#59636e;--line:#d1d9e0;--bg:#f6f8fa;--teal:#23575b;--deep:#123e42;--mist:#e7f2ee;--edge:#9bb3b1;--bachelor:#9a6700;--bachelor-bg:#fff8c5;--warn:#cf222e}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:is(button,select,input):focus-visible{outline:2px solid #27746f;outline-offset:2px}
 .lab-banner{margin:0;padding:8px 16px;background:var(--bachelor-bg);border-bottom:1px solid var(--line);font-size:13px}
-.lab-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
-.lab-pilots{display:flex;gap:6px}
-button,select{font:inherit;color:inherit}
-.lab-bar button{padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
-.lab-bar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* The bar: the mode switch, the map, the side area, the course shown. */
+.lab-bar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
+.lab-button{padding:5px 12px;border:1px solid var(--edge);border-radius:8px;background:#fff;color:#184b4e}
+.lab-button:hover{border-color:var(--teal);background:#f2f7f5}
+.lab-button[aria-expanded=true]{border-color:var(--teal);background:var(--mist)}
+.lab-switch{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;border:1px solid var(--edge);border-radius:999px;background:#fff;color:#184b4e;font-weight:600}
+.lab-switch-track{position:relative;flex:none;width:36px;height:22px;border-radius:999px;background:#b9c8c6}
+.lab-switch-track::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.lab-switch[aria-checked=true]{border-color:var(--teal);background:var(--mist)}
+.lab-switch[aria-checked=true] .lab-switch-track{background:var(--teal)}
+.lab-switch[aria-checked=true] .lab-switch-track::after{transform:translateX(14px)}
 .lab-bar label { display:flex; align-items:center; gap:8px; max-width:100%; color:#315456; font-weight:600; }
 .lab-bar select {
   appearance:none;
@@ -25,18 +36,111 @@ button,select{font:inherit;color:inherit}
   cursor:pointer;
 }
 .lab-bar select:hover { border-color:#23575b; }
-.lab-bar select:focus-visible { outline:2px solid #27746f; outline-offset:2px; }
-@media (pointer:coarse) { .lab-bar select { min-height:44px; font-size:16px; } }
-@media (forced-colors:active) { .lab-bar select { appearance:auto; background:Canvas; color:CanvasText; } }
 .lab-status{margin-left:auto;font-size:13px;color:var(--soft)}
 .lab-status.is-warning{color:var(--warn)}
-.lab-main{flex:1;min-height:0;display:flex}
+
+/* The contents bar: three pages side by side, each with its sections, all showing at once. */
+.lab-contents{padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab-toc,.lab-toc ol{margin:0;padding:0;list-style:none}
+.lab-toc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}
+.lab-chapter{min-width:0}
+.lab-chapter ol{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.lab-toc button{max-width:100%;padding:2px 10px;border:1px solid transparent;border-radius:999px;background:none;font-size:13px;text-align:start;overflow-wrap:anywhere}
+.lab-chapter>button{padding-inline:8px;font-weight:700;color:#184b4e}
+.lab-chapter li button{border-color:var(--line);background:#fff}
+.lab-toc button:hover{border-color:var(--teal)}
+.lab-chapter[data-current]>button{background:var(--mist)}
+.lab-toc button[aria-current=location]{border-color:var(--deep);background:var(--deep);color:#fff}
+
+/* The tools bar comes in above the page when edit mode is switched on. */
+.lab-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 16px;background:var(--deep);color:#fff}
+.lab-part{display:flex;align-items:center;gap:8px;min-width:0}
+.lab-tag{padding:2px 8px;border-radius:6px;background:#daece7;color:#184f4b;font-size:12px;font-weight:600}
+.lab-tag.is-bachelor{background:#f6e7c8;color:#654c20}
+.lab-tools button{padding:4px 11px;border:1px solid #739292;border-radius:7px;background:transparent;color:#fff}
+.lab-tools button:hover{background:#31595c}
+.lab-tools button[aria-pressed=true]{border-color:#fff;background:#fff;color:var(--deep)}
+.lab-tools button:focus-visible{outline-color:#fff}
+.lab-hint{font-size:13px;color:#c9dcda}
+@media (prefers-reduced-motion:no-preference){
+  .lab-tools{animation:lab-tools-in .28s ease-out}
+  .lab-switch-track,.lab-switch-track::after{transition:background-color .2s,transform .2s}
+}
+@keyframes lab-tools-in{from{opacity:0;transform:translateY(-8px)}}
+
+.lab-main{position:relative;flex:1;min-height:0;display:flex}
 #lab-frame{flex:1;min-width:0;border:0}
-.lab-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
-.lab-nav:empty{display:none}
-.lab-chips{display:flex;gap:6px;min-width:0;max-width:100%;padding:2px;overflow-x:auto;white-space:nowrap}
-.lab-chips button{flex:none;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
-.lab-chips button[aria-current=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.lab-hint{font-size:13px;color:var(--soft)}
-.lab-edit{padding:4px 10px;border:1px solid #9bb3b1;border-radius:6px;background:#f2f7f5;color:#184b4e;cursor:pointer}
-.lab-edit:disabled{opacity:.55;cursor:default}
+
+/* The side area: beside the page, never over it on a wide screen. */
+.lab-side{flex:none;display:flex;flex-direction:column;width:320px;border-right:1px solid var(--line);background:#fff}
+.lab-side-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.lab-tabs{display:flex;flex:1;gap:4px;min-width:0}
+.lab-tabs button{padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:13px}
+.lab-tabs button[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
+.lab-count{margin-left:2px;font-weight:700}
+.lab-close{flex:none;width:30px;height:30px;padding:0;border:1px solid var(--edge);border-radius:8px;background:#fff;font-size:20px;line-height:1}
+.lab-close:hover{background:#f2f7f5}
+.lab-side-body{flex:1;min-height:0;padding:12px;overflow:auto}
+.lab-side-body h3{margin:18px 0 6px;font-size:13px;color:var(--teal)}
+.lab-side-note,.lab-side-empty{margin:0 0 10px;font-size:13px;color:var(--soft)}
+.lab-side-action{display:block;width:100%;margin:0 0 12px;padding:6px 10px;border:1px solid var(--edge);border-radius:8px;background:#f2f7f5;color:#184b4e;text-align:start}
+.lab-side-action:hover:not(:disabled){border-color:var(--teal)}
+.lab-side-action:disabled{opacity:.55;cursor:default}
+.lab-places{margin:0 0 12px;padding:0;list-style:none}
+.lab-places li{display:flex;align-items:flex-start;gap:6px;margin-bottom:6px}
+.lab-place{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:start}
+.lab-place:hover{border-color:var(--teal)}
+.lab-place strong,.lab-place span{display:block;overflow-wrap:anywhere}
+.lab-place strong{font-weight:600}
+.lab-place span{font-size:12px;color:var(--soft)}
+.lab-remove{flex:none;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:18px;line-height:1}
+.lab-remove:hover{border-color:var(--warn);color:var(--warn)}
+.lab-check{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+.lab-check input{margin-top:3px}
+.lab-swatch{display:inline-block;width:12px;height:12px;margin-inline-end:6px;border-radius:3px;vertical-align:-1px;background:rgba(191,135,0,.3)}
+
+/* The map: an overview opened from anywhere. */
+.lab-map{width:min(900px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--edge);border-radius:14px;color:var(--ink)}
+.lab-map::backdrop{background:rgb(13 48 51 / 35%)}
+.lab-map-head{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 18px;background:var(--deep);color:#fff}
+.lab-map-head h2{flex:1;margin:0;font-size:18px}
+.lab-map-head .lab-close{border-color:#739292;background:transparent;color:#fff}
+.lab-map-head .lab-close:hover{background:#31595c}
+.lab-map-head .lab-close:focus-visible{outline-color:#fff}
+.lab-map-note{margin:14px 18px 0;font-size:13px;color:var(--soft)}
+.lab-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:14px 18px 18px}
+.lab-map-grid section{min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.lab-map-grid h3{margin:0 0 8px;font-size:14px;color:#184b4e}
+.lab-map-grid ul{margin:0;padding:0;list-style:none}
+.lab-map-grid li+li{margin-top:5px}
+.lab-map-grid button{display:flex;align-items:baseline;gap:8px;width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:start}
+.lab-map-grid button span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lab-map-grid button em{flex:none;font-style:normal;font-size:12px;font-weight:600}
+.lab-map-grid button:hover{border-color:var(--teal)}
+.lab-map-grid button[aria-current=location]{border-color:var(--deep);background:var(--mist)}
+
+@media (max-width:760px){
+  /* On a narrow screen the contents become one row that scrolls sideways, and the side area covers the page while it is open. */
+  .lab-contents{overflow-x:auto}
+  .lab-toc{display:flex;gap:14px;width:max-content}
+  .lab-chapter{display:flex;align-items:center;gap:4px}
+  .lab-chapter ol{flex-wrap:nowrap;margin-top:0}
+  .lab-toc button{white-space:nowrap}
+  .lab-side{position:absolute;inset:0;z-index:2;width:auto;border-right:0}
+  /* Less of the screen goes to the lab itself: the status line shows only when something is wrong, the hint only until a part is chosen. */
+  .lab-banner{padding:6px 12px;font-size:12px}
+  .lab-bar,.lab-tools{padding-inline:12px}
+  .lab-status{margin-left:0;flex-basis:100%}
+  .lab-status:not(.is-warning),.lab-part~.lab-hint{display:none}
+}
+@media (pointer:coarse){
+  .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place{min-height:44px}
+  .lab-bar select{font-size:16px}
+  .lab-toc button,.lab-tabs button{min-height:36px}
+  .lab-close,.lab-remove{width:44px;height:44px}
+}
+@media (forced-colors:active){
+  .lab-bar select{appearance:auto;background:Canvas;color:CanvasText}
+  .lab-toc button[aria-current],.lab-tabs button[aria-pressed=true],.lab-tools button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+  .lab-switch[aria-checked=true] .lab-switch-track{background:Highlight}
+}
