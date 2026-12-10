@@ -112,7 +112,7 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await page.$$eval('#lab-actions [data-kind] option',options=>options.map(option=>option.textContent)),['Body (as the page has it)','Sub-heading','Title']);
   await page.selectOption('#lab-actions [data-kind]','sub-heading');
   assert.equal(await look('.fn-card-body'),headLook);
-  assert.match(await page.textContent('.lab-part'),/^Sub-heading\s*Common$/);
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Sub-heading, Common$/);
   assert.deepEqual(await changes(),['Sub-heading: '+(await inner().evaluate(()=>window.parent.AIWiseLab.clip(document.querySelector('.fn-card-body').textContent.replace(/\s+/g,' ').trim())))+' [kind changed]']);
   await inner().dblclick('.fn-card-body');await inWindow(box=>box.querySelector('[data-reset]').click());
   assert.equal(await look('.fn-card-body'),bodyLook);assert.deepEqual(await ops(),[]);
@@ -122,7 +122,7 @@ const server=http.createServer((req,res)=>{
   const bodyText=()=>inner().evaluate(()=>document.querySelector('.fn-card-body').textContent.trim());
   const common=await bodyText();
   await inner().click('.fn-card-body');await openPanel();await act('differ','part');
-  assert.match(await page.textContent('.lab-part'),/Differs by bachelor · showing Psychology/);
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/Differs by bachelor · showing Psychology/);
   await inner().dblclick('.fn-card-body');await type('For psychology students only.');
   assert.deepEqual(await changes(),['Body: For psychology students only. [made to differ, reworded] Psychology']);
   await closeWindow();

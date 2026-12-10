@@ -36,6 +36,8 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
   follows its links to the other pages. "Map" shows C1 to C3 with all their sections
   at once, marks where you are and goes there. Until 2026-12-10 the same list also
   stood as a bar above the page; the owner took it out as a repetition.
+  Where the controls stand upright by a side, Map opens a small pane of titles beside
+  them instead of a dialog; it grows out of the Map button and goes back into it.
 - "Side area" opens beside the page: the places you bookmarked (Priority), comments
   (empty for now) and tools: a switch that marks the parts that differ by bachelor,
   and the list of what was changed in this visit.
@@ -54,7 +56,9 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
   per run, the emphasised ones in bold. It offers three ready-made styles: Default,
   Emphasis and Subtle. "Undo changes to this part" puts back what the page has.
 - "Apply to" stands above the styles and chooses the targets of the next style click: this part only, or every part of that kind. Choosing a scope changes no content. Undo changes to this part restores only that part; Undo all changes restores the visit.
-- The tools bar says where the chosen part is: page, section and block.
+- Until 2026-12-10 the tools named the kind of the chosen part, who sees it and where
+  it is; the owner took those lines out. The page marks the part and the block it
+  belongs to, and the editing window says who sees it. The tools are buttons only.
 - "Add, move, hide" in the tools bar opens a panel for the chosen part. It lists what
   can be done to the part, to the repeated thing it belongs to (a card, a technique, a
   paragraph) and to its section: add one after it, move it earlier or later, hide it,

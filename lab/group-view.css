@@ -32,7 +32,7 @@ button{cursor:pointer}
    or bottom (the owner's choice "B" of three ways to divide the screen). The glass is
    drawn by ::before, not by the pane, so that it can change size frame by frame while
    the controls slide to their new places (group-view.js). */
-.lab-dock{position:fixed;z-index:30;left:8px;bottom:20px;display:flex;flex-direction:column;max-width:calc(100vw - 16px);padding:7px;cursor:grab}
+.lab-dock{position:fixed;z-index:30;left:8px;bottom:20px;display:flex;flex-direction:column;max-width:calc(100vw - 16px);padding:13px 7px 6px;cursor:grab}
 .lab-dock::before{content:'';box-sizing:border-box;position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;border:1px solid transparent;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
 .lab-dock.is-moving{cursor:grabbing;user-select:none;-webkit-user-select:none}
 /* Owner, 2026-12-10: lying flat the pane was needlessly long. It is now as wide as its
@@ -41,15 +41,15 @@ button{cursor:pointer}
    wide as the course it shows. With the tools in it the pane still has one fixed size,
    so choosing a part cannot make it grow under the pointer. */
 body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
-.lab-bar{display:flex;align-items:center;gap:8px 10px;padding:2px 8px 4px 4px}
-/* The grip is a short bar at the top of the pane, in the middle, lying flat or upright: the pane is judged to be where its grip is. */
-.lab-grip{flex:none;align-self:center;width:64px;height:14px;padding:0;border:0;border-radius:7px;background:none;color:var(--soft);opacity:.5;cursor:inherit;touch-action:none}
+.lab-bar{display:flex;align-items:center;gap:6px 8px;padding:0 6px 2px 2px}
+/* The grip is a short bar in the top edge of the pane, in the middle, lying flat or upright: the pane is judged to be where its grip is. */
+.lab-grip{position:absolute;top:0;left:calc(50% - 32px);width:64px;height:13px;padding:0;border:0;border-radius:7px;background:none;color:var(--soft);opacity:.5;cursor:inherit;touch-action:none}
 .lab-grip::before{content:'';display:block;width:36px;margin:0 auto;border-top:5px solid currentColor;border-radius:3px}
 .lab-grip:hover,.lab-grip:focus-visible{opacity:1}
 .lab-button{padding:5px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill)}
 .lab-button:hover{background:#fff}
 .lab-button[aria-expanded=true]{background:var(--dark);color:#fff}
-.lab-switch{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid transparent;border-radius:999px;background:none;font-weight:600}
+.lab-switch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:4px 10px 4px 4px;border:1px solid transparent;border-radius:999px;background:none;font-weight:600}
 .lab-switch-track{position:relative;flex:none;width:36px;height:22px;border-radius:999px;background:rgba(34,31,51,.22)}
 .lab-switch-track::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .lab-switch[aria-checked=true] .lab-switch-track{background:var(--dark)}
@@ -90,34 +90,33 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 /* The tools come in under the controls when edit mode is switched on. */
 /* Their height must not change when a part is chosen: the pane would grow under the pointer between the two clicks of a double-click.
    Nor may they make the pane wider: its width comes from the row above (contain). */
-.lab-tools{contain:inline-size;display:flex;flex-direction:column;gap:6px;height:80px;margin-top:4px;padding:8px 6px 4px 12px;border-top:1px solid var(--line)}
+.lab-tools{contain:inline-size;display:flex;flex-direction:column;justify-content:center;gap:4px;height:38px;margin-top:4px;padding:6px 6px 2px 4px;border-top:1px solid var(--line)}
 .lab-tools>*{flex:none}
-.lab-line{display:flex;align-items:center;gap:8px;min-width:0;height:24px}
-.lab-acts{display:flex;align-items:center;gap:8px}
-.lab-part{display:flex;flex:0 1 auto;align-items:center;gap:8px;min-width:0}
-.lab-tag{min-width:0;overflow:hidden;padding:2px 10px;border-radius:999px;background:#fff;font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
-.lab-tag.is-bachelor{background:var(--bachelor-bg);color:var(--bachelor)}
+.lab-acts{display:flex;align-items:center;gap:6px}
 .lab-tools button{padding:5px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill)}
 .lab-tools button:hover{background:#fff}
 /* The one thing most often done next stands out; what is switched on is filled the same way. */
 .lab-tools button[data-edit],.lab-tools button[aria-pressed=true],.lab-tools button[aria-expanded=true]{background:var(--dark);color:#fff}
-.lab-tools .lab-where{flex:1 1 0;min-width:0;overflow:hidden;font-size:13px;color:var(--soft);white-space:nowrap;text-overflow:ellipsis}
 .lab-hint{font-size:13px;color:var(--soft)}
-/* Upright, by the side of the screen: one column. The controls keep their own widths, so they only slide when the pane turns. */
+/* Owner, 2026-12-10: both shapes were needlessly tall. In the floating pane the
+   controls are lower than elsewhere in the lab (28px instead of 32px), the grip lies in
+   the top edge instead of taking a row, and the gaps are smaller. Upright, the course
+   menu stands without its label. */
 @media (min-width:761px){
+  .lab-dock .lab-button,.lab-dock .lab-tools button{padding:3px 12px}
+  .lab-dock .lab-bar select{padding:3px 30px 3px 12px}
+  .lab-dock .lab-switch{padding:2px 8px 2px 2px}
+  /* Upright, by the side of the screen. The controls keep their own widths, so they only slide when the pane turns. */
   .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:206px;min-width:0}
-  .is-upright .lab-bar{flex-direction:column;align-items:flex-start;gap:6px;padding:4px}
-  .is-upright .lab-bar label{flex-direction:column;align-items:flex-start;gap:2px;padding-left:10px}
-  .is-upright .lab-bar label select{margin-left:-10px}
+  /* One thing to a row, from top to bottom (owner: "세로로 할때는 세로로 쭉 나열해야지"). Map and Side area shared a row for a moment; no longer. */
+  .is-upright .lab-bar{flex-direction:column;align-items:flex-start;gap:5px;padding:0 0 2px}
+  .is-upright .lab-bar label{gap:0;font-size:0}
+  .is-upright .lab-bar label select{font-size:14px}
   .is-upright .lab-status.is-warning{flex:none;padding:0 6px}
   /* Here too the tools have one fixed height, whatever is chosen. */
-  .is-upright .lab-tools{height:204px;padding:8px 4px 4px}
-  .is-upright .lab-line{flex-direction:column;align-items:flex-start;gap:4px;height:auto;padding-left:8px}
-  .is-upright .lab-acts{flex-direction:column;align-items:flex-start;gap:6px}
-  .is-upright .lab-part{flex-wrap:wrap;max-width:100%}
-  .is-upright .lab-tag{max-width:100%}
-  .is-upright .lab-tools .lab-where{flex:none;max-width:100%}
-  .is-upright .lab-hint{padding:0 8px}
+  .is-upright .lab-tools{height:102px;padding:6px 0 2px}
+  .is-upright .lab-acts{flex-direction:column;align-items:flex-start;gap:4px}
+  .is-upright .lab-hint{padding:0 6px}
 }
 
 
@@ -232,6 +231,19 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 @media (prefers-reduced-motion:reduce){
   #lab-frame,#lab-frame[data-loading]{transition:none}
 }
+/* The map beside an upright pane: a small pane of its own, not a dialog over the page
+   (owner, 2026-12-10; an homage to the Dynamic Island of a phone). It grows out of the
+   Map button and goes back into it; that motion is drawn by contents.js, so the
+   dialog's own fade is off here. One column of titles, no note. */
+.lab-map.is-beside,.lab-map.is-beside[open]{position:fixed;z-index:31;right:auto;bottom:auto;margin:0;width:min(300px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;border-radius:26px;transition:none}
+.is-beside .lab-map-head{padding:10px 10px 0 18px}
+.is-beside .lab-map-head h2{font-size:17px;font-weight:400}
+.is-beside .lab-map-note{display:none}
+.is-beside .lab-map-grid{grid-template-columns:1fr;gap:6px;padding:8px 8px 10px}
+.is-beside .lab-map-grid section{padding:9px 6px 6px;border-radius:18px}
+.is-beside .lab-map-grid h3{margin:0 10px 6px;font-size:13px}
+.is-beside .lab-map-grid li+li{margin-top:3px}
+.is-beside .lab-map-grid button{padding:3px 12px;font-size:13px}
 
 /* Where glass is not drawn, or not wanted, the panes are plain. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -257,14 +269,15 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
   .lab-status.is-warning{padding:0}
   /* On a narrow screen the tools sit under the page, so choosing a part cannot push the page down. */
   .lab-tools{contain:none;order:1;height:auto;margin-top:0;padding:8px 12px;background:var(--surface)}
-  .lab-line{height:auto}
   .lab-acts{flex-wrap:wrap}
 }
 @media (pointer:coarse){
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
-  .lab-tools{height:98px}
-  .is-upright .lab-tools{height:252px}
-  .lab-grip{width:88px;height:24px}
+  .lab-dock{padding-top:20px}
+  .lab-tools{height:54px}
+  .is-upright .lab-tools{height:150px}
+  .is-upright .lab-bar label select{font-size:16px}
+  .lab-grip{left:calc(50% - 44px);width:88px;height:20px}
   .lab-tab{width:38px;height:92px}
   .lab-bar select{font-size:16px}
   .lab-tabs button{min-height:36px}

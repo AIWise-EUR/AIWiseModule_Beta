@@ -349,7 +349,7 @@
     // Where the controls float, the panel hangs from that pane; where they are bars, from the tools bar.
     const pane = tools.closest('.lab-dock'), float = pane && getComputedStyle(pane).position === 'fixed';
     const bar = float ? hub.dock?.() || pane.getBoundingClientRect() : tools.getBoundingClientRect(), wide = panel.offsetWidth;
-    if (float && bar.bottom - bar.top > bar.right - bar.left) {
+    if (float && (bar.upright ?? bar.bottom - bar.top > bar.right - bar.left)) {
       // Beside an upright pane, on the side with more room, starting level with its top.
       const after = innerWidth - bar.right > bar.left;
       panel.style.maxHeight = innerHeight - 16 + 'px';

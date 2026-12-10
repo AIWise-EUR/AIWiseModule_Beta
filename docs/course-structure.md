@@ -642,3 +642,15 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - **2026-12-10** (Claude) Lab: the flat floating pane shortened at the owner's remark
   (tools in two rows, course menu fitted).
 
+- **2026-12-10** (Claude) Lab: both shapes of the floating pane lowered and the course
+  menu measured as drawn, at the owner's remarks.
+
+- **2026-12-10** (Claude) Lab: beside an upright pane the Map opens as a small pane of
+  titles that grows out of its button.
+
+- **2026-12-10** (Claude) Lab: the “in C2 › …” line taken out of the floating pane at the
+  owner's word.
+
+- **2026-12-10** (Claude) Lab: “Title · Common” taken out of the floating pane as well, at
+  the owner's word; the tools are one row of buttons.
+

@@ -6,7 +6,13 @@
    Who is editing where and where proposals wait come later; see docs/lab-build-plan.md.
    Titles are not kept here. Which sections exist is read from the three page files,
    and their names from the page shown: its own chapter list names all three pages,
-   and the page itself names every section it has. */
+   and the page itself names every section it has.
+   Two forms (owner, 2026-12-10). Where the lab's controls lie flat, the map is a
+   dialog over the page. Where they stand upright by a side, its titles are shown in a
+   small pane beside the controls instead ("세로 모양일때 맵의 제목은 옆으로 새 창
+   팝업해서 거기서 디스플레이해"), made as an homage to the Dynamic Island of a phone
+   ("아이폰 다이나믹 아일랜드를 오마주해"): it grows out of the Map button with a
+   spring, its titles appear when it has its shape, and it goes back into the button. */
 (() => {
   'use strict';
   const lab = window.AIWiseLab, {state, G, escape} = lab;
@@ -44,8 +50,60 @@
     if (button) lab.go({chapter: button.dataset.chapter, section: button.dataset.section});
     return button;
   };
-  opener.addEventListener('click', () => { draw(); map.showModal(); });
-  map.addEventListener('click', event => { if (event.target === map || event.target.closest('[data-close]') || follow(event)) map.close(); });
+  /* The island. It is the same list in the same element, shown without taking the page
+     away: beside the pane on the side with more room, level with its top. Its motion is
+     a transform, so it is drawn at the screen's own rate. It closes on the Map button,
+     its own close button, Escape, a title, a click anywhere else, and when the controls
+     are moved flat or put away. */
+  const SPRING = {duration: 460, easing: CSS.supports('transition-timing-function', 'linear(0, 1)') ? 'linear(0, .22 8%, .62 20%, .96 33%, 1.08 43%, 1.09 50%, 1.04 63%, 1 80%, 1)' : 'cubic-bezier(.3, 1.4, .5, 1)'};
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pane = () => { const at = lab.hub.dock?.(); return at?.upright ? at : null; };
+  const island = () => map.open && map.classList.contains('is-beside');
+  let moving = null, closing = false;
+  function stand() {
+    const at = pane(); if (!at) return false;
+    const wide = map.offsetWidth, after = innerWidth - at.right >= at.left;
+    map.style.left = Math.max(8, after ? Math.min(at.right + 8, innerWidth - wide - 8) : at.left - 8 - wide) + 'px';
+    map.style.top = Math.max(8, Math.min(at.top, innerHeight - map.offsetHeight - 8)) + 'px';
+    return true;
+  }
+  // The island folded into the Map button, as a transform of its full shape.
+  function folded() {
+    const button = opener.getBoundingClientRect(), full = {left: map.offsetLeft, top: map.offsetTop, width: map.offsetWidth, height: map.offsetHeight};
+    return 'translate(' + (button.left + button.width / 2 - full.left - full.width / 2) + 'px,' + (button.top + button.height / 2 - full.top - full.height / 2) + 'px) scale(' + button.width / full.width + ',' + button.height / full.height + ')';
+  }
+  function ended() { moving?.cancel(); moving = null; closing = false; if (map.open) map.close(); map.classList.remove('is-beside'); map.style.left = map.style.top = ''; opener.removeAttribute('aria-expanded'); }
+  function open() {
+    if (closing) ended();
+    draw();
+    if (!pane()) { map.showModal(); return; }
+    if (lab.actions?.open) lab.actions.toggle(false);
+    map.classList.add('is-beside'); map.show(); stand(); opener.setAttribute('aria-expanded', 'true');
+    if (calm()) return;
+    moving = map.animate([{transform: folded(), opacity: .5}, {opacity: 1, offset: .3}, {transform: 'none', opacity: 1}], SPRING);
+    // The titles appear once the island has most of its shape.
+    for (const part of map.children) part.animate([{opacity: 0}, {opacity: 0, offset: .3}, {opacity: 1}], {duration: SPRING.duration, easing: 'ease-out'});
+  }
+  function shut(atOnce) {
+    if (!map.open) return;
+    if (!island()) { map.close(); return; }
+    if (atOnce || calm()) { ended(); return; }
+    if (closing) return;
+    closing = true; opener.setAttribute('aria-expanded', 'false'); moving?.cancel();
+    for (const part of map.children) part.animate([{opacity: 1}, {opacity: 0}], {duration: 110, fill: 'forwards'});
+    moving = map.animate([{transform: 'none', opacity: 1}, {opacity: 1, offset: .7}, {transform: folded(), opacity: .4}], {duration: 260, easing: 'cubic-bezier(.5, 0, .7, .4)'});
+    moving.onfinish = ended;
+  }
+  opener.addEventListener('click', () => { if (island() && !closing) shut(); else open(); });
+  map.addEventListener('click', event => { if ((event.target === map && !island()) || event.target.closest('[data-close]') || follow(event)) shut(); });
+  // The controls can be moved with the island open: it goes along. Another control of theirs closes it.
+  const controls = document.querySelector('#lab-dock');
+  document.addEventListener('pointerdown', event => { if (island() && !map.contains(event.target) && !controls?.contains(event.target)) shut(); });
+  controls?.addEventListener('click', event => { const control = event.target.closest('button, select'); if (island() && control && control !== opener && !control.classList.contains('lab-grip')) shut(); });
+  // A click in the page takes the focus out of the lab's own window.
+  addEventListener('blur', () => { if (island()) shut(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && island()) { event.stopImmediatePropagation(); shut(); opener.focus(); } }, true);
+  lab.on('dock', () => { if (island() && !closing && !stand()) shut(true); });
   for (const type of ['page', 'structure']) lab.on(type, () => { read(); render(); });
   // The sections each page file has, so that all three pages are listed in full before they are opened.
   Object.keys(G.PAGES).forEach(id => fetch('../common/' + G.PAGES[id].file).then(response => response.ok ? response.text() : '').then(html => {

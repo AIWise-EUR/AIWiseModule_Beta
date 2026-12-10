@@ -204,7 +204,7 @@ Reviewer: Codex. Add a row per finding; the builder fills the last two columns.
 | R3 | Escape closes the editor but leaves focus on the framed document BODY, not the part that opened it. Restore focus to the initiating part or control after closing. | `lab/group-view.js`, `close()` (570) | Medium | Escape and the close button return focus to the edited part without scrolling. Clicking elsewhere does not steal focus back. Both close controls are exercised in Chrome. | Fixed locally; verified |
 | R4 | Reading mode retains bachelor tints when the audience tool was enabled. Reproduced two audience marks after switching C2 back to read. This conflicts with the stage 1 description “nothing is marked”; either hide them while reading or explicitly revise that description. | `lab/group-view.js`, `paint()` (478), `setMode()` (574–576) | Medium | Audience marks render only in edit mode. The preference is retained and restored on re-entry. Browser regression checks both transitions. | Fixed locally; verified |
 | R5 | Structural editing should not be added directly through mutable hub state. Existing identity uses legacy block/field paths and live DOM nodes; adding or moving pieces needs commands, stable lab identities and explicit affected targets before proposal/history support. This is a stage 2 prerequisite, not a reproduced stage 1 failure. | Hub API; `key()`, `remember()`, `G.page()` | Design prerequisite | Accepted (Claude). Stage 2 begins with it, before any adding or moving: each piece gets a lab identity when a page is read; what an author does becomes a list of operations in memory, each naming its targets, replayed when the page is shown again; the list of changes and “Undo all” read from that list. `key()` and the stored paths stay for parts that exist on the page, and the four shared exports of `group-model.js` are not touched. | Agreed; first step of stage 2 |
-| R6 | The tint-only view identifies individual parts but no longer communicates the comparison/card/field grouping. Retain tints; show a selection breadcrumb and optionally a group highlight before presence and component proposals are designed. The owner has not yet settled the component level. | Builder choice 1; direction record Open | Design question | Location line built (Claude): the tools bar says where the chosen part is — page › section › block — beside its kind and audience. Asked whether the group should be marked too, the owner answered (2026-12-09): “일단 전체를 여는 게 맞을 것 같애” — for now the whole should open. Built as Claude reads it: the chosen part keeps its tint and the whole block it belongs to (a card, a panel; for a bachelor part the block it sits in) carries a fainter one. Shown both ways side by side, the owner then settled the window (2026-12-09): “전체로 열고 해당 부분으로 바로 시작할수 있게 위치를 잡아주는게 좋을 것 같다” — open on the whole, and position it so that work starts at that part. Built: the window is named after the block and lists every part of it under the name of its kind, with a bachelor part that sits inside it in its place; it is scrolled to the part that was opened and the cursor is in it. The part the cursor is in is the chosen part: the page mark, the tools bar and the styles follow it. “Whole” here is one catalogue block; the larger visual group (all thirteen blocks of the comparison) is neither marked nor opened. | Done: location line, whole-block mark, whole-block window |
+| R6 | The tint-only view identifies individual parts but no longer communicates the comparison/card/field grouping. Retain tints; show a selection breadcrumb and optionally a group highlight before presence and component proposals are designed. The owner has not yet settled the component level. | Builder choice 1; direction record Open | Design question | Location line taken out again by the owner on 2026-12-10 (see the Log); the whole-block tint and the window on the whole block remain as the answer to this finding. As first built (Claude): the tools bar says where the chosen part is — page › section › block — beside its kind and audience. Asked whether the group should be marked too, the owner answered (2026-12-09): “일단 전체를 여는 게 맞을 것 같애” — for now the whole should open. Built as Claude reads it: the chosen part keeps its tint and the whole block it belongs to (a card, a panel; for a bachelor part the block it sits in) carries a fainter one. Shown both ways side by side, the owner then settled the window (2026-12-09): “전체로 열고 해당 부분으로 바로 시작할수 있게 위치를 잡아주는게 좋을 것 같다” — open on the whole, and position it so that work starts at that part. Built: the window is named after the block and lists every part of it under the name of its kind, with a bachelor part that sits inside it in its place; it is scrolled to the part that was opened and the cursor is in it. The part the cursor is in is the chosen part: the page mark, the tools bar and the styles follow it. “Whole” here is one catalogue block; the larger visual group (all thirteen blocks of the comparison) is neither marked nor opened. | Done: location line, whole-block mark, whole-block window |
 | R7 | After R1 a scope click changes nothing on the page, but the window still asked for the style first and the scope below it: an author who picked Emphasis and then “All” saw no change. | `lab/group-view.js`, `popup()` | Medium (follow-up to R1, found by Claude) | “Apply to” now stands above “Style”, in the order in which they act. The meaning Codex gave them is unchanged. The owner calibrated the earlier order, so this is one to look at. | Fixed; verified |
 | R8 | After R4 the switch “Mark the parts that differ by bachelor” could still be ticked while reading and then did nothing. | `lab/side-area.js`, tools | Low (follow-up to R4, found by Claude) | While reading the switch is disabled and says that marks are shown while Edit mode is on; it follows the mode. | Fixed; verified |
 | R9 | Escape closed the window only when focus was inside the framed page. | `lab/group-view.js` | Low (found by Claude) | Escape on the lab’s own controls closes it too, unless the map is open. Focus returns to the part, as in R3. | Fixed; verified |
@@ -546,8 +546,8 @@ Built:
 
 - **The side** is wherever the left or right edge of the screen is nearer than the top
   or bottom. There is no free zone: every place is either flat or upright.
-- **Upright**, the pane is one column 206px wide: grip, Edit mode, Map, Side area,
-  Course, then the tools. The controls keep their own widths.
+- **Upright**, the pane is one column 206px wide, one thing to a row: grip, Edit mode,
+  Map, Side area, the course menu, then the tools. The controls keep their own widths.
 - **The turn** takes 0.38s and is drawn at the screen's own rate (60 or 120 frames a
   second): each control slides from its old place to its new one, the pane slides to
   where it belongs, and the glass changes size under them, all with one timing. The
@@ -563,8 +563,8 @@ Builder's choices, all open:
 2. **24px of slack**: the pane turns only when it is 24px past the line, either way,
    so it does not flicker on the line.
 3. **Corners of the screen** leave the pane as it is.
-4. **Upright, the tools have one fixed height** (204px), for the reason given under
-   “The controls float”, 4.
+4. **Upright, the tools have one fixed height** (102px; 204px until the pane was
+   lowered), for the reason given under “The controls float”, 4.
 5. **The panel stands beside an upright pane**, on the side with more room, level with
    its top. **The window opens beside an upright pane** that is in its way.
 6. **The arrow keys** can push a flat pane on against the side until it turns, though
@@ -628,6 +628,32 @@ screenshots were looked at one by one (window, panel, side area, Map, bachelor c
 phone). The fades were measured in Chrome: each of the five panes and the page is part
 way at 50–100ms and settled at 400ms, both ways. Not checked: Safari and Firefox, Windows (another typeface), forced colours
 and reduced transparency in a real system, contrast with a measuring tool.
+
+### The map beside an upright pane
+
+Owner, 2026-12-10: “세로 모양일때 맵의 제목은 옆으로 새 창 팝업해서 거기서
+디스플레이해”, and of how it should come: “아이폰 다이나믹 아일랜드를 오마주해”.
+
+- Where the controls lie flat, Map is the dialog over the page, as before.
+- Where they stand upright, Map opens a small pane beside them (300px wide, one column
+  of titles, no note, on the side with more room, level with the pane's top). The page
+  stays in use under it. It is the same list in the same element (`#lab-map`, class
+  `is-beside`), opened with `show()` instead of `showModal()`.
+- The homage is in the motion, drawn by `lab/contents.js`: the pane grows out of the Map
+  button with a spring (460ms, a little past its size and back), its titles appear when
+  it has most of its shape, and it goes back into the button (260ms). Under reduced
+  motion it appears and goes at once.
+- It closes on the Map button, its own close button, Escape (focus back on Map), a
+  title, a click in the page or anywhere outside the controls, another control of the
+  pane, and at once when the pane is laid flat or put away. Moved while upright, the
+  pane takes it along. The actions panel and it stand in the same place, so opening
+  one closes the other.
+
+Claude's choices, not the owner's: the pane keeps the lab's lilac glass (the island of
+a phone is black); the spring's timing; that it does not dim the page.
+
+Not checked: a real hand, touch, Safari, Firefox, a screen lower than the list (it
+scrolls inside itself; seen only at 900px high, where it is 685px).
 
 ## Stage 3 and 4
 
@@ -739,5 +765,49 @@ and, with their standing as decision or candidate, under
   instead of 740×117 in edit mode, 475×67 instead of about 590×67 for reading. Tools in
   two rows, course menu fitted to its course. Checks added to `lab-view.browser.cjs`.
   Includes: css `lab-22`, `group-view.js` `lab-23`. 69 test files and both lab browser
+  checks pass.
+
+- **2026-12-10** (Claude) Both shapes of the pane lowered at the owner's remark (“두가지
+  모양 다 위아래 폭이 불필요하게 길어”): flat 453×116 instead of 475×151 in edit mode
+  and 453×50 instead of 475×67 for reading; upright 206×279 instead of 206×416 in edit
+  mode. How: controls 28px high in the pane instead of 32px, the grip in the top edge
+  instead of a row of its own, smaller gaps; upright, Map and Side area shared a row
+  (undone the same day at the owner's word: “세로로 할때는 세로로 쭉 나열해야지”, which
+  makes the upright pane 206×312),
+  the “Course” label is not shown and a long bachelor tag is cut with “…” instead of
+  taking a second line. The owner also saw the course name cut in its menu; Claude
+  could not reproduce that in Chrome, where the name fitted, and takes the cause to be
+  the width having been measured on a canvas, which does not know every system
+  typeface. The name is now measured as the page draws it, with 6px to spare, and a
+  browser check compares the two. Includes: css `lab-23`, `group-view.js` `lab-24`,
+  `actions.js` `lab-8`. 69 test files and both lab browser checks pass.
+
+- **2026-12-10** (Claude) Upright, Map shows its titles in a small pane beside the
+  controls, growing out of the Map button and going back into it (the owner's two
+  remarks; see “The map beside an upright pane”). Includes: css `lab-24`,
+  `contents.js` `lab-15`. `lab-view.browser.cjs` gained step 3e. 69 test files and
+  both lab browser checks pass.
+
+- **2026-12-10** (Claude) The line that said where the chosen part is (“in C2 › Human vs
+  GenAI…”) taken out of the pane at the owner's word (“빼”, after asking why the pane
+  needs it): the page shows that itself. The pane still names the kind of part and who
+  sees it (Common, or Differs by bachelor). Upright the pane is 206×293 instead of
+  206×313. Lying flat it is as high as before, 453×116: there the line shared a row
+  with the kind and the tag, so taking it out frees width for a long tag, not height.
+  The line had been Claude's answer to the “selection breadcrumb” of review finding R6.
+  What still answers R6 is the fainter tint on the whole block and the window opening
+  on the whole block; Codex has not been asked whether that is enough without the line.
+  Includes: css `lab-25`, `group-view.js` `lab-25`. 69 test files and both lab browser
+  checks pass.
+
+- **2026-12-10** (Claude) The kind and audience of the chosen part (“Title · Common”)
+  taken out of the pane too, at the owner's word (“Title common 다 빼”). The tools are
+  now one row of buttons: flat 453×92 instead of 453×116, upright 206×257 instead of
+  206×293. Who sees a part is still shown in two places: on the page, where a part
+  that differs by bachelor has the blue mark, and in the editing window, which says
+  “Shown to every bachelor” or names the bachelor. For someone who cannot see the
+  marks the tools carry it as their name (`aria-label`: “Selected part: Title,
+  Common”); that is Claude's addition and is what the browser checks now read.
+  Includes: css `lab-26`, `group-view.js` `lab-26`. 69 test files and both lab browser
   checks pass.
 

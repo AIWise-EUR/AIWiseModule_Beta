@@ -27,11 +27,14 @@
   const items = () => state.model ? state.model.items : [];
   const picked = () => state.model && state.mode === 'edit' && state.selected !== null ? items()[state.selected] : null;
   // The course menu is as wide as the course it shows, not as the longest name in it: the floating pane is no longer than it needs to be.
+  // The name is measured as the page draws it, in a copy with the menu's own type, so it is never cut.
   function fitCourse() {
-    const look = getComputedStyle(courseSelect), pen = document.createElement('canvas').getContext('2d');
-    pen.font = look.fontWeight + ' ' + look.fontSize + ' ' + look.fontFamily;
-    const name = courseSelect.selectedOptions[0]?.textContent || '';
-    courseSelect.style.width = Math.ceil(pen.measureText(name).width + parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) + 4) + 'px';
+    const look = getComputedStyle(courseSelect), copy = document.body.appendChild(document.createElement('span'));
+    copy.textContent = courseSelect.selectedOptions[0]?.textContent || '';
+    copy.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
+    for (const trait of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'textTransform', 'fontFeatureSettings', 'fontVariationSettings']) copy.style[trait] = look[trait];
+    courseSelect.style.width = Math.ceil(copy.getBoundingClientRect().width + parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) + parseFloat(look.borderLeftWidth) + parseFloat(look.borderRightWidth) + 6) + 'px';
+    copy.remove();
   }
   const say = (message, warning = false) => { status.textContent = message; status.classList.toggle('is-warning', warning); };
   // Other files of the lab follow what happens here by name: loading, page, select, mode, section, edits, bookmarks.
@@ -768,7 +771,7 @@
     box.style.maxHeight = '';
     if (pane && pane.right > centred && pane.left < centred + box.offsetWidth) {
       // Lying flat it leaves room above or below; standing upright, to one side.
-      if (pane.bottom - pane.top > pane.right - pane.left) { if (pane.left + pane.right > viewport.clientWidth) right = pane.left; else left = pane.right; }
+      if (pane.upright) { if (pane.left + pane.right > viewport.clientWidth) right = pane.left; else left = pane.right; }
       else if (pane.top + pane.bottom > viewport.clientHeight) bottom = pane.top; else top = pane.bottom;
       if (right - left < 340) { left = 0; right = viewport.clientWidth; }
       if (bottom - top >= 260) box.style.maxHeight = bottom - top - 2 * margin + 'px'; else { top = 0; bottom = viewport.clientHeight; }
@@ -828,12 +831,11 @@
   function bar() {
     const item = picked();
     tools.hidden = state.mode !== 'edit';
-    // Where the chosen part is: the page, its section and the block it belongs to, so a part is never shown without its surroundings.
-    const where = item && [G.PAGES[state.chapter].label, item.piece.section?.title, wholeOf(item).role === 'Block' && wholeOf(item).name !== item.text ? wholeOf(item).name : ''].filter(Boolean).map(step => escape(clip(step, 48))).join(' › ');
-    // Two short rows: what is chosen and where it is; what can be done with it.
-    tools.innerHTML = (item ? '<span class="lab-line"><span class="lab-part"><strong>' + escape(item.kind.name) + '</strong><span class="lab-tag is-' + item.scope + '">' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + escape(bachelor().name)) + '</span></span>'
-      + '<span class="lab-where" title="' + where + '">in ' + where + '</span></span>'
-      + '<span class="lab-acts"><button type="button" data-edit>Edit selected part</button>'
+    // One short row: what can be done with the chosen part. What it is and who sees it ("Title · Common") and where it is
+    // ("in C2 › …") stood above it until the owner took both out on 2026-12-10: the page marks the part, and the window says who sees it.
+    // They are still said to someone who cannot see the marks, as the name of the tools.
+    tools.setAttribute('aria-label', item ? 'Selected part: ' + item.kind.name + ', ' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + bachelor().name) : 'Editing tools');
+    tools.innerHTML = (item ? '<span class="lab-acts"><button type="button" data-edit>Edit selected part</button>'
       // Adding, moving and taking out are in a panel of their own (actions.js), opened from here.
       + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Add, move, hide</button>' : '')
       + '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button></span>'
@@ -876,7 +878,7 @@
   function docked() {
     if (!floating() || away) return null;
     const pane = size?.at || dock.getBoundingClientRect(), page = frame.getBoundingClientRect();
-    return {left: pane.left - page.left, right: pane.right - page.left, top: pane.top - page.top, bottom: pane.bottom - page.top};
+    return {left: pane.left - page.left, right: pane.right - page.left, top: pane.top - page.top, bottom: pane.bottom - page.top, upright};
   }
   function moor() {
     if (!dock) return;
@@ -897,7 +899,7 @@
     const left = loose() ? Math.max(40 - width, Math.min(across, innerWidth - 40)) : within(across, innerWidth - width), down = within(top, innerHeight - height);
     dock.style.left = left + 'px'; dock.style.top = down + 'px'; dock.style.bottom = 'auto';
     // Where it belongs, not where it is drawn on the way there: the window and the panel are placed by this.
-    size = {width, height, at: {left, top: down, right: left + width, bottom: down + height}};
+    size = {width, height, at: {left, top: down, right: left + width, bottom: down + height, upright}};
     place(); emit('dock');
     if (grew) {
       slide = dock.animate([{transform: 'translate(' + (was.left - left) + 'px,' + (was.top - down) + 'px)'}, {transform: 'none'}], TURN);
@@ -941,7 +943,7 @@
   // The pane lies flat or stands upright. Each control is measured before and after, against the pane, and slides the difference.
   function turn(stand, put) {
     if (stand === upright || !floating()) { put(); return; }
-    const parts = [...dock.querySelectorAll('.lab-grip, .lab-bar > *, .lab-part, .lab-where, .lab-tools button, .lab-hint')], against = node => { const a = node.getBoundingClientRect(), b = dock.getBoundingClientRect(); return a.width ? [a.left - b.left, a.top - b.top] : null; };
+    const parts = [...dock.querySelectorAll('.lab-grip, .lab-bar > *, .lab-tools button, .lab-hint')], against = node => { const a = node.getBoundingClientRect(), b = dock.getBoundingClientRect(); return a.width ? [a.left - b.left, a.top - b.top] : null; };
     const from = parts.map(against);
     for (const part of parts) part.getAnimations().forEach(running => running.cancel());
     upright = stand; dock.classList.toggle('is-upright', stand);
@@ -991,7 +993,7 @@
       tab.addEventListener('click', () => { if (pull?.moved) return; untuck(); grip.focus({preventScroll: true}); });
       tab.addEventListener('pointerdown', event => {
         if (!event.isPrimary || event.button !== 0) return;
-        pull = {id: event.pointerId, x: event.clientX, y: event.clientY, top: tab.offsetTop, moved: false};
+        pull = {id: event.pointerId, x: event.clientX, y: event.clientY, top: parseFloat(tab.style.top) || tab.offsetTop, moved: false};
         tab.setPointerCapture(event.pointerId);
       });
       tab.addEventListener('pointermove', event => {

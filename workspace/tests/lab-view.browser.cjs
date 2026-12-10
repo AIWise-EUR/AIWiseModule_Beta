@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
   const inWindow=(fn,arg)=>inner().evaluate(([source,value])=>new Function('box','value','return ('+source+')(box,value)')(document.querySelector('[data-lab-popup]').shadowRoot.querySelector('.box'),value),[fn.toString(),arg]);
   // The lab's own controls must not sit on one another, and the lab must not scroll sideways.
   const layout=()=>page.evaluate(()=>{
-   const boxes=[...document.querySelectorAll('.lab-bar>*,.lab-line>*,.lab-acts>*,.lab-hint')].filter(node=>node.getClientRects().length&&!node.matches('.lab-part')).map(node=>({name:node.className||node.id||node.textContent.slice(0,20),r:node.getBoundingClientRect()}));
+   const boxes=[...document.querySelectorAll('.lab-bar>*,.lab-acts>*,.lab-hint')].filter(node=>node.getClientRects().length).map(node=>({name:node.className||node.id||node.textContent.slice(0,20),r:node.getBoundingClientRect()}));
    const hits=[];
    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i].r,b=boxes[j].r;if(a.right-b.left>1&&b.right-a.left>1&&a.bottom-b.top>1&&b.bottom-a.top>1)hits.push(boxes[i].name+' × '+boxes[j].name);}
    return {hits,sideways:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
@@ -82,12 +82,15 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await marks(),['whole:common','item:common']);
   await page.waitForTimeout(900); // the card opens on the click; the marks follow it
   assert.ok(await inner().evaluate(()=>{const whole=document.querySelector('[data-lab-frame=whole]').getBoundingClientRect(),card=document.querySelector('.fn-card').getBoundingClientRect();return Math.abs(whole.left-card.left)<1&&Math.abs(whole.width-card.width)<1&&Math.abs(whole.height-card.height)<1;}),'the whole mark covers the card');
-  assert.match(await page.textContent('.lab-part'),/^Title\s*Common$/);
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Title, Common$/);
   assert.equal(await frameTop(),still,'the page stays where it was when a part is chosen');
   assert.deepEqual(await box('#lab-dock'),home,'the controls keep their size and place when a part is chosen');
   // Lying flat the pane is no longer than its first row needs, and everything in it is inside it.
   const within=()=>page.evaluate(()=>{const pane=document.querySelector('#lab-dock').getBoundingClientRect();return [...document.querySelectorAll('.lab-bar>*,.lab-tools *')].filter(node=>node.getClientRects().length).every(node=>{const r=node.getBoundingClientRect();return r.left>=pane.left&&r.right<=pane.right+1&&r.top>=pane.top&&r.bottom<=pane.bottom+1;});});
-  assert.ok(home.width<=520,'the flat pane is short: '+home.width);assert.equal(await within(),true,'every control is inside the flat pane');
+  // The course menu shows the whole name of its course: the name, drawn in the menu's own type, fits between its paddings.
+  const menuFits=()=>page.evaluate(()=>{const menu=document.querySelector('#lab-course'),look=getComputedStyle(menu),copy=document.body.appendChild(document.createElement('span'));copy.textContent=menu.selectedOptions[0].textContent;copy.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:'+look.font;const need=copy.getBoundingClientRect().width;copy.remove();const room=menu.getBoundingClientRect().width-parseFloat(look.paddingLeft)-parseFloat(look.paddingRight);return need>0&&room>=need&&room<need+16;});
+  assert.equal(await menuFits(),true,'the course menu shows the whole name and is no wider than that');
+  assert.ok(home.width<=520&&home.height<=124,'the flat pane is short and low: '+home.width+'×'+home.height);assert.equal(await within(),true,'every control is inside the flat pane');
   assert.ok(await page.evaluate(()=>{const menu=document.querySelector('#lab-course').getBoundingClientRect(),side=document.querySelector('#lab-side-open').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return menu.width<120&&pane.right-menu.right<24&&menu.left>side.right;}),'the course menu is as wide as the course it shows, and the pane ends after it');
   // 3b. They can be put anywhere: by dragging the grip, or with the arrow keys on it. They stay inside the screen.
   const grip=await box('#lab-grip'),hand=[grip.left+grip.width/2,grip.top+grip.height/2];
@@ -119,6 +122,8 @@ const server=http.createServer((req,res)=>{
   assert.ok(await moving()>=6,'the pane, its glass and its controls slide when it turns');
   const stood=await settled(),held=await box('#lab-grip');
   assert.ok(stood.height>stood.width&&stood.right<=1440-8+1&&stood.top>=8&&stood.bottom<=900-8+1,'upright, the pane is inside the screen');
+  assert.ok(stood.height<=330,'upright, the pane is low: '+stood.height);
+  assert.ok(await page.evaluate(()=>{const tops=[...document.querySelectorAll('.lab-bar>:not(.lab-status),.lab-acts>*')].filter(node=>node.getClientRects().length).map(node=>Math.round(node.getBoundingClientRect().top));return new Set(tops).size===tops.length;}),'upright, there is one control to a row');assert.equal(await menuFits(),true,'upright too, the course menu shows the whole name');
   assert.ok(Math.abs(held.left+held.width/2-1300)<2&&Math.abs(held.top+held.height/2-450)<2,'the grip is where the pointer put it');
   assert.equal(await within(),true,'every control is inside the upright pane');
   assert.deepEqual(await layout(),{hits:[],sideways:false});
@@ -126,7 +131,28 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await box('#lab-dock'),stood,'upright too, the pane keeps its size and place when a part is chosen');
   await page.click('.lab-tools [data-actions]');await page.waitForTimeout(400);
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:Math.abs(panel.right-(pane.left-6))<1};}),{inside:true,beside:true},'the panel stands beside the upright pane');
-  await page.click('#lab-actions [data-close]');
+  // 3e. Upright, the Map is not a dialog over the page: its titles are shown in a small pane beside the controls, which grows out of the Map button and goes back into it.
+  const island=()=>page.evaluate(()=>{const map=document.querySelector('#lab-map'),m=map.getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {open:map.open,beside:map.classList.contains('is-beside'),modal:map.matches(':modal'),titles:map.querySelectorAll('li').length,here:map.querySelector('em')?.textContent||'',inside:m.left>=0&&m.top>=0&&m.right<=innerWidth&&m.bottom<=innerHeight,next:Math.abs(m.right-(pane.left-8))<1,narrow:m.width<=300,expanded:document.querySelector('#lab-map-open').getAttribute('aria-expanded')};});
+  const still2=()=>page.waitForFunction(()=>!document.querySelector('#lab-map').getAnimations({subtree:true}).length);
+  await page.click('#lab-map-open');
+  assert.ok(await page.evaluate(()=>document.querySelector('#lab-map').getAnimations().length>0),'the island is drawn growing out of the Map button');
+  await still2();
+  assert.deepEqual(await island(),{open:true,beside:true,modal:false,titles:13,here:'You are here',inside:true,next:true,narrow:true,expanded:'true'},'upright, the map opens as a small pane beside the controls');
+  assert.equal(await gone('#lab-actions'),true,'the panel makes way for it');
+  // The Map button closes it again; so does Escape; so does a click in the page.
+  await page.click('#lab-map-open');await gone('#lab-map');assert.equal((await island()).open,false);
+  await page.click('#lab-map-open');await still2();await page.keyboard.press('Escape');await gone('#lab-map');assert.deepEqual([(await island()).open,await page.evaluate(()=>document.activeElement.id)],[false,'lab-map-open']);
+  await page.click('#lab-map-open');await still2();await inner().click('h2.section-title, #section-2 h2, #section-2 h3');assert.equal(await gone('#lab-map'),true,'a click in the page closes the island');
+  // A title takes you there and closes it.
+  await page.click('#lab-map-open');await still2();await page.click('#lab-map section:nth-child(2) li:nth-child(4) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-3');
+  assert.equal(await gone('#lab-map'),true,'choosing a title closes the island');
+  await page.click('#lab-map-open');await still2();await page.click('#lab-map section:nth-child(2) li:nth-child(3) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-2');await gone('#lab-map');
+  // Moved while it is open, the island goes along; laid flat, it goes at once.
+  await page.click('#lab-map-open');await still2();await drag(1300,520);await settled();
+  assert.deepEqual((({open,beside,inside,next})=>({open,beside,inside,next}))(await island()),{open:true,beside:true,inside:true,next:true},'the island follows the upright pane');
+  await drag(1300,100);
+  assert.deepEqual([(await island()).open,await upright()],[false,false],'the island closes when the controls are laid flat');
+  await settled();await drag(1300,450);await settled();await inner().click('.fn-card-title');
   // It does not turn back on the line itself, only 24px past it.
   await drag(1300,130);assert.equal(await upright(),true,'just over the line it stays upright');
   await drag(1300,100);assert.equal(await upright(),false,'well over the line it lies flat again');await settled();
@@ -192,7 +218,7 @@ const server=http.createServer((req,res)=>{
   await inWindow((box,value)=>{const field=box.querySelector('[data-current] textarea');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));},'Perception, reworded');
   // Moving the cursor to another part of the card makes that part the chosen one: the page, the bar and the styles follow, and what was typed stays.
   await inWindow(box=>box.querySelectorAll('.part')[1].querySelector('textarea').focus());
-  assert.match(await page.textContent('.lab-part'),/^Body\s*Common$/);
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Body, Common$/);
   assert.deepEqual(await inWindow(box=>[box.querySelector('.part[data-current] .label').textContent,box.querySelector('#lab-look').textContent,box.querySelector('textarea').value]),['Body','Style of the body','Perception, reworded']);
   assert.equal(await inner().evaluate(()=>{const mark=document.querySelector('[data-lab-frame=item]').getBoundingClientRect(),body=document.querySelector('.fn-card-body').getBoundingClientRect();return Math.abs(mark.top-body.top)<2;}),true,'the mark on the page follows the cursor');
   await inWindow(box=>box.querySelector('.part textarea').focus());
@@ -212,7 +238,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.getAttribute('.lab-tools [data-bookmark]','aria-pressed'),'true');
   // A part of a page that is not a wording field of the pilot group can be chosen too.
   // Sent to the heading itself: where the window stands depends on the browser's fonts, and in Codex's run it stood over the heading (stage 2 review).
-  await inner().dispatchEvent('#section-1 h3','click');assert.match(await page.textContent('.lab-part'),/^Section title\s*Common$/);
+  await inner().dispatchEvent('#section-1 h3','click');assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Section title, Common$/);
   assert.equal(await windowOpen(),false);
 
   // 4. The side area: the priority view lists the bookmark and returns to it from another page.
@@ -220,7 +246,7 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.textContent('.lab-places'),/Title: Perception, reworded/);
   await goTo('c1');await ready('c1');
   await page.click('.lab-place');await ready('c2');
-  assert.match(await page.textContent('.lab-part'),/^Title\s*Common$/);
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Title, Common$/);
   assert.equal((await inner().textContent('.fn-card-title')).trim(),'Perception, reworded','what was typed comes back with the page');
   await page.click('#lab-side [data-tab=tools]');
   assert.match(await page.textContent('.lab-places'),/Perception, reworded/);
@@ -234,7 +260,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(tinted>=5,'bachelor parts are marked: '+tinted);
   await shot('lab-4-bachelor-marks');
   await inner().dblclick('.technique-pane.active [data-slot]');
-  assert.match(await page.textContent('.lab-part'),/^Example\s*Differs by bachelor · showing Psychology$/);
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Example, Differs by bachelor · showing Psychology$/);
   // The whole panel is open: its Common parts can be typed at once; the part that differs asks for the bachelor first. The window starts at that part.
   assert.deepEqual(await inWindow(box=>{const now=box.querySelector('.part[data-current]'),head=box.querySelector('.head').getBoundingClientRect(),top=now.getBoundingClientRect().top;return {parts:[...box.querySelectorAll('.part .label')].map(label=>label.firstChild.textContent.trim()),tags:[...box.querySelectorAll('.head .tag')].map(tag=>tag.textContent),common:box.querySelectorAll('.part:not([data-current]) textarea').length>0,fields:now.querySelectorAll('textarea').length,choices:[...now.querySelectorAll('[data-bachelor]')].map(button=>button.textContent),starts:top>=head.bottom-1&&top<box.getBoundingClientRect().bottom-60};}),
    {parts:['Concept','Title','Body','Caution','Example','Evidence'],tags:['Common','1 differs by bachelor'],common:true,fields:0,choices:['Psychology · shown now','Pedagogical Sciences','DPAS'],starts:true});
@@ -354,7 +380,8 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.textContent('.lab-status'),'');
   assert.match(await page.textContent('#lab-side [data-check]'),/^\d+( of \d+)? blocks match the recorded structure\.$/);
   await titles().nth(3).click();
-  assert.match(await page.textContent('.lab-where'),/^in C2 › Human vs GenAI: a functional comparison$/);
+  // The pane no longer shows what is chosen, who sees it or where it is (owner, 2026-12-10): the page marks it. The tools still carry it as their name.
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Title, Common$/);assert.equal(await page.locator('.lab-where,.lab-part,.lab-tag').count(),0);
   // How far a style goes is asked above the styles, since it decides where the next style goes.
   await titles().nth(3).dblclick();
   assert.deepEqual(await inWindow(box=>[...box.querySelectorAll('.label')].map(label=>label.textContent)),['Title','Body','Apply to','Style of the title','Selected words']);
