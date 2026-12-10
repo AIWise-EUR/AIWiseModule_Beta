@@ -23,12 +23,15 @@
         : '<p class="lab-side-empty">No bookmarks yet. To bookmark one part, switch Edit mode on, select the part and press Bookmark.</p>');
     if (tab === 'comments') return '<p class="lab-side-empty">Comments on a part are not built yet. They come in a later stage of this prototype.</p>';
     const edits = [...state.edits.values()];
-    return '<label class="lab-check"><input type="checkbox" data-audience' + (state.audience ? ' checked' : '') + '> Mark the parts that differ by bachelor</label>'
-      + '<p class="lab-side-note"><span class="lab-swatch is-bachelor"></span>Differs by bachelor. Every other part is Common and is shown to every bachelor.</p>'
+    // Marks belong to editing: while reading, the page is left unmarked and the switch says so.
+    const reading = state.mode !== 'edit';
+    return '<label class="lab-check"><input type="checkbox" data-audience' + (state.audience ? ' checked' : '') + (reading ? ' disabled' : '') + '> Mark the parts that differ by bachelor</label>'
+      + '<p class="lab-side-note"><span class="lab-swatch is-bachelor"></span>Differs by bachelor. Every other part is Common and is shown to every bachelor.' + (reading ? ' Marks are shown while Edit mode is on.' : '') + '</p>'
       + '<h3>Changed in this visit</h3>'
       + (edits.length ? '<ol class="lab-places">' + edits.map((edit, index) => place(edit.place, index, edit.bachelor ? ' · ' + escape(edit.bachelor) : '') + '</li>').join('') + '</ol>'
         + '<button type="button" class="lab-side-action" data-undo>Undo all changes</button>'
-        : '<p class="lab-side-empty">Nothing changed yet. What you type or style in Edit mode is listed here until the page is reloaded.</p>');
+        : '<p class="lab-side-empty">Nothing changed yet. What you type or style in Edit mode is listed here until the page is reloaded.</p>')
+      + (state.check ? '<h3>Prototype check</h3><p class="lab-side-note" data-check' + (state.check.detail ? ' title="Different fields: ' + escape(state.check.detail) + '"' : '') + '>' + escape(state.check.text) + '.</p>' : '');
   }
   function render() {
     if (side.hidden) return;
@@ -53,7 +56,7 @@
   });
   side.addEventListener('change', event => { if (event.target.matches('[data-audience]')) lab.showAudience(event.target.checked); });
   for (const type of ['bookmarks', 'page']) lab.on(type, render);
-  lab.on('edits', () => { if (tab === 'tools') render(); });
+  for (const type of ['edits', 'mode']) lab.on(type, () => { if (tab === 'tools') render(); });
   // The section being read changes while scrolling; only the one button that names it is rewritten, so focus stays where it is.
   lab.on('section', () => { const button = side.querySelector('[data-here]'); if (button) { button.textContent = hereLabel(); button.disabled = !lab.here(); } });
 })();

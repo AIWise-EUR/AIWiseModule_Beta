@@ -131,8 +131,9 @@
       model.all.forEach(item => { if (item.look) preview(item); });
       // A block whose fields are not the recorded ones is usually one that approved content has reshaped. It is counted, not treated as a fault.
       const total = model.blockPaths.length;
-      say(differs.length ? (total - differs.length) + ' of ' + total + ' blocks match the recorded structure' : total + ' blocks match the recorded structure');
-      status.title = differs.length ? 'Different fields: ' + differs.join(', ') : '';
+      // Upkeep information, not something an author acts on: it is listed with the tools, and the bar stays free for what went wrong.
+      state.check = {text: differs.length ? (total - differs.length) + ' of ' + total + ' blocks match the recorded structure' : total + ' blocks match the recorded structure', detail: differs.join(', ')};
+      say('');
       setMode(state.mode); emit('page');
       const target = state.target; state.target = null;
       if (target) arrive(target, true);
@@ -178,8 +179,9 @@
     style.color = name === 'subtle' ? 'color-mix(in srgb, ' + item.source.color + ' 62%, transparent)' : '';
   }
   /* Marks are drawn on a layer above the page, never as outlines on the elements. A
-     mark is a tint without a line: one under the pointer, one on the chosen part, and
-     one on each part that differs by bachelor when that view is on. With no lines
+     mark is a tint without a line: one under the pointer, one on the chosen part with
+     a fainter one on the whole block it belongs to, and one on each part that differs
+     by bachelor when that view is on. With no lines
      drawn, none can touch another or cross wording. */
   // The popup can be made larger or smaller by dragging its lower right corner, as a window can. The size is kept for the next part, in memory only.
   const POPUP = `
@@ -200,7 +202,7 @@
       max-width: calc(100vw - 16px);
       min-height: min(230px, calc(100dvh - 16px));
       max-height: calc(100dvh - 16px);
-      padding: 0 16px 14px;
+      padding: 0 16px;
       overflow: auto;
       resize: both;
       border: 1px solid #9bb3b1;
@@ -230,14 +232,28 @@
     }
     .head:active { cursor: grabbing; }
     .head:focus-visible { outline: 2px solid white; outline-offset: -4px; }
-    .kind { flex: 1; min-width: 0; font: 23px/1.15 'Instrument Serif', Georgia, serif; }
-    .tag { padding: 3px 8px; border-radius: 6px; background: #daece7; color: #184f4b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+    .kind { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 23px/1.15 'Instrument Serif', Georgia, serif; }
+    .tag { flex: none; padding: 3px 8px; border-radius: 6px; background: #daece7; color: #184f4b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
     .tag.is-bachelor { background: #f6e7c8; color: #654c20; }
     button, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; }
     .close { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid #739292; border-radius: 8px; background: transparent; color: white; font-size: 22px; line-height: 1; }
     .close:hover { background: #31595c; }
     .label { display: block; margin: 12px 0 5px; color: var(--teal); font-size: 13px; font-weight: 700; }
+    .label .tag { margin-inline-start: 4px; }
+    .label .of { font-weight: 400; color: var(--muted); }
+    .sub, .ask { display: block; margin: 6px 0 4px; color: var(--muted); font-size: 13px; }
+    .ask { color: inherit; font-weight: 600; }
+    /* Each part of the block is a band of its own; the one the cursor is in carries a tint. */
+    .part { margin: 4px -10px 0; padding: 0 10px 6px; border-radius: 9px; }
+    .part .label { margin-top: 8px; }
+    .part[data-current] { background: #edf4f2; }
+    /* The styles of the chosen part stay in view at the foot of the window while its parts scroll. */
+    .styles { position: sticky; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; margin: 10px -16px 0; padding: 10px 16px 12px; border-top: 1px solid var(--line); background: #fff; }
+    .styles .label { margin: 0; }
+    .styles .note, .styles .reset { grid-column: 1 / -1; margin: 0; justify-self: start; }
+    @media (max-height: 480px) { .styles { position: static; } }
+    @media (max-width: 480px) { .tag.has-more { display: none; } }
     textarea { display: block; width: 100%; margin: 0 0 5px; padding: 7px 10px; resize: none; border: 1px solid #a9bfbd; border-radius: 7px; background: #fbfdfc; font-size: 15px; }
     textarea.is-bold { font-weight: 700; }
     .choices { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -258,7 +274,7 @@
     .who { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
     .who .reset { margin: 0 0 0 4px; }
     .bachelors button { flex: 1 1 100%; text-align: start; }
-    .foot { margin: 12px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); font-size: 12px; }
+    .foot { margin: 10px 0 0; font-size: 12px; }
     :is(button, textarea):focus-visible { outline: 2px solid #27746f; outline-offset: 2px; }
     .close:focus-visible { outline-color: white; }
     @media (pointer: coarse) {
@@ -296,6 +312,7 @@
       + '[data-lab-frame]{position:absolute;box-sizing:border-box;border-radius:3px;background:rgba(9,105,218,.14)}'
       + '[data-lab-frame][data-lab-tone=bachelor]{background:rgba(191,135,0,.16)}'
       + '[data-lab-frame=hover]{background:rgba(9,105,218,.07)}'
+      + '[data-lab-frame=whole]{border-radius:6px;background:rgba(9,105,218,.06)}'
       + '[data-lab-frame=hover][data-lab-tone=bachelor],[data-lab-frame=audience][data-lab-tone=bachelor]{background:rgba(191,135,0,.09)}'
       + '[data-lab-edit] [data-slot-type="prompt-example"]:empty::before{content:"Add an example";display:block;padding:8px 12px;color:#59636e}'
       // While editing, a double-click opens the window; it should not also select a word on the page.
@@ -325,7 +342,7 @@
     host.hidden = host.inert = true;
     doc.body.append(host);
     const shadow = host.attachShadow({mode: 'open'});
-    shadow.innerHTML = '<style>' + POPUP + '</style><div class="box" role="dialog" aria-label="Edit this part"></div>';
+    shadow.innerHTML = '<style>' + POPUP + '</style><div class="box" role="dialog" aria-label="Edit this block"></div>';
     state.host = host; state.box = shadow.querySelector('.box');
     let drag = null;
     const box = state.box;
@@ -365,12 +382,26 @@
       state.windowPosition = {x: rect.left + delta[0], y: rect.top + delta[1]};
       place();
     });
+    // The styles sit at the foot of the window but belong to the part the cursor is in, so Tab goes from that part to its styles and from there on to the next part.
+    const stops = node => [...node.querySelectorAll('textarea, button:not([hidden])')];
+    shadow.addEventListener('keydown', event => {
+      const strip = box.querySelector('[data-styles]'), now = box.querySelector('[data-current]');
+      if (event.key !== 'Tab' || !strip || !now) return;
+      const parts = [...box.querySelectorAll('[data-part]')].filter(part => stops(part).length), at = parts.indexOf(now), from = event.target;
+      let to = null;
+      if (!event.shiftKey && from === stops(now).at(-1)) to = stops(strip)[0];
+      else if (!event.shiftKey && from === stops(strip).at(-1)) to = parts[at + 1] && stops(parts[at + 1])[0];
+      else if (event.shiftKey && from === stops(strip)[0]) to = stops(now).at(-1);
+      else if (event.shiftKey && from === stops(now)[0] && at > 0) { current(Number(parts[at - 1].dataset.part)); to = stops(strip).at(-1); }
+      if (!to) return;
+      event.preventDefault(); to.focus();
+    });
     doc.addEventListener('pointerup', () => {
       if (state.held) box.querySelectorAll('textarea').forEach(fit);
     }, true);
     // Typing changes the wording on the page as it is typed. The popup is left as it is, so the cursor stays where it was.
     shadow.addEventListener('input', event => {
-      const item = picked(), at = event.target.dataset?.word;
+      const item = items()[event.target.dataset?.item], at = event.target.dataset?.word;
       if ((!item?.live && !item?.example) || at === undefined) return;
       item.words ??= originalWords(item);
       item.words[at] = event.target.value;
@@ -379,8 +410,12 @@
         const was = item.values[at];
         item.live[at].nodeValue = was.match(/^\s*/)[0] + event.target.value + was.match(/\s*$/)[0];
       }
-      state.box.querySelector('[data-reset]').hidden = !changed(item);
+      if (item === picked()) state.box.querySelector('[data-reset]').hidden = !changed(item);
       remember(item); fit(event.target); paint(); place();
+    });
+    shadow.addEventListener('focusin', event => {
+      const section = event.target.closest?.('[data-part]');
+      if (section && Number(section.dataset.part) !== state.selected) current(Number(section.dataset.part));
     });
     shadow.addEventListener('click', event => {
       const item = picked(), style = event.target.closest('[data-look]'), scope = event.target.closest('[data-scope]');
@@ -395,21 +430,24 @@
       }
       if (item && event.target.closest('[data-rechoose]')) { state.choosing = true; popup(); focusWindow(); return; }
       if (item && event.target.closest('[data-reset]')) {
-        // Back to what the page has: the wording, the style, and the style of the others if it was shared with them.
-        const shared = item.all ? peers(item).list : [];
+        // A local reset never changes peers, even if a previous style affected a group.
         item.live?.forEach((text, i) => { text.nodeValue = item.values[i]; });
-        item.words = undefined;
+        item.words = undefined; item.look = undefined; item.all = false;
         if (item.example) previewExample(item);
-        else [item, ...shared].forEach(part => { part.look = undefined; part.all = false; preview(part); });
-        [item, ...shared].forEach(remember); popup(); paint(); later(); return;
+        else preview(item);
+        remember(item); popup(); focusWindow(); paint(); later(); return;
       }
       if (!item || (!style && !scope)) return;
-      const others = peers(item).list;
-      if (style) item.look = style.dataset.look; else item.all = scope.dataset.scope === 'all';
-      // Applied to all, the others take this part's style; taken back to one, they return to what the page has.
-      if (item.all) others.forEach(other => { other.look = look(item); other.all = true; });
-      else if (scope) others.forEach(other => { other.look = undefined; other.all = false; });
-      [item, ...others].forEach(preview); [item, ...others].forEach(remember); popup(); paint(); later();
+      // Scope selects the targets of the NEXT style action; selecting it is not an edit.
+      if (scope) {
+        item.all = scope.dataset.scope === 'all';
+        const kept = state.edits.get(editKey(item));
+        if (kept) kept.all = item.all;
+      } else {
+        const targets = item.all ? [item, ...peers(item).list] : [item];
+        targets.forEach(part => { part.look = style.dataset.look; preview(part); remember(part); });
+      }
+      popup(); paint(); later();
       state.box.querySelector(style ? '[data-look="' + item.look + '"]' : '[data-scope="' + (item.all ? 'all' : 'one') + '"]')?.focus();
     });
     const itemAt = target => {
@@ -426,7 +464,7 @@
         if (event.target.closest('a[href]')) event.preventDefault();
         if (event.detail > 1) { event.stopPropagation(); return; }
         select(at);
-      } else if (state.selected !== null) close();
+      } else if (state.selected !== null) close(false);
       later();
     }, true);
     doc.addEventListener('dblclick', event => {
@@ -475,9 +513,14 @@
     const model = state.model, layer = state.layer; if (!model || !layer?.isConnected) return;
     const win = layer.ownerDocument.defaultView, frames = [], item = picked();
     const mark = (kind, part) => { const rect = visible(part.node, win); if (rect) frames.push({kind, tone: part.scope, ...rect}); };
-    if (state.audience) for (const piece of model.pieces) if (piece.scope === 'bachelor' && piece !== item?.piece) mark('audience', piece);
+    if (state.mode === 'edit' && state.audience) for (const piece of model.pieces) if (piece.scope === 'bachelor' && piece !== item?.piece) mark('audience', piece);
     if (state.mode === 'edit' && state.hover !== null && state.hover !== state.selected) mark('hover', items()[state.hover]);
-    if (item) mark('item', item);
+    if (item) {
+      // The whole the chosen part belongs to is shown with it (owner, 2026-12-09): its block, or for a bachelor part the block it sits in.
+      const whole = item.piece.path ? item.piece.node : model.pieces.find(piece => piece.path && piece.node.contains(item.node))?.node;
+      if (whole && whole !== item.node) mark('whole', {node: whole, scope: 'common'});
+      mark('item', item);
+    }
     while (layer.children.length > frames.length) layer.lastChild.remove();
     while (layer.children.length < frames.length) layer.append(layer.ownerDocument.createElement('div'));
     frames.forEach((f, i) => {
@@ -494,57 +537,93 @@
     for (const section of model.sections) if (section.node.getBoundingClientRect().top <= line) now = section;
     if (now && now.id !== state.section) { state.section = now.id; emit('section'); }
   }
-  function audience(piece) {
-    if (piece.scope === 'common') return 'Shown to every bachelor.';
-    const b = bachelor();
-    return 'Shown to ' + b.name + ' only: ' + state.registry.courses.filter(c => c.bachelor === b.id).map(c => c.short_name).join(', ') + '.';
+  // Who sees what is in the window: Common wording every bachelor, a part that differs only the bachelor shown.
+  function reach(parts) {
+    const differing = parts.filter(part => part.slot);
+    if (!differing.length) return 'Shown to every bachelor.';
+    const b = bachelor(), only = b.name + ' only: ' + state.registry.courses.filter(c => c.bachelor === b.id).map(c => c.short_name).join(', ') + '.';
+    return differing.length < parts.length ? 'Common wording is shown to every bachelor; the part that differs by bachelor to ' + only : 'Shown to ' + only;
   }
   // A wording box is as tall as its wording, up to a few lines.
   const fit = box => { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight + 2, 132) + 'px'; };
   const originalWords = item => item.example ? item.example.map(field => field.value) : (item.values || []).map(value => value.trim());
   const changed = item => !!item.look || (item.words && originalWords(item).some((value, i) => value !== item.words[i]));
-  // The popup: what kind of information the part is, its wording, a few styles, and how far a style goes. Nothing technical.
+  /* The window opens on the whole block the chosen part belongs to, and starts at
+     that part (owner, 2026-12-09). Every part of the block is there to be typed,
+     each under the name of its kind. The part the cursor is in is the chosen part:
+     the page marks it, the tools bar names it, and the styles at the foot of the
+     window are its styles. Nothing technical is shown. */
+  const wholeOf = item => item.piece.path ? item.piece : state.model.pieces.find(piece => piece.path && piece.node.contains(item.node)) || item.piece;
+  // The parts of a block in the order the page has them, with any bachelor part that sits inside it.
+  const partsOf = block => items().filter(item => item.piece === block || (item.slot && block.node.contains(item.node))).sort((a, b) => a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1);
+  function partHtml(item) {
+    const at = item.index, differs = item.scope === 'bachelor', choosing = differs && (state.choosing || !state.bachelorChosen), label = 'lab-part-' + at;
+    let html = '<section class="part" data-part="' + at + '"><p class="label" id="' + label + '">' + escape(item.kind.name) + (differs ? ' <span class="tag is-bachelor">' + (choosing ? 'Differs by bachelor' : escape(bachelor().name)) + '</span>' : '') + '</p>';
+    // Decision 5: a part that differs by bachelor asks which bachelor before anything can be typed. The Common parts beside it need no answer.
+    if (choosing) return html + '<p class="ask" id="lab-bachelor-' + at + '">This part differs by bachelor. Which bachelor do you want to edit?</p><div class="choices bachelors" role="group" aria-labelledby="lab-bachelor-' + at + '">'
+      + state.registry.bachelors.map(b => '<button type="button" data-bachelor="' + escape(b.id) + '" aria-pressed="' + (state.bachelorChosen && b.id === bachelor().id) + '">' + escape(b.name) + (b.id === bachelor().id ? ' · shown now' : '') + '</button>').join('')
+      + '</div><p class="note">Another bachelor shows this page with that bachelor’s own wording. What you typed stays for this visit.</p></section>';
+    if (differs) html += '<p class="who">Editing for ' + escape(bachelor().name) + '. <button type="button" class="reset" data-rechoose>Change bachelor</button></p>';
+    // One box per piece of wording. A part with emphasised words has several, the emphasised ones shown in bold.
+    if (item.example) html += item.example.map(({key}, i) =>
+      '<label class="sub" for="lab-example-' + at + '-' + key + '">' + (key === 'bad' ? 'Weak prompt' : 'Improved prompt') + '</label>'
+      + '<textarea id="lab-example-' + at + '-' + key + '" rows="2" data-item="' + at + '" data-word="' + i + '"></textarea>').join('');
+    else if (item.live) html += item.live.map((text, i) => '<textarea data-item="' + at + '" data-word="' + i + '" rows="1" aria-labelledby="' + label + '"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : '') + '>' + escape(item.words?.[i] ?? item.values[i].trim()) + '</textarea>').join('');
+    else html += '<p class="wording">' + escape(clip(item.text || 'Empty for this bachelor.', 160)) + '</p>' + (item.text ? '<p class="note">This part has several fields of its own. They cannot be typed in this prototype yet.</p>' : '');
+    return html + '</section>';
+  }
+  // The styles of the part the cursor is in, and the way back for that part.
+  function stylesHtml(item) {
+    let html = '';
+    if (item.slot) html = '<p class="note">A part that differs by bachelor has no style choice in this prototype.</p>';
+    else {
+      const {list, across} = peers(item), now = look(item), kind = item.kind.plural + (across ? ' on this page' : ' of this kind'), shared = commonest(list.map(look), now), name = id => LOOKS.find(([key]) => key === id)?.[1];
+      const note = !list.length ? 'The only one of its kind on this page.'
+        : item.all ? 'The next style choice applies to all ' + (list.length + 1) + ' ' + kind + '.'
+        : now === null ? 'Set apart on the page itself. The ' + list.length + ' other ' + kind + ' use ' + (name(shared) || 'another format') + '.'
+        : now === shared ? (now === 'default' ? 'Default: the' : 'The') + ' same as the ' + list.length + ' other ' + kind + '.'
+        : 'Different from the ' + list.length + ' other ' + kind + ', which use ' + (name(shared) || 'another format') + '.';
+      // How far comes first, because it decides where the style chosen below goes.
+      if (list.length) html += '<p class="label" id="lab-scope">Apply to</p><div class="choices scope" role="group" aria-labelledby="lab-scope"><button type="button" data-scope="one" aria-pressed="' + !item.all + '">This part only</button>'
+        + '<button type="button" data-scope="all" aria-pressed="' + !!item.all + '">All ' + (list.length + 1) + ' ' + escape(kind) + '</button></div>';
+      html += '<p class="label" id="lab-look">Style <span class="of">of the ' + escape(item.kind.name.toLowerCase()) + '</span></p><div class="choices" role="group" aria-labelledby="lab-look">' + LOOKS.map(([id, label]) => '<button type="button" data-look="' + id + '" aria-pressed="' + (now === id) + '">' + label + '</button>').join('') + '</div>'
+        + '<p class="note">' + escape(note) + '</p>';
+    }
+    return html + '<button type="button" class="reset" data-reset' + (changed(item) ? '' : ' hidden') + '>Undo changes to this part</button>';
+  }
   function popup() {
     const item = state.editing && picked(), host = state.host; if (!host) return;
     if (host.hidden) state.windowPosition = null;
     host.hidden = host.inert = !item;
-    if (!item) return;
-    const piece = item.piece, wording = item.text || 'Empty for this bachelor.', differs = piece.scope === 'bachelor', choosing = differs && (state.choosing || !state.bachelorChosen);
-    let html = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(item.kind.name) + '</span><span class="tag is-' + piece.scope + '">' + (!differs ? 'Common' : choosing ? 'Differs by bachelor' : escape(bachelor().name)) + '</span>'
-      + '<button type="button" class="close" data-close aria-label="Close">×</button></div>';
-    if (choosing) {
-      // Decision 5: a part that differs by bachelor asks which bachelor before anything can be typed.
-      state.box.innerHTML = html + '<p class="label" id="lab-bachelor">This part differs by bachelor. Which bachelor do you want to edit?</p><div class="choices bachelors" role="group" aria-labelledby="lab-bachelor">'
-        + state.registry.bachelors.map(b => '<button type="button" data-bachelor="' + escape(b.id) + '" aria-pressed="' + (state.bachelorChosen && b.id === bachelor().id) + '">' + escape(b.name) + (b.id === bachelor().id ? ' · shown now' : '') + '</button>').join('')
-        + '</div><p class="note">Another bachelor shows this page with that bachelor’s own wording. What you typed stays for this visit.</p><p class="foot">Preview only: nothing is saved.</p>';
-      place(); return;
-    }
-    if (differs) html += '<p class="who">Editing for ' + escape(bachelor().name) + '. <button type="button" class="reset" data-rechoose>Change bachelor</button></p>';
-    // One box per piece of wording. A part with emphasised words has several, the emphasised ones shown in bold.
-    if (item.example) html += item.example.map(({key}, i) =>
-      '<label class="label" for="lab-example-' + key + '">' + (key === 'bad' ? 'Weak prompt' : 'Improved prompt') + '</label>'
-      + '<textarea id="lab-example-' + key + '" rows="2" data-word="' + i + '"></textarea>').join('');
-    else if (item.live) html += '<p class="label" id="lab-words">Wording</p>' + item.live.map((text, i) => { const value = item.words?.[i] ?? item.values[i].trim();
-      return '<textarea data-word="' + i + '" rows="1" aria-labelledby="lab-words"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : '') + '>' + escape(value) + '</textarea>'; }).join('');
-    else html += '<p class="wording">' + escape(clip(wording, 160)) + '</p>' + (item.text ? '<p class="note">This part has several fields of its own. They cannot be typed in this prototype yet.</p>' : '');
-    if (!item.slot) {
-      const {list, across} = peers(item), now = look(item), kind = item.kind.plural + (across ? ' on this page' : ' of this kind'), shared = commonest(list.map(look), now), name = id => LOOKS.find(([key]) => key === id)?.[1];
-      const note = !list.length ? 'The only one of its kind on this page.'
-        : item.all ? 'All ' + (list.length + 1) + ' ' + kind + ' use ' + name(now) + ' here.'
-        : now === null ? 'Set apart on the page itself. The ' + list.length + ' other ' + kind + ' use ' + (name(shared) || 'another format') + '.'
-        : now === shared ? (now === 'default' ? 'Default: the' : 'The') + ' same as the ' + list.length + ' other ' + kind + '.'
-        : 'Different from the ' + list.length + ' other ' + kind + ', which use ' + (name(shared) || 'another format') + '.';
-      html += '<p class="label" id="lab-look">Style</p><div class="choices" role="group" aria-labelledby="lab-look">' + LOOKS.map(([id, label]) => '<button type="button" data-look="' + id + '" aria-pressed="' + (now === id) + '">' + label + '</button>').join('') + '</div>'
-        + '<p class="note">' + escape(note) + '</p>';
-      if (list.length) html += '<p class="label" id="lab-scope">Apply to</p><div class="choices scope" role="group" aria-labelledby="lab-scope"><button type="button" data-scope="one" aria-pressed="' + !item.all + '">This part only</button>'
-        + '<button type="button" data-scope="all" aria-pressed="' + !!item.all + '">All ' + (list.length + 1) + ' ' + escape(kind) + '</button></div>';
-    }
-    state.box.innerHTML = html + '<button type="button" class="reset" data-reset' + (changed(item) ? '' : ' hidden') + '>Undo changes to this part</button><p class="foot">' + escape(audience(piece)) + ' Preview only: nothing is saved.</p>';
-    state.box.querySelectorAll('textarea').forEach((field, i) => {
-      if (item.example) field.value = item.words?.[i] ?? item.example[i].value;
+    if (!item) { state.shown = null; return; }
+    const box = state.box, block = wholeOf(item), parts = partsOf(block), differing = parts.filter(part => part.slot).length, common = parts.length - differing;
+    // Redrawn for the same block, the window stays where the author has scrolled it.
+    const stay = state.shown === block && !state.jump ? box.scrollTop : null;
+    box.innerHTML = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(block.path ? clip(block.name, 44) : item.kind.name) + '</span>'
+      + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
+      + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
+      + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
+      + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + ' Preview only: nothing is saved.</p>'
+      + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
+    box.querySelectorAll('textarea').forEach(field => {
+      const part = items()[field.dataset.item];
+      if (part.example) field.value = part.words?.[field.dataset.word] ?? part.example[field.dataset.word].value;
       fit(field);
     });
+    const section = box.querySelector('[data-part="' + item.index + '"]');
+    section.setAttribute('data-current', '');
+    state.shown = block; state.jump = false;
     place();
+    // The window starts at the part that was opened, just below its own title bar.
+    box.scrollTop = stay ?? box.scrollTop + section.getBoundingClientRect().top - box.querySelector('.head').getBoundingClientRect().bottom - 6;
+  }
+  // The cursor has moved to another part of the block: that part is now the chosen one.
+  function current(index) {
+    state.selected = index;
+    const item = picked(), box = state.box;
+    box.querySelectorAll('[data-part]').forEach(section => section.toggleAttribute('data-current', Number(section.dataset.part) === index));
+    box.querySelector('[data-styles]').innerHTML = stylesHtml(item);
+    bar(); paint(); emit('select');
   }
   function place() {
     const {host, box, windowPosition} = state;
@@ -560,14 +639,20 @@
     host.style.left = x + 'px';
     host.style.top = y + 'px';
   }
-  const focusWindow = () => (state.box.querySelector('textarea, [data-bachelor]') || state.box.querySelector('[data-close]'))?.focus({preventScroll: true});
+  const focusWindow = () => (state.box.querySelector('[data-current] textarea, [data-current] [data-bachelor]') || state.box.querySelector('[data-close]'))?.focus({preventScroll: true});
   function select(index, editing = false) {
     state.selected = index; state.editing = editing; if (!editing) state.choosing = false;
+    state.jump = editing;
     render(); state.later?.();
     if (editing) focusWindow();
     emit('select');
   }
-  function close() { state.selected = null; state.editing = false; state.choosing = false; render(); state.later?.(); emit('select'); }
+  function close(restoreFocus = true) {
+    const returnTo = picked()?.node, wasEditing = state.editing;
+    state.selected = null; state.editing = false; state.choosing = false;
+    render(); state.later?.(); emit('select');
+    if (restoreFocus && wasEditing && returnTo?.isConnected) returnTo.focus({preventScroll: true});
+  }
   /* Read and edit are two modes of the same page (decision 1). Reading leaves the
      page as a student has it. Switching edit on brings the tools bar in above the
      page and makes every part of the page something that can be chosen. */
@@ -595,13 +680,19 @@
   }
   // Everything that depends on the mode and on what is chosen: the marks, the window and the tools bar above the page.
   function render() {
-    const item = picked();
-    tools.hidden = state.mode !== 'edit';
-    tools.innerHTML = (item ? '<span class="lab-part"><strong>' + escape(item.kind.name) + '</strong><span class="lab-tag is-' + item.scope + '">' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + escape(bachelor().name)) + '</span></span>'
-      + '<button type="button" data-edit>Edit selected part</button><button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button>' : '')
-      + '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>';
+    bar();
     if (!state.model) return;
     paint(); popup();
+  }
+  function bar() {
+    const item = picked();
+    tools.hidden = state.mode !== 'edit';
+    // Where the chosen part is: the page, its section and the block it belongs to, so a part is never shown without its surroundings.
+    const where = item && [G.PAGES[state.chapter].label, item.piece.section?.title, item.piece.path && item.piece.name !== item.text ? item.piece.name : ''].filter(Boolean).map(step => escape(clip(step, 48))).join(' › ');
+    tools.innerHTML = (item ? '<span class="lab-part"><strong>' + escape(item.kind.name) + '</strong><span class="lab-tag is-' + item.scope + '">' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + escape(bachelor().name)) + '</span></span>'
+      + '<span class="lab-where" title="' + where + '">in ' + where + '</span>'
+      + '<button type="button" data-edit>Edit selected part</button><button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button>' : '')
+      + '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>';
   }
   tools.addEventListener('click', event => {
     const item = picked(); if (!item) return;
@@ -609,6 +700,8 @@
     else if (event.target.closest('[data-bookmark]')) { bookmark(placeOf(item)); tools.querySelector('[data-bookmark]')?.focus(); }
   });
   modeSwitch.addEventListener('click', () => setMode(state.mode === 'edit' ? 'read' : 'edit'));
+  // Escape closes the window from the lab's own controls too, not only from inside the page.
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.editing && !document.querySelector('dialog[open]')) close(); });
   // The frame can also move by itself: a reader may follow the page's own links. The lab follows, and keeps the course fixed.
   frame.addEventListener('load', () => {
     let where;
@@ -626,7 +719,7 @@
     // The place being read, for a bookmark made without a part.
     here() { const section = state.model?.sections.find(s => s.id === state.section); return section ? {chapter: state.chapter, section: section.id, label: section.title, where: G.PAGES[state.chapter].label, scope: 'section'} : null; },
     // Turns the bachelor marks on or off: every part that differs by bachelor carries a tint.
-    showAudience(on) { state.audience = !!on; paint(); emit('mode'); },
+    showAudience(on) { state.audience = !!on; paint(); },
     // Puts back everything typed or styled in this visit.
     undoAll() { state.edits.clear(); state.target = picked() ? {item: key(picked())} : {section: state.section}; emit('edits'); load(); }};
   Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]).then(([registry, schema]) => {

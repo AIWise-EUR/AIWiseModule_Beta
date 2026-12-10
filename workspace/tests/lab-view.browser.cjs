@@ -60,16 +60,40 @@ const server=http.createServer((req,res)=>{
   // 3. Edit mode: the tools come in, a part is chosen with a click and opened with a double-click.
   await page.click('#lab-mode');
   assert.equal(await page.getAttribute('#lab-mode','aria-checked'),'true');assert.equal(await page.isVisible('.lab-tools'),true);
+  // Choosing a part must not move the page: a double-click is two clicks in the same place.
+  const frameTop=()=>page.evaluate(()=>Math.round(document.querySelector('#lab-frame').getBoundingClientRect().top));
+  const still=await frameTop();
   await inner().hover('.fn-card-title');assert.deepEqual(await marks(),['hover:common']);
   await inner().click('.fn-card-title');
-  assert.deepEqual(await marks(),['item:common']);
+  // The chosen part is marked, and more faintly the whole card it belongs to.
+  assert.deepEqual(await marks(),['whole:common','item:common']);
+  await page.waitForTimeout(900); // the card opens on the click; the marks follow it
+  assert.ok(await inner().evaluate(()=>{const whole=document.querySelector('[data-lab-frame=whole]').getBoundingClientRect(),card=document.querySelector('.fn-card').getBoundingClientRect();return Math.abs(whole.left-card.left)<1&&Math.abs(whole.width-card.width)<1&&Math.abs(whole.height-card.height)<1;}),'the whole mark covers the card');
   assert.match(await page.textContent('.lab-part'),/^Title\s*Common$/);
+  assert.equal(await frameTop(),still,'the page stays where it was when a part is chosen');
   // The keyboard does the same: Enter on a part opens the window, Escape closes it and lets go of the part.
   await inner().focus('.fn-card-title');await page.keyboard.press('Enter');assert.equal(await windowOpen(),true);
   await page.keyboard.press('Escape');assert.deepEqual([await windowOpen(),(await state()).selected],[false,null]);
   await inner().dblclick('.fn-card-title');assert.equal(await windowOpen(),true);
   const before=await inner().textContent('.fn-card-title');
-  await inWindow((box,value)=>{const field=box.querySelector('textarea');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));},'Perception, reworded');
+  // The window holds the whole card: its title and its text, and starts with the cursor in the part that was opened.
+  assert.deepEqual(await inWindow(box=>({name:box.querySelector('.kind').textContent,parts:[...box.querySelectorAll('.part .label')].map(label=>label.textContent),current:box.querySelector('.part[data-current] .label').textContent,focus:box.getRootNode().activeElement===box.querySelector('.part[data-current] textarea')})),
+   {name:'Perception',parts:['Title','Body'],current:'Title',focus:true});
+  await inWindow((box,value)=>{const field=box.querySelector('[data-current] textarea');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));},'Perception, reworded');
+  // Moving the cursor to another part of the card makes that part the chosen one: the page, the bar and the styles follow, and what was typed stays.
+  await inWindow(box=>box.querySelectorAll('.part')[1].querySelector('textarea').focus());
+  assert.match(await page.textContent('.lab-part'),/^Body\s*Common$/);
+  assert.deepEqual(await inWindow(box=>[box.querySelector('.part[data-current] .label').textContent,box.querySelector('#lab-look').textContent,box.querySelector('textarea').value]),['Body','Style of the body','Perception, reworded']);
+  assert.equal(await inner().evaluate(()=>{const mark=document.querySelector('[data-lab-frame=item]').getBoundingClientRect(),body=document.querySelector('.fn-card-body').getBoundingClientRect();return Math.abs(mark.top-body.top)<2;}),true,'the mark on the page follows the cursor');
+  await inWindow(box=>box.querySelector('.part textarea').focus());
+  // The styles belong to the part the cursor is in: Tab goes from that part to its styles, and from the styles on to the next part.
+  const focused=()=>inWindow(box=>{const el=box.getRootNode().activeElement;return (el.dataset.scope||el.dataset.look||(el.hasAttribute('data-reset')?'reset':el.closest('.part')?.querySelector('.label').textContent))+' / '+box.querySelector('.part[data-current] .label').textContent;});
+  await page.keyboard.press('Tab');assert.equal(await focused(),'one / Title');
+  await page.keyboard.press('Shift+Tab');assert.equal(await focused(),'Title / Title');
+  await inWindow(box=>[...box.querySelectorAll('[data-styles] button:not([hidden])')].at(-1).focus());
+  await page.keyboard.press('Tab');assert.equal(await focused(),'Body / Body');
+  await page.keyboard.press('Shift+Tab');assert.equal(await focused(),'reset / Title');
+  await inWindow(box=>box.querySelector('.part textarea').focus());
   assert.equal((await inner().textContent('.fn-card-title')).trim(),'Perception, reworded');
   assert.equal((await state()).edits,1);
   assert.deepEqual(await layout(),{hits:[],sideways:false});
@@ -100,13 +124,15 @@ const server=http.createServer((req,res)=>{
   await shot('lab-4-bachelor-marks');
   await inner().dblclick('.technique-pane.active [data-slot]');
   assert.match(await page.textContent('.lab-part'),/^Example\s*Differs by bachelor · showing Psychology$/);
-  assert.deepEqual(await inWindow(box=>({fields:box.querySelectorAll('textarea').length,choices:[...box.querySelectorAll('[data-bachelor]')].map(button=>button.textContent)})),{fields:0,choices:['Psychology · shown now','Pedagogical Sciences','DPAS']});
+  // The whole panel is open: its Common parts can be typed at once; the part that differs asks for the bachelor first. The window starts at that part.
+  assert.deepEqual(await inWindow(box=>{const now=box.querySelector('.part[data-current]'),head=box.querySelector('.head').getBoundingClientRect(),top=now.getBoundingClientRect().top;return {parts:[...box.querySelectorAll('.part .label')].map(label=>label.firstChild.textContent.trim()),tags:[...box.querySelectorAll('.head .tag')].map(tag=>tag.textContent),common:box.querySelectorAll('.part:not([data-current]) textarea').length>0,fields:now.querySelectorAll('textarea').length,choices:[...now.querySelectorAll('[data-bachelor]')].map(button=>button.textContent),starts:top>=head.bottom-1&&top<box.getBoundingClientRect().bottom-60};}),
+   {parts:['Concept','Title','Body','Caution','Example','Evidence'],tags:['Common','1 differs by bachelor'],common:true,fields:0,choices:['Psychology · shown now','Pedagogical Sciences','DPAS'],starts:true});
   await shot('lab-5-choose-bachelor');
   await inWindow(box=>box.querySelector('[data-bachelor="pedagogical-sciences"]').click());await ready('c3','pedagogical-sciences');
   assert.equal(await windowOpen(),true);
-  assert.deepEqual(await inWindow(box=>({fields:box.querySelectorAll('textarea').length,who:box.querySelector('.who').textContent,tag:box.querySelector('.tag').textContent})),{fields:2,who:'Editing for Pedagogical Sciences. Change bachelor',tag:'Pedagogical Sciences'});
+  assert.deepEqual(await inWindow(box=>{const now=box.querySelector('.part[data-current]');return {fields:now.querySelectorAll('textarea').length,who:now.querySelector('.who').textContent,tag:now.querySelector('.tag').textContent};}),{fields:2,who:'Editing for Pedagogical Sciences. Change bachelor',tag:'Pedagogical Sciences'});
   assert.equal(await page.inputValue('#lab-course'),'pedagogical-sciences.inleiding');
-  await inWindow((box,value)=>{const field=box.querySelectorAll('textarea')[1];field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));},'A better prompt for pedagogy');
+  await inWindow((box,value)=>{const field=box.querySelectorAll('[data-current] textarea')[1];field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));},'A better prompt for pedagogy');
   assert.match(await inner().textContent('.technique-pane.active [data-slot] .ex-good'),/A better prompt for pedagogy/);
   await shot('lab-6-bachelor-edit');
   // Once chosen, the next bachelor part opens on the bachelor in use.
@@ -151,12 +177,78 @@ const server=http.createServer((req,res)=>{
 
   // 10. A phone: the contents scroll sideways in one row and the side area covers the page.
   await page.setViewportSize({width:390,height:844});await page.goto(origin+'/lab/group-view.html?page=c2&mode=edit');await ready('c2');
+  const phoneTop=await frameTop();
   await inner().click('.fn-card-title');
+  assert.equal(await frameTop(),phoneTop,'on a phone too, choosing a part does not move the page');
   assert.deepEqual(await layout(),{hits:[],sideways:false});
   await shot('lab-8-phone');
+  await inner().dblclick('.fn-card-body');assert.equal(await windowOpen(),true,'a double-click opens the window on a phone-width screen');
+  await page.keyboard.press('Escape');
   await page.click('#lab-side-open');
   assert.ok(await page.evaluate(()=>{const side=document.querySelector('#lab-side').getBoundingClientRect(),main=document.querySelector('.lab-main').getBoundingClientRect();return Math.abs(side.width-main.width)<1;}));
   await shot('lab-9-phone-side');
+
+  // 11. Scope selection cannot undo independent work; only a style click applies it.
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(origin+'/lab/group-view.html?page=c2&mode=edit');await ready('c2');
+  const titles=()=>inner().locator('.fn-card-title');
+  const fontAt=at=>titles().nth(at).evaluate(node=>node.style.fontSize);
+  await titles().nth(0).dblclick();
+  await inWindow(box=>box.querySelector('[data-look="emphasis"]').click());
+  const emphasized=await fontAt(0);assert.ok(emphasized);
+  await inWindow(box=>box.querySelector('[data-close]').click());
+  assert.equal(await titles().nth(0).evaluate(node=>node===document.activeElement),true,'Close returns focus to the edited part');
+  await titles().nth(1).dblclick();
+  await inWindow(box=>box.querySelector('[data-scope="one"]').click());
+  assert.equal(await fontAt(0),emphasized,'reselecting one preserves another part’s independent style');
+  assert.equal((await state()).edits,1);
+  await inWindow(box=>box.querySelector('[data-scope="all"]').click());
+  assert.equal(await fontAt(1),'','selecting all does not apply a style');
+  assert.equal((await state()).edits,1,'scope choice is not a content edit');
+  await inWindow(box=>box.querySelector('[data-scope="one"]').click());
+  assert.equal(await fontAt(0),emphasized,'all → one preserves independent work');
+  await inWindow(box=>box.querySelector('[data-scope="all"]').click());
+  await inWindow(box=>box.querySelector('[data-look="emphasis"]').click());
+  assert.equal(await fontAt(1),emphasized);assert.equal(await fontAt(2),emphasized);
+  await inWindow((box,value)=>{const field=box.querySelector('[data-current] textarea');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));},'Changed second title');
+  await inWindow(box=>box.querySelector('[data-reset]').click());
+  assert.equal(await fontAt(1),'','local reset restores only the selected part');
+  assert.doesNotMatch(await titles().nth(1).textContent(),/Changed second title/);
+  assert.equal(await fontAt(0),emphasized);assert.equal(await fontAt(2),emphasized);
+  await page.keyboard.press('Escape');
+  assert.equal(await titles().nth(1).evaluate(node=>node===document.activeElement),true,'Escape returns focus to the edited part');
+  assert.equal(await windowOpen(),false);
+  // The reset and remaining peer styles also survive leaving and returning.
+  await page.click('.lab-chapter:nth-child(1)>button');await ready('c1');
+  await page.click('.lab-chapter:nth-child(2)>button');await ready('c2');
+  assert.equal(await fontAt(1),'');assert.equal(await fontAt(0),emphasized);assert.equal(await fontAt(2),emphasized);
+  // 12. Audience preference survives read mode, but its marks must not.
+  await page.evaluate(()=>window.AIWiseLab.showAudience(true));
+  assert.ok((await marks()).some(mark=>mark==='audience:bachelor'));
+  await page.click('#lab-mode');
+  assert.deepEqual(await marks(),[],'reading mode hides all author marks');
+  await page.click('#lab-mode');
+  assert.ok((await marks()).some(mark=>mark==='audience:bachelor'),'edit mode restores the audience preference');
+  // 13. The switch for those marks says when it cannot show them, and the bar says where the chosen part is.
+  await page.click('#lab-side-open');await page.click('#lab-side [data-tab=tools]');
+  assert.equal(await page.isDisabled('#lab-side [data-audience]'),false);
+  await page.click('#lab-mode');
+  assert.equal(await page.isDisabled('#lab-side [data-audience]'),true);
+  assert.match(await page.textContent('#lab-side .lab-check+.lab-side-note'),/Marks are shown while Edit mode is on/);
+  await page.click('#lab-mode');
+  assert.equal(await page.isDisabled('#lab-side [data-audience]'),false);
+  // The count of blocks is upkeep information: with the tools, not in the bar.
+  assert.equal(await page.textContent('.lab-status'),'');
+  assert.match(await page.textContent('#lab-side [data-check]'),/^\d+( of \d+)? blocks match the recorded structure\.$/);
+  await titles().nth(3).click();
+  assert.match(await page.textContent('.lab-where'),/^in C2 › Human vs GenAI: a functional comparison$/);
+  // How far a style goes is asked above the styles, since it decides where the next style goes.
+  await titles().nth(3).dblclick();
+  assert.deepEqual(await inWindow(box=>[...box.querySelectorAll('.label')].map(label=>label.textContent)),['Title','Body','Apply to','Style of the title']);
+  await shot('lab-10-where-and-scope');
+  // Escape closes the window from the lab's own controls as well.
+  await page.focus('#lab-map-open');await page.keyboard.press('Escape');
+  assert.equal(await windowOpen(),false);
 
   assert.deepEqual(errors,[]);
   console.log('PASS lab view: reading, contents, edit mode, side area, bachelor choice, map, earlier address, phone.');

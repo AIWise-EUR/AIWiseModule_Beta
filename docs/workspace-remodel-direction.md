@@ -14,7 +14,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; waiting for review by Codex. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
+| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, waiting for the owner. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
@@ -205,7 +205,14 @@ Steps:
   Emphasis (one step larger, bold) and Subtle (one step smaller, lighter).
 - **What counts as one component:** the visual group, the small part, or both levels
   (group for the map and presence, part for editing and proposals). Step 1 of the
-  pilot exists to help decide this.
+  pilot exists to help decide this. Owner, 2026-12-09, asked whether the group
+  should be marked together with a chosen part: “일단 전체를 여는 게 맞을 것 같애”
+  (for now the whole should open). The lab now tints the whole block around the
+  chosen part. Shown both windows, the owner added the same day: “전체로 열고 해당
+  부분으로 바로 시작할수 있게 위치를 잡아주는게 좋을 것 같다” (open on the whole, and
+  position it so work starts at that part). The lab's editing window now holds the
+  whole block and starts at the opened part. Still open: whether the larger visual
+  group (the comparison as one thing) is a level too.
 - **The ladder of ranks.** Decision 15 settles that rank is the level of the
   information. The steps themselves are not agreed. The prototype uses Claude's
   proposal: six heading levels (page title, section title, sub-heading, group title,
@@ -419,3 +426,9 @@ The author usually knows where new content belongs. Choose that position first, 
   Nothing is saved; what is typed is held in memory for the visit. No decision was
   added. `sh checks/run-tests.sh`: all 69 test files passed.
   `workspace/tests/lab-view.browser.cjs` passed in headless Chrome at 1440 and 390 px.
+
+- **2026-12-09** (Claude) Stage 1 of the lab was reviewed by Codex, who fixed four
+  defects at the owner's request; Claude checked those fixes and closed four
+  follow-ups. One thing changed in how decision 18 is shown: how far a style goes is
+  now chosen before the style and stands above it in the window, and choosing it
+  changes nothing by itself. Details in [lab-build-plan.md](lab-build-plan.md#review).

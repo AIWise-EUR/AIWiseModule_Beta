@@ -27,16 +27,22 @@ reword and style a part.
 - "Side area" opens beside the page: the places you bookmarked (Priority), comments
   (empty for now) and tools: a switch that marks the parts that differ by bachelor,
   and the list of what was changed in this visit.
-- In edit mode, click a part to select it. Double-click to open its editing window in
+- In edit mode, click a part to select it. Double-click to open the editing window in
   the centre of the module viewport. Enter on a focused part and the Edit selected
   part button open the same window.
-- The window says what kind of information the part is (concept, title, body, caution,
-  evidence, example and so on) and whether it is Common or differs by bachelor. A part
+- The window opens on the whole block the part belongs to (a card, a technique panel)
+  and starts at the part that was opened: it is scrolled to that part and the cursor
+  is in it. Every part of the block is listed under the name of its kind (concept,
+  title, body, caution, evidence, example and so on). The part the cursor is in is
+  the chosen part: the mark on the page, the tools bar and the styles at the foot of
+  the window follow it. The title bar says whether the block is Common and how many
+  of its parts differ by bachelor. A part
   that differs by bachelor asks which bachelor first. The wording can be typed there
   and changes on the page as it is typed; a part with emphasised words has one box
   per run, the emphasised ones in bold. It offers three ready-made styles: Default,
   Emphasis and Subtle. "Undo changes to this part" puts back what the page has.
-- "Apply to" sets how far a style goes: this part only, or every part of that kind.
+- "Apply to" stands above the styles and chooses the targets of the next style click: this part only, or every part of that kind. Choosing a scope changes no content. Undo changes to this part restores only that part; Undo all changes restores the visit.
+- The tools bar says where the chosen part is: page, section and block.
 - Nothing technical is shown: no block paths, no field names, no font or pixel values.
 
 | Address | Shows |
@@ -62,7 +68,8 @@ switch (`workspace/page-editing.js`) to decide which fields make up a part. Chan
 `PILOTS`, `KINDS`, `items` or `build` therefore changes what can be selected there;
 it cannot change where text is stored. `workspace/tests/page-editing.test.cjs` checks
 the two together.
-The status line compares the page's blocks with `pipelines/orientation-schema.json`.
+The side area's Tools list a "Prototype check": the page's blocks compared with
+`pipelines/orientation-schema.json`.
 
 Kinds of information: `KINDS` in `group-model.js` is a table of selectors, a proposal
 made for this prototype. The pages declare no kinds. For each catalogue field the
@@ -97,8 +104,9 @@ default is worked out from one page, not across C1 to C3. Inside the lab the pag
 floating feedback button and course switch are hidden, so they do not cover the
 marks and nothing is sent from here by accident.
 
-Marks are tints without lines: one under the pointer, one on the chosen part, and an
-amber one on each part that differs by bachelor when that switch is on. The earlier
+Marks are tints without lines: one under the pointer, one on the chosen part with a
+fainter one on the whole block it belongs to, and an amber one on each part that
+differs by bachelor when that switch is on. The earlier
 view drew frame lines around the pilot group and its parts; with the whole page
 selectable no line is drawn, so none can touch another or cross wording. A part cut
 off by a scrolling container gets no mark.

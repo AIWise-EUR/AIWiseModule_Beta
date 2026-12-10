@@ -53,7 +53,9 @@ button{cursor:pointer}
 .lab-toc button[aria-current=location]{border-color:var(--deep);background:var(--deep);color:#fff}
 
 /* The tools bar comes in above the page when edit mode is switched on. */
-.lab-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 16px;background:var(--deep);color:#fff}
+/* Its height and place must not change when a part is chosen: the page would move under the pointer between the two clicks of a double-click. */
+.lab-tools{display:flex;align-items:center;gap:6px 12px;min-height:48px;padding:8px 16px;background:var(--deep);color:#fff}
+.lab-tools>*{flex:none}
 .lab-part{display:flex;align-items:center;gap:8px;min-width:0}
 .lab-tag{padding:2px 8px;border-radius:6px;background:#daece7;color:#184f4b;font-size:12px;font-weight:600}
 .lab-tag.is-bachelor{background:#f6e7c8;color:#654c20}
@@ -61,6 +63,8 @@ button{cursor:pointer}
 .lab-tools button:hover{background:#31595c}
 .lab-tools button[aria-pressed=true]{border-color:#fff;background:#fff;color:var(--deep)}
 .lab-tools button:focus-visible{outline-color:#fff}
+.lab-tools .lab-where{flex:0 1 auto;min-width:0;overflow:hidden;font-size:13px;color:#dbe8e6;white-space:nowrap;text-overflow:ellipsis}
+.lab-part~.lab-hint{display:none}
 .lab-hint{font-size:13px;color:#c9dcda}
 @media (prefers-reduced-motion:no-preference){
   .lab-tools{animation:lab-tools-in .28s ease-out}
@@ -97,6 +101,7 @@ button{cursor:pointer}
 .lab-remove:hover{border-color:var(--warn);color:var(--warn)}
 .lab-check{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
 .lab-check input{margin-top:3px}
+.lab-check:has(input:disabled){color:var(--soft)}
 .lab-swatch{display:inline-block;width:12px;height:12px;margin-inline-end:6px;border-radius:3px;vertical-align:-1px;background:rgba(191,135,0,.3)}
 
 /* The map: an overview opened from anywhere. */
@@ -131,10 +136,14 @@ button{cursor:pointer}
   .lab-banner{padding:6px 12px;font-size:12px}
   .lab-bar,.lab-tools{padding-inline:12px}
   .lab-status{margin-left:0;flex-basis:100%}
-  .lab-status:not(.is-warning),.lab-part~.lab-hint{display:none}
+  .lab-status:not(.is-warning){display:none}
+  /* On a narrow screen the tools sit under the page, so choosing a part cannot push the page down. */
+  .lab-tools{order:1;flex-wrap:wrap;min-height:0}
+  .lab-tools .lab-where{flex-basis:100%;order:1}
 }
 @media (pointer:coarse){
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place{min-height:44px}
+  .lab-tools{min-height:60px}
   .lab-bar select{font-size:16px}
   .lab-toc button,.lab-tabs button{min-height:36px}
   .lab-close,.lab-remove{width:44px;height:44px}

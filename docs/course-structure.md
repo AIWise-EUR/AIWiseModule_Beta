@@ -187,7 +187,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 28 | Checks after each push | Live on `development` since `f55a31d` (2026-12-01); first run `46572952310` passed | `.github/workflows/checks.yml` runs `checks/run-tests.sh` and `checks/live-check.ts` on every push to `development`; reports after the deployment, cannot stop it |
 | 29 | Component inventory of the Common pages | Recorded 2026-12-03; read-only; grouping not reviewed by the owner or re-checked by a second agent | 122 content blocks in 22 proposed families, 121 interface blocks; half of the content blocks are fragments of ten larger groups; [record](component-inventory.md); `checks/component-inventory.cjs` |
 | 30 | Workspace remodel direction | Recorded 2026-12-04; agreed with the owner in conversation; nothing built except step 31 | Editing on the module page, Control Tower as a map, personal drafts and side-by-side proposals, presence, external review links; group on screen before touching the source pages; [record](workspace-remodel-direction.md) |
-| 31 | Workspace prototype (`lab/`) | Stage 1 built 2026-12-09; view only; checked in headless Chrome; waiting for review by Codex and for the owner | Built in four stages with a review after each: [build record](lab-build-plan.md). Stage 1: the module page opens for reading and an Edit mode switch turns editing on in place; a contents bar lists C1 to C3 with all sections, a side area holds bookmarks and tools, a map shows where you are; every part of the three pages can be chosen, reworded and styled in the centred window; a part that differs by bachelor asks which bachelor first. Nothing is saved. Earlier (2026-12-04 to 12-06): two pilot groups, kinds of information, ready-made styles, the movable window. [lab/README.md](../lab/README.md) |
+| 31 | Workspace prototype (`lab/`) | Stage 1 reviewed by Codex 2026-12-09; R1–R4 fixed by Codex, R7–R10 by Claude; 69 test files and the extended browser check pass; the owner's answers on R6 built (the whole block is marked and the window opens on it, starting at the chosen part); owner review pending | Built in four stages with a review after each: [build record](lab-build-plan.md). Stage 1: the module page opens for reading and an Edit mode switch turns editing on in place; a contents bar lists C1 to C3 with all sections, a side area holds bookmarks and tools, a map shows where you are; every part of the three pages can be chosen, reworded and styled in the centred window; a part that differs by bachelor asks which bachelor first. Nothing is saved. Earlier (2026-12-04 to 12-06): two pilot groups, kinds of information, ready-made styles, the movable window. [lab/README.md](../lab/README.md) |
 | 32 | Editing on the page, first slice | Built 2026-12-08 behind a switch; checked in headless Chrome; not yet tried by the owner on the deployed Workspace | In Common Studio, C2, English, a switch lets a part of the functional comparison be chosen on the preview and reworded in a floating window. It saves through the existing draft, so review and publishing are unchanged. No SQL. `workspace/page-editing.js`; [record](workspace-remodel-direction.md#the-pilot) |
 
 ## How to verify
@@ -607,3 +607,17 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   only; nothing is saved and nothing in the Workspace changed. `lab/group-model.js`
   gained `PAGES` and `page()`; what the Workspace's on-page editing switch reads from
   it is unchanged. `sh checks/run-tests.sh`: all 69 test files passed.
+
+- **2026-12-09** (Codex) Stage 1 Lab review recorded in `lab-build-plan.md`: 69 test files and existing browser flow pass, but independent scope/undo/focus/read-mode probes reveal R1–R4. No runtime edits or deployment.
+
+- **2026-12-09** (Codex) At the owner’s request fixed the four reproduced Lab stage 1 defects. All 69 regression files and the extended browser check pass. See R1–R4 in `lab-build-plan.md`; no deployment and no stage 2 work.
+
+- **2026-12-09** (Claude) Checked Codex's four fixes to the lab's stage 1 and answered
+  the rest of the review in `lab-build-plan.md`: R5 accepted as the first step of
+  stage 2, the location line of R6 built, R7–R10 added and fixed. 69 test files and
+  the extended browser check pass. Stage 2 not started.
+
+- **2026-12-09** (Claude) Lab, on the owner's answers to R6: the block a chosen part
+  belongs to is marked, and the editing window opens on that whole block, starting
+  at the chosen part. R11 (a double-click did not open the window on a phone-width
+  screen) found and fixed. 69 test files and both browser checks pass. Not committed.
