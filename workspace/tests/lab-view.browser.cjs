@@ -262,7 +262,7 @@ const server=http.createServer((req,res)=>{
   await inner().dispatchEvent('#section-1 h3','click');assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Section title, Common$/);
   assert.equal(await windowOpen(),false);
 
-  // 4. The side area: the priority view lists the bookmark and returns to it from another page.
+  // 4. The side menu: the priority view lists the bookmark and returns to it from another page.
   await page.click('#lab-side-open');assert.equal(await page.isVisible('#lab-side'),true);
   assert.match(await page.textContent('.lab-places'),/Title: Perception, reworded/);
   await goTo('c1');await ready('c1');
@@ -333,7 +333,7 @@ const server=http.createServer((req,res)=>{
   assert.equal((await state()).mode,'edit');
   assert.ok(await inner().evaluate(()=>{const r=document.querySelector('.technique-panel').getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}));
 
-  // 10. A phone: the contents scroll sideways in one row and the side area covers the page.
+  // 10. A phone: the contents scroll sideways in one row and the side menu covers the page.
   await page.setViewportSize({width:390,height:844});await page.goto(origin+'/lab/group-view.html?page=c2&mode=edit');await ready('c2');
   const phoneTop=await frameTop();
   assert.deepEqual(await page.evaluate(()=>[getComputedStyle(document.querySelector('#lab-dock')).position,document.querySelector('#lab-grip').getClientRects().length,document.querySelector('#lab-frame').getBoundingClientRect().top>=document.querySelector('.lab-bar').getBoundingClientRect().bottom-1]),['static',0,true],'on a phone the controls are a bar above the page, not a floating pane');
@@ -400,6 +400,10 @@ const server=http.createServer((req,res)=>{
   // The count of blocks is upkeep information: with the tools, not in the bar.
   assert.equal(await page.textContent('.lab-status'),'');
   assert.match(await page.textContent('#lab-side [data-check]'),/^\d+( of \d+)? blocks match the recorded structure\.$/);
+  // The menu lies over the left of the page: what is under it cannot be clicked until it is closed.
+  assert.equal(await page.evaluate(()=>{const side=document.querySelector('#lab-side').getBoundingClientRect(),frame=document.querySelector('#lab-frame').getBoundingClientRect();return Math.abs(frame.width-innerWidth)<1&&side.left===12&&side.width===320&&getComputedStyle(document.querySelector('#lab-side')).position==='absolute';}),true,'the side menu lies over the page and does not make it narrower');
+  assert.equal(await page.textContent('#lab-side-open'),'Side menu');
+  await page.click('#lab-side [data-close]');await gone('#lab-side');
   await titles().nth(3).click();
   // The pane no longer shows what is chosen, who sees it or where it is (owner, 2026-12-10): the page marks it. The tools still carry it as their name.
   assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Title, Common$/);assert.equal(await page.locator('.lab-where,.lab-part,.lab-tag').count(),0);
@@ -412,6 +416,6 @@ const server=http.createServer((req,res)=>{
   assert.equal(await windowOpen(),false);
 
   assert.deepEqual(errors,[]);
-  console.log('PASS lab view: reading, contents, edit mode, side area, bachelor choice, map, earlier address, phone.');
+  console.log('PASS lab view: reading, contents, edit mode, side menu, bachelor choice, map, earlier address, phone.');
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);process.exit(1);});

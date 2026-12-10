@@ -290,6 +290,8 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
 
   // R14: one more of a part that was added in this visit is another part of its kind, after it.
+  // The side menu lies over the left of the page; closed, the parts under it can be clicked.
+  if(await page.isVisible('#lab-side')){await page.click('#lab-side [data-close]');await gone('#lab-side');}
   await inner().click('.fn-card-title');await openPanel();await act('part','part','body');await type('First added');await closeWindow();
   await inner().click('[data-lab-added]');await openPanel();
   assert.equal(await page.textContent('#lab-actions [data-act="copy"][data-level="unit"]'),'Add another body after it');

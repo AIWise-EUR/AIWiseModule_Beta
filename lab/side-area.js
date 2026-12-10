@@ -1,4 +1,5 @@
-/* Prototype only. The side area (decision 13): a place beside the page for what is
+/* Prototype only. The side menu (decision 13; named "Side area" until the owner
+   renamed it on 2026-12-10): a pane over the left of the page for what is
    not navigation. In this stage it holds the priority view, with the places the
    author bookmarked, and a few tools. Comments are named but empty; they come in a
    later stage, and places where comments wait will then join the priority view.
@@ -42,13 +43,23 @@
   }
   function render() {
     if (side.hidden) return;
-    side.innerHTML = '<div class="lab-side-head"><div class="lab-tabs" role="group" aria-label="Side area">' + TABS.map(([id, label]) => '<button type="button" data-tab="' + id + '" aria-pressed="' + (id === tab) + '">' + label
+    side.innerHTML = '<div class="lab-side-head"><div class="lab-tabs" role="group" aria-label="Side menu">' + TABS.map(([id, label]) => '<button type="button" data-tab="' + id + '" aria-pressed="' + (id === tab) + '">' + label
       + (id === 'priority' && state.bookmarks.length ? ' <span class="lab-count">' + state.bookmarks.length + '</span>' : '') + '</button>').join('')
-      + '</div><button type="button" class="lab-close" data-close aria-label="Close the side area">×</button></div><div class="lab-side-body">' + body() + '</div>';
+      + '</div><button type="button" class="lab-close" data-close aria-label="Close the side menu">×</button></div><div class="lab-side-body">' + body() + '</div>';
+  }
+  // The menu lies over the page, and so do the floating controls. Where they are in its way it stands clear of them:
+  // beside an upright pane, under a flat one at the top, over a flat one at the bottom. On a narrow screen nothing floats.
+  function clear() {
+    side.style.left = side.style.top = side.style.bottom = '';
+    const at = lab.hub?.dock?.(), main = side.parentElement.getBoundingClientRect();
+    if (side.hidden || !at || at.left >= main.left + 12 + side.offsetWidth + 8) return;
+    if (at.upright) side.style.left = at.right + 8 - main.left + 'px';
+    else if (at.top + at.bottom < main.top + main.bottom) side.style.top = Math.max(12, at.bottom + 8 - main.top) + 'px';
+    else side.style.bottom = Math.max(12, main.bottom - at.top + 8) + 'px';
   }
   function toggle(open) {
     side.hidden = !open; opener.setAttribute('aria-expanded', String(open));
-    render();
+    render(); clear();
     if (open) side.querySelector('[data-tab="' + tab + '"]')?.focus(); else opener.focus();
   }
   opener.addEventListener('click', () => toggle(side.hidden));
@@ -65,6 +76,7 @@
   });
   side.addEventListener('change', event => { if (event.target.matches('[data-audience]')) lab.showAudience(event.target.checked); });
   for (const type of ['bookmarks', 'page', 'loading']) lab.on(type, render);
+  lab.on('dock', clear); addEventListener('resize', clear);
   for (const type of ['edits', 'mode']) lab.on(type, () => { if (tab === 'tools') render(); });
   // The section being read changes while scrolling; only the one button that names it is rewritten, so focus stays where it is.
   lab.on('section', () => { const button = side.querySelector('[data-here]'); if (button) { button.textContent = hereLabel(); button.disabled = !lab.here(); } });

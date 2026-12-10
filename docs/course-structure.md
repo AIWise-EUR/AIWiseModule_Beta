@@ -681,3 +681,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - **2026-12-10** (Codex) Matched deletion confirmation to the control-panel design
   and added English/Dutch choices in the course menu with separate visit histories.
   See `lab-build-plan.md`.
+
+- **2026-12-10** (Claude) Lab: “Side area” renamed Side menu and laid over the page as a
+  glass pane, at the owner's word; it covers part of the text while open.

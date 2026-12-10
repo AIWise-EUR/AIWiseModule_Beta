@@ -23,7 +23,7 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 
 - The page opens for reading and is left as it is. The "Edit mode" switch brings the
   tools in; from then every part of the page can be chosen.
-- The lab's controls (Edit mode, Map, Side area, Course, and the tools) are not a bar
+- The lab's controls (Edit mode, Map, Side menu, Course, and the tools) are not a bar
   across the top but one pane that floats over the page (owner, 2026-12-10). It starts
   at the foot of the screen, in the middle. Drag the grip at its top, or any empty part
   of it, to move it; the arrow keys on the grip move it too; a double-click on
@@ -39,7 +39,8 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
   stood as a bar above the page; the owner took it out as a repetition.
   Where the controls stand upright by a side, Map opens a small pane of titles beside
   them instead of a dialog; it grows out of the Map button and goes back into it.
-- "Side area" opens beside the page: the places you bookmarked (Priority), comments
+- "Side menu" (named "Side area" until 2026-12-10) opens over the left of the page, as a
+  pane of the same glass as the controls, and covers that strip while it is open: the places you bookmarked (Priority), comments
   (empty for now) and tools: a switch that marks the parts that differ by bachelor,
   and the list of what was changed in this visit.
 - In edit mode, click a part to select it. Double-click to open the editing window in
@@ -68,7 +69,7 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
   page where the new thing will go. Direct deletion was requested by the owner on 2026-12-10; other actions remain
   candidates for discussion.
 - In the window, select words in a wording box and press Emphasis or Link.
-- What is hidden is listed under Tools in the side area. There it is shown again or
+- What is hidden is listed under Tools in the side menu. There it is shown again or
   deleted. Actions also offers Delete directly for the selected part, card or section.
 - In edit mode, hovering a part shows an × at the upper-right corner of its highlight.
   Clicking it opens a lilac confirmation dialog matching the controls, then deletes only that part; it uses the same
@@ -77,7 +78,7 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 - The control panel has Undo and Redo icons for chronological editing history. They
   are disabled when unavailable. New edits after Undo discard Redo; history lasts
   only for this visit. Compound actions are restored as one step.
-- Each step is also listed under Tools in the side area and can be undone there by itself.
+- Each step is also listed under Tools in the side menu and can be undone there by itself.
 - Nothing technical is shown: no block paths, no field names, no font or pixel values.
 
 | Address | Shows |
@@ -95,7 +96,7 @@ kept separately for each language during the visit. The lab interface stays Engl
 
 Files: `group-view.js` is the hub (frame, model, selection, editing window, mode, the
 list of what was done); `contents.js` is the map; `side-area.js`
-is the side area; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel). They
+is the side menu; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel). They
 talk through `window.AIWiseLab`, described in the build record.
 
 How it works: the module page is opened in a frame with `fixed=1`, so it does not
@@ -108,7 +109,7 @@ switch (`workspace/page-editing.js`) to decide which fields make up a part. Chan
 `PILOTS`, `KINDS`, `items` or `build` therefore changes what can be selected there;
 it cannot change where text is stored. `workspace/tests/page-editing.test.cjs` checks
 the two together.
-The side area's Tools list a "Prototype check": the page's blocks compared with
+The side menu's Tools list a "Prototype check": the page's blocks compared with
 `pipelines/orientation-schema.json`.
 
 Kinds of information: `KINDS` in `group-model.js` is a table of selectors, a proposal

@@ -507,3 +507,7 @@ The author usually knows where new content belongs. Choose that position first, 
 - **2026-12-10** (Codex, owner follow-up) Delete confirmation uses the same lilac
   design as the floating controls. Language selection is included in the course
   list (English/Nederlands); language edits and history stay separate in memory.
+
+- **2026-12-10** (Claude) Decision 13's side area is named Side menu in the lab and lies
+  over the page instead of beside it, at the owner's word; see the lab build plan,
+  “Side menu, over the page”.

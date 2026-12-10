@@ -21,7 +21,7 @@ button{cursor:pointer}
 .lab-banner{margin:0;padding:7px 16px;background:#dedaec;font-size:13px;color:var(--soft)}
 .lab-banner strong{color:var(--ink)}
 
-/* The controls: the mode switch, the map, the side area, the course shown, and in edit
+/* The controls: the mode switch, the map, the side menu, the course shown, and in edit
    mode the tools for the chosen part. Owner, 2026-12-10: a bar across the top is a
    waste of the top ("위에 상단에 하기엔 좀 아깝고"); they should float and be put
    anywhere, like a desktop pet. So they are one pane of glass over the page, dragged
@@ -141,8 +141,12 @@ body[data-mode=read] .lab-history{display:none}
 .lab-main{position:relative;flex:1;min-height:0;display:flex}
 #lab-frame{flex:1;min-width:0;border:0;background:#fff}
 
-/* The side area: beside the page, never over it on a wide screen. */
-.lab-side{flex:none;display:flex;flex-direction:column;width:320px;border-right:1px solid var(--line);background:var(--surface)}
+/* The side menu ("Side area" until 2026-12-10). It stood beside the page and made it
+   narrower; the owner asked for it to lie over the page like the lab's other panes
+   ("다른 팝업창이나 컨트롤판과 같이 … 오버레이되도록"): the same glass, 12px in from
+   the left, top and bottom of the page. It covers that strip of the page while open.
+   side-area.js moves it clear of the floating controls where they are in its way. */
+.lab-side{position:absolute;z-index:3;left:12px;top:12px;bottom:12px;display:flex;flex-direction:column;width:320px;max-width:calc(100% - 24px);overflow:hidden;border:1px solid transparent;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
 .lab-side-head{display:flex;align-items:center;gap:8px;padding:10px 12px}
 .lab-tabs{display:flex;flex:0 1 auto;gap:2px;min-width:0;margin-inline-end:auto;padding:3px;border-radius:999px;background:rgba(34,31,51,.06)}
 .lab-tabs button{padding:3px 12px;border:1px solid transparent;border-radius:999px;background:none;font-size:13px}
@@ -228,7 +232,7 @@ body[data-mode=read] .lab-history{display:none}
 
 /* Coming and going. A pane is taken away with the hidden attribute; here it fades out
    first and is only then taken out of the layout. Each comes from where it belongs:
-   the side area from its edge, the panel from the controls, the map from the middle; the
+   the side menu from its edge, the panel from the controls, the map from the middle; the
    tools fade in inside the floating pane. While it goes it no longer takes clicks. */
 #lab-frame{transition:opacity var(--in)}
 #lab-frame[data-loading]{opacity:0;transition:opacity var(--out)}
@@ -277,15 +281,15 @@ body[data-mode=read] .lab-history{display:none}
 
 /* Where glass is not drawn, or not wanted, the panes are plain. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .lab-actions,.lab-map,.lab-dock::before,.lab-tab{background:var(--surface)}
+  .lab-actions,.lab-side,.lab-map,.lab-dock::before,.lab-tab{background:var(--surface)}
 }
 @media (prefers-reduced-transparency:reduce){
-  .lab-actions,.lab-map,.lab-dock::before,.lab-tab{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .lab-actions,.lab-side,.lab-map,.lab-dock::before,.lab-tab{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 
 @media (max-width:760px){
-  /* On a narrow screen the side area covers the page while it is open. */
-  .lab-side{position:absolute;inset:0;z-index:2;width:auto;border-right:0}
+  /* On a narrow screen the side menu covers the whole page while it is open. */
+  .lab-side{inset:0;width:auto;max-width:none;border:0;border-radius:0;background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
   .lab-side-head{padding-top:12px}
   /* Less of the screen goes to the lab itself: the status line shows only when something is wrong, the hint only until a part is chosen. */
   .lab-banner{padding:6px 12px;font-size:12px}

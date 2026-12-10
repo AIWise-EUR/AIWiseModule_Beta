@@ -319,7 +319,7 @@
     const moving = (level, node) => { const row = alike(node), i = row.indexOf(node); return button('earlier', level, 'Move earlier', i > 0) + button('later', level, 'Move later', i >= 0 && i < row.length - 1); };
     const kinds = OFFERED.map(kindOf).filter(kind => state.model.all.some(other => other.base.kind === kind && !other.added));
     let html = '<div class="lab-actions-head"><h2>Actions</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
-      + '<p class="lab-actions-note">Delete asks for confirmation before removing the chosen part, card or section. Undo it under Tools in the side area. Other actions remain candidates for discussion. Nothing is saved in this prototype.</p>';
+      + '<p class="lab-actions-note">Delete asks for confirmation before removing the chosen part, card or section. Undo it under Tools in the side menu. Other actions remain candidates for discussion. Nothing is saved in this prototype.</p>';
     // The part itself.
     html += '<section><h3>This part <span>' + escape(item.kind.name) + '</span></h3>';
     if (item.slot) html += '<p class="lab-actions-why">This part differs by bachelor already. Its kind stays as it is in this prototype.</p>';
@@ -494,7 +494,7 @@
   lab.on('select', () => { render(); place(); });
   lab.on('page', () => { chip = null; render(); place(); });
   lab.on('mode', () => { if (api.open && state.mode !== 'edit') toggle(false); });
-  // The hidden things of this visit, on every page, for the list in the side area.
+  // The hidden things of this visit, on every page, for the list in the side menu.
   const hidden = () => state.ops.filter(op => op.type === 'off' && op.how === 'hidden');
   // From that list a hidden thing is shown again or deleted. On the page shown it happens at once; on another page when that page is read.
   async function decide(op, how) {

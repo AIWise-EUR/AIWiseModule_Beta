@@ -712,6 +712,35 @@ held instead of sliding along the edges, and what the arrow keys do across an ed
 Checked in Chrome at 1440×900 (`lab-view.browser.cjs` 3b to 3d). Not checked: a real
 hand, touch, Safari, Firefox, a window so low that an upright pane does not fit.
 
+### Side menu, over the page
+
+Owner, 2026-12-10: “side area 도 side menu 로 바꾸고, 다른 팝업창이나 컨트롤판과 같이
+… 오버레이되도록 해줄래? 그러면 본문이 겹치려나” (rename it Side menu and lay it over
+the page like the other panes; would it then overlap the text?).
+
+- The name on the button and in the labels is **Side menu**. File, id and class names
+  keep “side” (`side-area.js`, `#lab-side`); older parts of this record still say
+  “side area”.
+- It no longer stands beside the page and makes it narrower. It is a pane of the same
+  glass as the controls and the panel, 320px wide, 12px in from the left, top and
+  bottom of the page, over the page.
+- Where the floating controls are in its way it stands clear of them: beside an
+  upright pane at the left, under a flat one at the top left, over one at the bottom
+  left.
+- On a narrow screen it covers the whole page, as before.
+
+The owner's question, answered by measuring (Chrome, C2): yes. Open, it covers the
+left of the text column: 243px of 960px at 1440px wide, 292px of 897px at 1280px.
+What is under it cannot be read or clicked until it is closed; two steps of the
+browser checks had to close it first. This replaces the earlier rule “beside the page,
+never over it on a wide screen”.
+
+Shown the overlap and asked whether it should go to the right, where it would lie over
+the page's own chapter list and not over the text at 1440px and 1280px wide, the owner
+answered (2026-12-10): “왼쪽 그대로” — it stays on the left, over the text.
+
+Checked in Chrome at 1440×900 and 390×844. Not checked: Safari, Firefox, touch.
+
 ### The map beside an upright pane
 
 Owner, 2026-12-10: “세로 모양일때 맵의 제목은 옆으로 새 창 팝업해서 거기서
@@ -972,3 +1001,11 @@ and, with their standing as decision or candidate, under
   Validation: all 69 repository test files and both Lab Chrome suites passed.
   Desktop/phone confirmation and translated-page screenshots inspected.
   CSS `lab-31`, hub `lab-32`, actions `lab-12`, contents/side area `lab-16`.
+
+- **2026-12-10** (Claude) “Side area” renamed **Side menu** and made a glass pane over
+  the page instead of a column beside it, at the owner's word (see “Side menu, over
+  the page”). It covers about a quarter of the text column while open; the owner asked
+  whether it would, saw the measurements, and kept it on the left (“왼쪽 그대로”). Joined with Codex's `3862d0d`
+  and `f69d2fa` (Undo and Redo, the deletion dialog, course languages). Includes: css
+  `lab-32`, `group-view.js` `lab-33`, `side-area.js` `lab-17`, `actions.js` `lab-13`. 69 test files and both lab
+  browser checks pass.

@@ -8,7 +8,7 @@
    the page does not remember the course.
    This file is the hub: it owns the frame, the model, the selection and the editing
    window, and publishes them as window.AIWiseLab. The map (contents.js) and
-   the side area (side-area.js) listen to it. See docs/lab-build-plan.md. */
+   the side menu (side-area.js) listen to it. See docs/lab-build-plan.md. */
 (() => {
   'use strict';
   const G = window.AIWiseLabGroups, $ = selector => document.querySelector(selector);
