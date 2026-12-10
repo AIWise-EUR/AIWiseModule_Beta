@@ -253,13 +253,15 @@ body[data-mode=read] .lab-history{display:none}
     .lab-tab:not([hidden])[data-side=right]{opacity:0;transform:translateX(12px)}
     .lab-side:not([hidden]),.lab-actions:not([hidden]){opacity:0;transform:scale(.98)}
   }
-  .lab-map{opacity:0;transform:scale(.98);pointer-events:none;transition:opacity var(--out),transform var(--out),overlay var(--out) allow-discrete,display var(--out) allow-discrete}
-  .lab-map[open]{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--in),transform var(--in),overlay var(--in) allow-discrete,display var(--in) allow-discrete}
-  .lab-map::backdrop{background:transparent;transition:background-color var(--out),overlay var(--out) allow-discrete,display var(--out) allow-discrete}
+  /* The two dialogs, the map and the question before deleting, come and go alike (owner: "삭제 확인창도 같은 효과로 통일"). */
+  .lab-map,.lab-confirm{opacity:0;transform:scale(.98);pointer-events:none;transition:opacity var(--out),transform var(--out),overlay var(--out) allow-discrete,display var(--out) allow-discrete}
+  .lab-map[open],.lab-confirm[open]{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--in),transform var(--in),overlay var(--in) allow-discrete,display var(--in) allow-discrete}
+  .lab-map::backdrop,.lab-confirm::backdrop{background:transparent;transition:background-color var(--out),overlay var(--out) allow-discrete,display var(--out) allow-discrete}
   .lab-map[open]::backdrop{background:rgba(40,32,70,.2);transition:background-color var(--in),overlay var(--in) allow-discrete,display var(--in) allow-discrete}
+  .lab-confirm[open]::backdrop{background:rgba(40,32,70,.24);transition:background-color var(--in),overlay var(--in) allow-discrete,display var(--in) allow-discrete}
   @starting-style{
-    .lab-map[open]{opacity:0;transform:scale(.98)}
-    .lab-map[open]::backdrop{background:transparent}
+    .lab-map[open],.lab-confirm[open]{opacity:0;transform:scale(.98)}
+    .lab-map[open]::backdrop,.lab-confirm[open]::backdrop{background:transparent}
   }
   .lab-switch-track,.lab-switch-track::after{transition:background-color .2s,transform .2s}
   :is(.lab-button,.lab-tools button,.lab-tabs button,.lab-close,.lab-remove,.lab-place,.lab-side-action,.lab-actions-row button,.lab-hidden-acts button,.lab-map-grid button,.lab-bar :is(select,.lab-course-picker)){transition:background-color .12s,color .12s}

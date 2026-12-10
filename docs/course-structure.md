@@ -693,3 +693,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - **2026-12-10** (Codex) Removed overlapping course-option outlines and slowed
   hover and menu fades at the owner’s request; see `lab-build-plan.md`.
+
+- **2026-12-11** (Claude) Lab: the deletion dialog comes and goes like the lab's other
+  panes, at the owner's word.
+

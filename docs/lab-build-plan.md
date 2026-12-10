@@ -1044,3 +1044,12 @@ and, with their standing as decision or candidate, under
   Integrated the concurrent pane-animation change `af18238`; all 69 repository
   tests and the Lab view Chrome suite passed on the combined code. Hover screenshot
   inspected; CSS include advanced to `lab-35`.
+
+- **2026-12-11** (Claude) The question before deleting (`.lab-confirm`, Codex's dialog)
+  comes and goes as the map dialog does, at the owner's word (“삭제 확인창도 같은
+  효과로 통일해줘”): a fade and growth from 98%, in over `--in`, out over `--out`, its
+  backdrop fading with it; nothing under reduced motion. Only its motion changed, in
+  `group-view.css` (`lab-36`). The course list keeps the slower fade (0.36s) Codex gave
+  it in `e46d280`; nobody has asked for that to match. 69 test files and both lab
+  browser checks pass.
+
