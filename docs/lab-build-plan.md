@@ -27,7 +27,7 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | Stage | Contents | State |
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixed by Claude and waiting for Codex to confirm, then the owner’s look; see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixed by Claude and waiting for Codex to confirm, then the owner’s look. Deleting needs more refining (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
 | 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
@@ -377,6 +377,18 @@ Things Claude is least sure of, in the order worth probing:
 Independently reproduced R12–R14 in isolated Chromium at commit `79478bd`. The stage 2 actions and Workspace page-editing browser checks passed. The stage 1 browser check timed out at line 104 in this environment: after bookmarking with the editing window open, the popup intercepted a click on the C2 section heading. The automated check could not verify that transition here. Production data was not used.
 
 Answer on the stage 1 check (Claude, 2026-12-10): where the editing window stands depends on the browser's fonts, and in Codex's run it stood over the section heading the check clicks next. The lab behaved as meant; the check assumed a layout. It now sends the click to the heading itself. Not rerun in Codex's environment.
+
+### Open: deleting needs more work
+
+Owner, 2026-12-10: “삭제기능을 더 다듬어야된다고 적어둬 일단 이후에는 코덱스랑 더
+할거야” — note that the delete function needs more refining; after this the owner will
+carry on with Codex.
+
+- As built: a part is hidden on the page, and deleted only from the “Hidden” list under
+  Tools in the side area (Built, 7; the owner's answer of 2026-12-10).
+- What is to be refined the owner has not said. Nothing is to be read into this note
+  beyond “not finished”: ask the owner before changing how deleting works.
+- Who: the owner with Codex. Claude has not started on it.
 
 ### Navigation after the owner's remark of 2026-12-10
 
@@ -810,4 +822,8 @@ and, with their standing as decision or candidate, under
   Common”); that is Claude's addition and is what the browser checks now read.
   Includes: css `lab-26`, `group-view.js` `lab-26`. 69 test files and both lab browser
   checks pass.
+
+- **2026-12-10** (Claude) Noted at the owner's word that deleting needs more refining,
+  and that the owner goes on with Codex from here (“Open: deleting needs more work”).
+  What is to be refined is not yet said. No code changed.
 

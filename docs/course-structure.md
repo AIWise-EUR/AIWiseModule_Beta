@@ -654,3 +654,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - **2026-12-10** (Claude) Lab: “Title · Common” taken out of the floating pane as well, at
   the owner's word; the tools are one row of buttons.
 
+- **2026-12-10** (Claude) Lab record: deleting needs more refining; the owner continues
+  with Codex. Note only.
+
