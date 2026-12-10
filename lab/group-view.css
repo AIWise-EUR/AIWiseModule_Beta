@@ -331,9 +331,21 @@ body[data-mode=read] .lab-history{display:none}
 .lab-course-menu{position:fixed;inset:auto;margin:0;padding:10px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid rgba(255,255,255,.7);border-radius:24px;background:rgba(239,236,249,.96);color:var(--ink);box-shadow:var(--float);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .lab-course-menu [role=group]+[role=group]{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .lab-course-heading{padding:5px 10px 7px;color:var(--soft);font-size:12px;font-weight:600}
-.lab-course-menu [role=option]{scroll-margin-block:40px;display:block;width:100%;position:relative;padding:9px 32px 9px 12px;border:0;border-radius:999px;background:transparent;text-align:left;font-size:14px;line-height:1.4;cursor:pointer}
-.lab-course-menu [role=option]:hover,.lab-course-menu [role=option]:focus-visible{background:var(--pill);outline:2px solid var(--dark);outline-offset:-2px}
+.lab-course-menu [role=option]{scroll-margin-block:40px;display:block;width:100%;position:relative;padding:9px 32px 9px 12px;border:0;border-radius:999px;background:transparent;text-align:left;font-size:14px;line-height:1.4;cursor:pointer;outline:none}
+.lab-course-menu [role=option]:hover,.lab-course-menu [role=option]:focus-visible{background:var(--pill);outline:none}
 .lab-course-menu [aria-selected=true]{background:var(--dark);color:#fff}
-.lab-course-menu [aria-selected=true]:hover,.lab-course-menu [aria-selected=true]:focus-visible{background:var(--dark);color:#fff;outline-color:#fff}
+.lab-course-menu [aria-selected=true]:hover,.lab-course-menu [aria-selected=true]:focus-visible{background:#403953;color:#fff;outline:none}
 .lab-course-menu [aria-selected=true]::after{content:'✓';position:absolute;right:12px;font-weight:700}
 @media(max-width:700px){.lab-course-menu [role=option]{min-height:44px}}
+
+.lab-course-menu [role=option]+[role=option]{margin-top:4px}
+@media(prefers-reduced-motion:no-preference){
+  .lab-course-menu{opacity:0;transition:opacity .36s ease,display .36s allow-discrete,overlay .36s allow-discrete}
+  .lab-course-menu:popover-open{opacity:1}
+  @starting-style{.lab-course-menu:popover-open{opacity:0}}
+  .lab-course-menu [role=option]{transition:background-color .42s ease,color .42s ease}
+}
+.lab-course-menu:not(:popover-open){pointer-events:none}
+@media(forced-colors:active){
+  .lab-course-menu [role=option]:hover,.lab-course-menu [role=option]:focus-visible{background:Highlight;color:HighlightText;forced-color-adjust:none}
+}

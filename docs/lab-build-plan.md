@@ -27,7 +27,7 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | Stage | Contents | State |
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Follow-up: course/hint centering, themed deletion confirmation, Undo/Redo icons and English/Dutch course choices with a matching styled popover implemented. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Follow-up: course/hint centering, themed deletion confirmation, Undo/Redo icons and English/Dutch course choices with a matching styled popover with borderless hover and slower fades implemented. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
 | 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
@@ -1035,3 +1035,12 @@ and, with their standing as decision or candidate, under
   and Codex's deletion dialog (appears at once). Joined with Codex's `4d205bd` (the
   course list as a glass popover). Includes: css `lab-34`, `side-area.js` `lab-18`. Two browser checks now wait for a pane to arrive before
   measuring it. 69 test files and both lab browser checks pass.
+
+- **2026-12-10** (Codex, owner screenshot follow-up) Removed course-option hover
+  outlines and added 4px between adjacent options. Hover and keyboard focus use
+  background fills, including a lighter selected fill. Option color transitions
+  take 420ms; opening and closing fade over 360ms. Reduced-motion settings skip
+  these transitions, and closing menus stop intercepting pointer input immediately.
+  Integrated the concurrent pane-animation change `af18238`; all 69 repository
+  tests and the Lab view Chrome suite passed on the combined code. Hover screenshot
+  inspected; CSS include advanced to `lab-35`.

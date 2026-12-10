@@ -50,15 +50,16 @@ const server=http.createServer((req,res)=>{
   await page.click('#lab-course-trigger');
   assert.ok(await courseMenuFits());
   assert.equal(await page.getAttribute('#lab-course-menu [aria-selected=true]','data-value'),await page.inputValue('#lab-course'));
+  await page.hover('#lab-course-menu [role=option]:nth-of-type(2)');
   await shot('lab-course-menu-flat');
   await page.keyboard.press('End');
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.value),'dpas.dpas-skills|nl');
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-course-trigger');
   await page.click('#lab-course-trigger');await page.click('#lab-course-trigger');
-  assert.equal(await page.isVisible('#lab-course-menu'),false,'the trigger also closes the list');
+  assert.equal(await gone('#lab-course-menu'),true,'the trigger also closes the list');
   await page.click('#lab-course-trigger');await page.click('.lab-banner');
-  assert.equal(await page.isVisible('#lab-course-menu'),false,'outside click dismisses the list');
+  assert.equal(await gone('#lab-course-menu'),true,'outside click dismisses the list');
 
   // 2. No bar of contents above the page (owner, 2026-12-10): the page's own list is the way around, and the Map names all three pages and their sections at once.
   assert.equal(await page.locator('.lab-contents,.lab-toc').count(),0);
