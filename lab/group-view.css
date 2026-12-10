@@ -56,7 +56,9 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
   appearance:none;
   min-width:0;
   max-width:100%;
-  padding:5px 32px 5px 14px;
+  padding:5px 30px;
+  text-align:center;
+  text-align-last:center;
   border:1px solid transparent;
   border-radius:999px;
   color:var(--ink);
@@ -95,8 +97,11 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 /* The one thing most often done next stands out; what is switched on is filled the same way. */
 .lab-tools button[data-edit],.lab-tools button[aria-pressed=true],.lab-tools button[aria-expanded=true]{background:var(--dark);color:#fff}
 .lab-hint{font-size:13px;color:var(--soft)}
-.lab-history{display:flex;justify-content:center;gap:6px;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
-.lab-history button{width:36px;height:28px;padding:0;border:1px solid transparent;border-radius:999px;background:var(--pill);font-size:22px;line-height:1}
+.lab-course-controls{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.lab-course-controls label{flex:1;min-width:0}
+.lab-course-controls select{width:100%!important}
+.lab-history{display:flex;flex:none;align-items:center;gap:4px}
+.lab-history button{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:999px;background:var(--pill);font-size:22px;line-height:1}
 .lab-history button:hover:not(:disabled){background:#fff}
 .lab-history button:disabled{opacity:.35;cursor:default}
 body[data-mode=read] .lab-history{display:none}
@@ -106,8 +111,8 @@ body[data-mode=read] .lab-history{display:none}
    menu stands without its label. */
 @media (min-width:761px){
   /* Shared edges and a single spacing scale for both orientations. */
-  .lab-dock,body[data-mode=edit] .lab-dock{width:480px;min-width:0;padding:14px 8px 8px}
-  .lab-bar{display:grid;grid-template-columns:124px 1fr 1fr auto;gap:6px;padding:0;align-items:stretch}
+  .lab-dock,body[data-mode=edit] .lab-dock{width:max(520px,calc(var(--lab-course-width,100px) + 360px));min-width:0;padding:14px 8px 8px}
+  .lab-bar{display:grid;grid-template-columns:124px auto auto minmax(0,1fr);gap:6px;padding:0;align-items:stretch}
   .lab-bar label{font-size:0;gap:0}
   .lab-dock .lab-bar select{font-size:14px}
   .lab-dock .lab-bar>button,.lab-dock .lab-bar select,.lab-dock .lab-tools button{height:28px;white-space:nowrap}
@@ -116,10 +121,10 @@ body[data-mode=read] .lab-history{display:none}
   .lab-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
   .lab-status.is-warning{grid-column:1/-1}
   .lab-dock .lab-button,.lab-dock .lab-tools button{padding:3px 12px}
-  .lab-dock .lab-bar select{padding:3px 30px 3px 12px}
+  .lab-dock .lab-bar select{padding:3px 30px}
   .lab-dock .lab-switch{padding:2px 8px 2px 2px}
   /* Upright, every control fills the same column. */
-  .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:206px;min-width:0}
+  .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:max(206px,calc(var(--lab-course-width,100px) + 82px));min-width:0}
   /* One thing to a row, from top to bottom (owner: "세로로 할때는 세로로 쭉 나열해야지"). Map and Side area shared a row for a moment; no longer. */
   .is-upright .lab-bar{grid-template-columns:minmax(0,1fr);gap:6px;padding:0}
   .is-upright .lab-bar label{gap:0;font-size:0;width:100%}
@@ -285,7 +290,7 @@ body[data-mode=read] .lab-history{display:none}
   /* On a narrow screen the tools sit under the page, so choosing a part cannot push the page down. */
   .lab-tools{contain:none;order:1;height:auto;margin-top:0;padding:8px 12px;background:var(--surface)}
   .lab-acts{flex-wrap:wrap}
-  .lab-history{order:2;margin:0;padding:4px 12px 8px;background:var(--surface)}
+  .lab-course-controls{flex:1 1 100%}
 }
 @media (pointer:coarse){
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}

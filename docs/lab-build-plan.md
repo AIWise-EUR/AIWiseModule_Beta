@@ -949,3 +949,14 @@ and, with their standing as decision or candidate, under
   `7eb165a` (confirmed deletion, Undo and Redo, centred upright text); Codex's parts
   are untouched. Includes: css `lab-29`, `group-view.js` `lab-30`. 69 test files and
   both lab browser checks pass on the joined code.
+
+- **2026-12-10** (Codex, owner layout follow-up) Replaced the thin text arrows with
+  bold 3px-stroke SVG Undo/Redo icons and moved both into the top control row beside
+  the course selector. The course and history remain together upright and on mobile.
+  Course text uses symmetric padding and centered selection text in every layout;
+  the panel can grow for longer course names. Removed the separate history footer.
+  All 69 repository tests and the Lab view Chrome suite passed; flat and upright
+  screenshots inspected. CSS `lab-29`, hub `lab-30`. History behavior is unchanged.
+
+  Integrated the concurrent nearest-edge update `942d3fd`; both behaviors are retained.
+  Shared include versions advanced to CSS `lab-30` and hub `lab-31`.

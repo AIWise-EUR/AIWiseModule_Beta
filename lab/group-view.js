@@ -34,6 +34,7 @@
     copy.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
     for (const trait of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'textTransform', 'fontFeatureSettings', 'fontVariationSettings']) copy.style[trait] = look[trait];
     courseSelect.style.width = Math.ceil(copy.getBoundingClientRect().width + parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) + parseFloat(look.borderLeftWidth) + parseFloat(look.borderRightWidth) + 6) + 'px';
+    $('#lab-dock')?.style.setProperty('--lab-course-width', courseSelect.style.width);
     copy.remove();
   }
   const say = (message, warning = false) => { status.textContent = message; status.classList.toggle('is-warning', warning); };

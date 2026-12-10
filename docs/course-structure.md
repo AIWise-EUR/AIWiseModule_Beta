@@ -674,3 +674,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - **2026-12-10** (Claude) Lab: the floating pane always rests at the nearest edge, at the
   owner's word.
+
+- **2026-12-10** (Codex) Moved bold Undo/Redo icons beside the centered course
+  selector in the control row; verified layout and 69 tests. See `lab-build-plan.md`.
