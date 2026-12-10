@@ -10,7 +10,7 @@
    Motion (owner: "전체적인 페이드 인아웃 효과 조정"): everything the lab brings in or
    takes away fades the same way, quicker out than in, and not at all where the system
    asks for less motion. The timings are --in and --out. */
-:root{--in:.2s cubic-bezier(.2,.8,.2,1);--out:.14s ease-in;--ink:#221f33;--soft:#565069;--line:rgba(34,31,51,.09);--bg:#e9e6f3;--surface:#f1eff8;--pill:rgba(255,255,255,.78);--dark:#221f33;--warm:#ee8c3c;--glass:rgba(239,236,249,.68);--blur:blur(30px) saturate(1.7);--float:0 30px 80px rgba(45,35,80,.24),inset 0 0 0 1px rgba(255,255,255,.6);--bachelor:#0b4a8f;--bachelor-bg:#dbe9fb;--warn:#b3261e}
+:root{--in:.2s cubic-bezier(.2,.8,.2,1);--out:.14s ease-in;--ink:#221f33;--soft:#565069;--line:rgba(34,31,51,.09);--bg:#e9e6f3;--surface:#f1eff8;--pill:rgba(255,255,255,.78);--dark:#221f33;--warm:#ee8c3c;--glass:rgba(239,236,249,.68);--blur:blur(30px) saturate(1.7);--float:0 30px 80px rgba(45,35,80,.24),inset 0 0 0 1px rgba(255,255,255,.6);--bachelor:#0b4a8f;--bachelor-bg:#dbe9fb;--warn:#b3261e;--person:#8e2a6e}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -147,7 +147,9 @@ body[data-mode=read] .lab-history{display:none}
    the left, top and bottom of the page. It covers that strip of the page while open.
    side-area.js moves it clear of the floating controls where they are in its way. */
 .lab-side{position:absolute;z-index:3;left:12px;top:12px;bottom:12px;display:flex;flex-direction:column;width:320px;max-width:calc(100% - 24px);overflow:hidden;border:1px solid transparent;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
-.lab-side-head{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.lab-side-head{display:flex;align-items:center;gap:6px;padding:10px}
+/* Four names since stage 3 (Team); they are set closer so that all four and the close button fit the pane. */
+.lab-side-head .lab-tabs button{padding:3px 7px}
 .lab-tabs{display:flex;flex:0 1 auto;gap:2px;min-width:0;margin-inline-end:auto;padding:3px;border-radius:999px;background:rgba(34,31,51,.06)}
 .lab-tabs button{padding:3px 12px;border:1px solid transparent;border-radius:999px;background:none;font-size:13px}
 .lab-tabs button[aria-pressed=true]{background:var(--dark);color:#fff}
@@ -229,6 +231,52 @@ body[data-mode=read] .lab-history{display:none}
 .lab-map-grid button em{flex:none;font-style:normal;font-size:12px;font-weight:600}
 .lab-map-grid button:hover{background:#fff}
 .lab-map-grid button[aria-current=location]{background:var(--dark);color:#fff}
+
+/* Stage 3, working together (together.js). People are berry, the one colour kept for them: a name on the Map, in the
+   Team tab and on the page. Proposals waiting are the dark accent. What a proposal changes is tinted, never framed. */
+.lab-map-grid button{flex-wrap:wrap}
+.lab-map-marks{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px;padding-bottom:2px}
+.lab-map-marks i{padding:1px 8px;border-radius:999px;font-style:normal;font-size:11px;font-weight:600;line-height:1.5}
+.lab-map-marks .is-who{background:var(--person);color:#fff}
+.lab-map-marks .is-wait{background:var(--dark);color:#fff}
+.lab-map-grid button[aria-current=location] .is-wait{background:#fff;color:var(--dark)}
+.lab-map-waiting{padding:0 18px 20px}
+.lab-map-waiting h3{margin:0 8px 8px;font-size:14px;font-weight:600}
+.lab-map-waiting p{margin:0 8px;font-size:13px;color:#47425c}
+.lab-map-waiting button{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;width:100%;padding:8px 14px;border:1px solid transparent;border-radius:16px;background:var(--pill);text-align:start}
+.lab-map-waiting button+button{margin-top:5px}
+.lab-map-waiting button:hover{background:#fff}
+.lab-map-waiting b{font-weight:600}
+.lab-map-waiting i{flex:1 1 200px;min-width:0;font-style:normal;font-size:12px;color:#47425c;overflow-wrap:anywhere}
+.lab-map-waiting small{flex:none;font-size:12px;font-weight:600}
+.is-beside .lab-map-waiting{display:none}
+.lab-team{width:min(1040px,calc(100vw - 32px));overflow:auto}
+.lab-team .lab-map-note:last-child{margin-bottom:20px}
+.lab-team-closed{margin-top:0}
+.lab-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:start;gap:12px;padding:16px 18px 12px}
+.lab-team-col{min-width:0;padding:14px 12px 12px;border:1px solid transparent;border-radius:20px;background:rgba(255,255,255,.5)}
+.lab-team-col header{margin:0 6px}
+.lab-team-col h3{margin:0;font-size:14px;font-weight:600}
+.lab-team-col small{display:block;font-size:12px;color:#47425c}
+.lab-team-parts{margin-top:10px}
+.lab-team-part{padding:6px 10px 7px;border-radius:14px}
+.lab-team-part+.lab-team-part{margin-top:4px}
+.lab-team-part span{display:block;font-size:11px;font-weight:600;color:#47425c}
+.lab-team-part p{margin:1px 0 0;font-size:13px;overflow-wrap:anywhere}
+.lab-team-part.is-changed{background:rgba(238,140,60,.22)}
+.lab-team-also{margin:10px 6px 0;font-size:12px;color:#47425c;overflow-wrap:anywhere}
+.lab-team-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.lab-team-acts button{min-height:32px;padding:5px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill);font-weight:600}
+.lab-team-acts button:hover{background:#fff}
+.lab-team-acts .is-main{background:var(--dark);color:#fff}
+.lab-team-acts .is-main:hover{background:#47425c}
+.lab-roles{width:fit-content;margin:0 2px 8px}
+.lab-team-news{padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.62);color:var(--ink)}
+.lab-swatch.is-person{background:var(--person)}
+/* On a narrow screen the proposals fill the screen over the lab's own bars; through glass their wording would cross it. */
+@media (max-width:760px){.lab-team{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (pointer:coarse){.lab-team-acts button,.lab-map-waiting button{min-height:44px}}
+@media (forced-colors:active){.lab-team-acts button,.lab-map-waiting button,.lab-map-marks i{border:1px solid ButtonText}}
 
 /* Coming and going. A pane is taken away with the hidden attribute; here it fades out
    first and is only then taken out of the layout. The side menu, the panel and the map

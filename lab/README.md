@@ -19,7 +19,11 @@ What is being built here, in which stages, and how each stage is reviewed:
 
 Shows how a team member would read a module page, switch to editing on it, and choose,
 reword and style a part; and, since stage 2, add, move, hide or delete parts, give a
-part another kind, let it differ for one bachelor, and emphasise or link words.
+part another kind, let it differ for one bachelor, and emphasise or link words. Since
+stage 3 it also shows working together: what was changed is the author's draft, a
+block's draft can be proposed, proposals stand side by side, an administrator applies
+one or dismisses them, and a block a colleague has open carries their name. Nobody
+else is there: the three colleagues are samples made up in `together.js`.
 
 - The page opens for reading and is left as it is. The "Edit mode" switch brings the
   tools in; from then every part of the page can be chosen.
@@ -98,7 +102,8 @@ kept separately for each language during the visit. The lab interface stays Engl
 
 Files: `group-view.js` is the hub (frame, model, selection, editing window, mode, the
 list of what was done); `course-menu.js` is the course/language popover; `contents.js` is the map; `side-area.js`
-is the side menu; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel). They
+is the side menu; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel);
+`together.js` is stage 3 (sample colleagues, drafts, proposals, presence). They
 talk through `window.AIWiseLab`, described in the build record.
 
 How it works: the module page is opened in a frame with `fixed=1`, so it does not

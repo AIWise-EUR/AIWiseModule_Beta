@@ -14,11 +14,11 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; reviewed by Codex, R12–R14 fixed and waiting for Codex to confirm. The contents bar above the page was taken out on 2026-12-10 (see decision 13). Owner follow-up adds themed deletion confirmation and a matching EN/NL course list. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
+| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; reviewed by Codex, R12–R14 fixed and waiting for Codex to confirm. The contents bar above the page was taken out on 2026-12-10 (see decision 13). Owner follow-up adds themed deletion confirmation and a matching EN/NL course list. Stage 3 (2026-12-11, at the owner's “3단계 시작”): my draft, proposals side by side, applying and dismissing as administrator, presence and the Map, all simulated with three sample colleagues and no server; built, not yet reviewed. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
-| Drafts on the server, proposals, presence, map, external links | Not started; need SQL |
+| Drafts on the server, proposals, presence, map, external links | Not started; need SQL. How they would look is shown in the lab since stage 3, without a server |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
 ## What the owner wants changed
@@ -514,3 +514,11 @@ The author usually knows where new content belongs. Choose that position first, 
 
 - **2026-12-10** (Codex, owner follow-up) The opened course/language list now uses
   the same lilac visual design as the controls, including in upright and phone layouts.
+
+- **2026-12-11** (Claude) The owner said to start stage 3 of the lab. Built there:
+  decisions 3 and 6 to 10 as something to look at, with three made-up colleagues and
+  no server. No decision was added or changed. What Claude had to choose to build it
+  (what my draft is after a decision, that applying one proposal closes the others on
+  the block, where names are drawn, that a proposal carries more than wording) is
+  listed in [lab-build-plan.md](lab-build-plan.md#stage-3-working-together) as
+  builder's choices.

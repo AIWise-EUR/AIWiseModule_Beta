@@ -27,8 +27,8 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | Stage | Contents | State |
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Follow-up: course/hint centering, themed deletion confirmation, Undo/Redo icons and English/Dutch course choices with a matching styled popover with borderless hover and slower fades implemented. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
-| 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Follow-up: course/hint centering, themed deletion confirmation, Undo/Redo icons and English/Dutch course choices with a matching styled popover with borderless hover and slower fades implemented. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision.** The owner started stage 3 on 2026-12-11 (“3단계 시작”); Claude reads that as stage 2 accepted |
+| 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | **Built by Claude 2026-12-11; waiting for Codex's review and for the owner.** Simulated with three sample colleagues; no server. See [Stage 3](#stage-3-working-together) |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
 Left out of the lab on purpose: the AI Dock, new names (working names are labelled as
@@ -57,18 +57,20 @@ such on screen), new definitions of Core and Bridge, search, real saving and Pub
 | `lab/contents.js` | The map (until 2026-12-10 also the contents bar) |
 | `lab/side-area.js` | The side area: priority view, comments (empty), tools |
 | `lab/actions.js` | Stage 2: adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links; the actions panel |
+| `lab/together.js` | Stage 3: the sample colleagues, my draft per block, proposals and deciding, names and counts on the page, the proposals pane; what the Team tab and the Map show of them |
 | `lab/group-view.css` | Styles of the lab's own controls. The editing window's styles are inside `group-view.js` because it lives in the framed page |
 | `workspace/tests/lab-group-model.test.cjs` | Model checks under `checks/run-tests.sh` |
 | `workspace/tests/lab-view.browser.cjs` | Real-browser check of the whole page; not run by `checks/run-tests.sh` |
 | `workspace/tests/lab-actions.browser.cjs` | Real-browser check of stage 2; not run by `checks/run-tests.sh` |
+| `workspace/tests/lab-together.browser.cjs` | Real-browser check of stage 3; not run by `checks/run-tests.sh` |
 
 A later stage adds its own file beside these and talks to the hub, instead of growing
 `group-view.js`. The hub is `window.AIWiseLab`:
 
 | Member | Use |
 | --- | --- |
-| `state` | `chapter`, `course`, `mode` (`read` or `edit`), `section`, `selected`, `editing`, `model`, `ops` (array, since stage 2; it replaces the `edits` Map), `bookmarks` (array), `audience` |
-| `on(name, fn)` | Follow an event: `loading`, `page` (a page was read, or could not be), `select`, `mode`, `section`, `edits` (the list of operations changed), `structure` (parts were added, moved or taken out), `bookmarks` |
+| `state` | `chapter`, `course`, `mode` (`read` or `edit`), `section`, `selected`, `editing`, `model`, `ops` (array, since stage 2; it replaces the `edits` Map), `settled` (array, since stage 3: operations an administrator applied, replayed before `ops`), `bookmarks` (array), `audience` |
+| `on(name, fn)` | Follow an event: `loading`, `page` (a page was read, or could not be), `select`, `mode`, `section`, `edits` (the list of operations changed), `structure` (parts were added, moved or taken out), `bookmarks`, `dock`, and since stage 3 `paint` (the hub drew its marks) and `team` (people, proposals or the role changed) |
 | `go(place)` | Go to `{chapter, section, item, course}`; loads another page or bachelor first when needed |
 | `setMode(mode)` | Switch between reading and editing |
 | `bookmark(place)`, `bookmarked(place)`, `here()` | Toggle a bookmark; the section being read as a place |
@@ -76,6 +78,7 @@ A later stage adds its own file beside these and talks to the hub, instead of gr
 | `changes()`, `undo(key)` | The list of operations as an author reads it, one line per part or per step; take one line back |
 | `hub` | What `actions.js` needs from the hub: `items`, `picked`, `record`, `adopt`, `adoptPiece`, `wholeOf`, `select`, `refresh` and a few more. Not for other use |
 | `actions` | Set by `actions.js`: `begin`, `replay`, `mark`, `restore`, `toggle`. The hub works without it |
+| `together` | Set by `together.js`: `team` (role, proposals, presence), `open(chapter, block)`, `propose`, `decide`, `play`, and what the Side menu (`side`, `click`) and the Map (`at`, `mapRows`, `openKey`) ask of it. The hub, the Map and the Side menu work without it |
 | `bachelor()`, `course()`, `G`, `escape`, `clip` | The bachelor and course shown, the model, helpers |
 
 `state.model` is what `G.page()` returns, with nodes of the shown page:
@@ -95,6 +98,7 @@ Addresses (serve the repository root; any static server will do):
 | `lab/group-view.html?page=c3&mode=edit` | C3 with edit mode on |
 | `lab/group-view.html?pilot=c2-comparison` | The earlier address: C2 at the comparison, edit mode on |
 | `…&course=<id>` | The course whose bachelor is shown |
+| `…&role=admin` | Stage 3: start viewing as administrator (otherwise team member; it can be switched in the Team tab) |
 
 Checks:
 
@@ -104,6 +108,8 @@ PLAYWRIGHT_MODULE=/path/to/playwright-core CHROMIUM_PATH="/path/to/chrome" \
   LAB_VIEW_SHOTS=/a/folder node workspace/tests/lab-view.browser.cjs
 PLAYWRIGHT_MODULE=/path/to/playwright-core CHROMIUM_PATH="/path/to/chrome" \
   LAB_VIEW_SHOTS=/a/folder node workspace/tests/lab-actions.browser.cjs
+PLAYWRIGHT_MODULE=/path/to/playwright-core CHROMIUM_PATH="/path/to/chrome" \
+  LAB_VIEW_SHOTS=/a/folder node workspace/tests/lab-together.browser.cjs
 ```
 
 The browser check blocks every address but its own local port, so the module page
@@ -769,10 +775,154 @@ a phone is black); the spring's timing; that it does not dim the page.
 Not checked: a real hand, touch, Safari, Firefox, a screen lower than the list (it
 scrolls inside itself; seen only at 900px high, where it is 685px).
 
-## Stage 3 and 4
+## Stage 3: working together
 
-To be filled in when each starts. The lists of items are in the Status table above
-and, with their standing as decision or candidate, under
+Built 2026-12-11 (Claude), after the owner said “3단계 시작”. It shows decisions 3 and
+6 to 10 of the direction record. **There is no server and nobody else is there.**
+Three colleagues (Mila, Jonas, Noor) are made up in `lab/together.js` and are named
+“sample colleague” wherever they show. Everything is held in memory and is gone on
+reload, as in the earlier stages.
+
+### Built
+
+| # | Item | From | What it does now |
+| --- | --- | --- | --- |
+| 1 | My draft | Decision 6 | What the author changed in this visit (the list of operations of stage 2) is the draft. A block the draft reaches carries “Your draft” on the page; the Team tab lists those blocks. Nobody else is shown it |
+| 2 | Proposing | Decision 7 | From “Your draft” the proposals of that block open; “Propose this draft” submits what the draft does to that block. From then the block carries a count (“1 proposal”) and the proposal is listed for the team. Changed again afterwards, the block says “Changed since proposed” and the draft can be sent as an update. The author can withdraw it |
+| 3 | Side by side | Decision 7 | One pane per block: “On the page now”, then one column per proposal waiting, then the author’s own draft if it is not what was proposed. Each column shows every part of the block as that proposal would leave it; a part that differs is tinted and says “changed”. What a proposal does besides wording (a style, a kind, something added, moved or taken out) is listed under it as “Also in it” |
+| 4 | Deciding | Decisions 7, 10 | Viewing as administrator, each proposal has “Apply this one” and “Dismiss”. Applied, its wording is the page’s own from then on, for every bachelor it concerns and on every later reading of the page in this visit, and the other proposals waiting on that block are closed as “not chosen”. Viewing as team member, the same pane shows no such buttons and says who decides |
+| 5 | Two roles | Decision 10 | “Viewing as” in the Team tab switches between team member and administrator, to try both (`?role=admin` in the address starts as administrator). In the Workspace a person has one role |
+| 6 | Presence | Decision 9 | The block a sample colleague has open carries a tint and the colleague’s name, on the page (while Edit mode is on), in the Team tab (“Who is here”, each a way there) and on the Map. Nothing is locked: the block can be chosen and edited as any other |
+| 7 | The Map | Decision 3 | Each section says who has a block open in it and how many proposals wait in it. Under the three pages, “Waiting for a decision” lists every block with proposals, on all three pages; a row opens that block’s proposals, going to its page first if needed. The Map gives way to the proposals and comes back when they are closed, so deciding is done from the Map without two panes lying on each other. Beside an upright pane (the small form) only the names and counts on the sections are shown |
+| 8 | Without reloading | Decision 8 | “Play a moment” in the Team tab: a sample colleague moves to another block and a proposal arrives on the page shown. The page is not read again; the name moves, the count appears, the Team tab and the Map follow, and a line says what happened. Once per page |
+| 9 | Team tab | Decision 13 | A fourth tab of the Side menu: the role being tried, who is here, my draft on this page, what waits for a decision on all pages, what was decided in this visit, and the prototype control |
+
+### How it is made
+
+- `lab/together.js` holds the sample people, where they are, and the proposals
+  (`AIWiseLab.together.team`). A proposal is a copy of the operations that reach one
+  block, cut down to the parts inside it, with who made it and its state: `waiting`,
+  `applied`, `dismissed`, `not chosen`, `withdrawn`.
+- Which block an operation belongs to is asked of the page: the block of the part it
+  names; for a card or a section, the block of the first part inside it.
+- Applied operations go to `state.settled`. The hub replays them before the author’s
+  own list when a page is read, and applied wording becomes the part’s own value: the
+  part does not count as reworded, is not in “Changed in this visit”, and “Undo all
+  changes” leaves it. (In `group-view.js`: `settled`, `stands()`, and `forget`,
+  `reload`, `partsOf`, `originalWords` on `hub`.)
+- The hub now says `paint` each time it draws its marks; `together.js` draws its
+  names and counts then, in a layer of its own in the framed page. A click there is
+  left alone by the hub.
+- A sample proposal gets its wording when its page is first read: in English, on the
+  block it was written for, a rewrite kept in the file; otherwise the page’s own
+  wording with its last sentences left out. So Dutch has its own sample proposals,
+  and a block whose content has changed still gets one.
+
+### Builder's choices, not decisions
+
+1. **One component is the block**, as in the editing window. Whether the larger
+   visual group is a level too is still the open point of the direction record.
+2. **After proposing, my wording stays on the page for me.** Other people’s proposals
+   are not shown on the page, only counted there; they are read side by side.
+3. **Applying one closes the others on that block** as “not chosen”. The decision
+   says “applies one or dismisses them”; that the rest close at once is Claude’s.
+4. **When my own proposal is applied**, the steps that were applied leave my draft,
+   and so does anything of mine that added, moved or took out there (it would
+   otherwise be done twice). Wording I typed after proposing stays as my draft.
+5. **When someone else’s proposal is applied**, my draft on that block stays mine and
+   still shows over it for me.
+6. **A decision is not a step of Undo.** After my own proposal is applied, Undo and
+   Redo start again from there. “Undo all changes” takes back my draft only, not what
+   was applied and not what was proposed.
+7. **A proposal carries everything my draft does to the block**, not only wording.
+   What is not wording is only named in a line (“Also in it: hidden: Card …”), not
+   shown. This is the open question “how adding, removing and moving appear as a
+   proposal next to wording changes”, answered in the plainest way so that it can be
+   looked at. A hidden section counts with the block of its first part.
+8. **Names and counts show only while Edit mode is on.** Reading leaves the page as a
+   student has it (stage 1). Decision 9 says “for everyone else, on the page”; whether
+   that includes reading is not said.
+9. **Where a name or count is drawn**: across the top edge of its block, near the
+   right end, a little in from the corner where the delete button comes. Blocks often
+   stand on each other with no room between, and wording keeps clear of a block’s own
+   edge. Six places are tried against the lines of wording that show nearby, the names
+   already placed and the delete button; the first free one is taken. **Pictures and
+   icons are not checked.** Under the open Side menu they are covered like the page.
+10. **People are berry** (`--person`), a colour used for nothing else; a block someone
+    has open is tinted with it. Proposals waiting are the dark accent; “Your draft” is
+    a white pill. What a proposal changes is tinted warm, as the chosen part is.
+11. **My own presence is not shown** to me, and there is nobody to show it to.
+12. **“Play a moment” instead of a clock.** Nothing arrives by itself, so that what is
+    on screen does not change while the owner is looking at something else.
+13. **Team is a fourth tab** and the four names are set closer (7px, was 12px) so that
+    they and the close button fit 320px. No count on it: the counts are on the page
+    and the Map.
+14. **Proposals belong to a language.** What was applied in English is not shown in
+    Dutch. Presence is the same in both.
+15. **Only the author withdraws; only an administrator applies or dismisses.** An
+    administrator who is also the author has all three.
+16. **No note with a proposal.** A note attached to a change is stage 4.
+17. **On a narrow screen the proposals pane is not glass**: it lies over the lab’s own
+    bars there, and their wording would show through its own.
+
+### Not in stage 3
+
+- Anything real: accounts, a server, two browsers seeing each other, notifications.
+- Proposing from another page: the Team tab says how many changes are on other pages
+  and asks to open that page.
+- Marking the changed words inside a part; the whole part is tinted.
+- A proposal for one bachelor only is not told apart on screen from a Common one,
+  beyond the line “made to differ for one bachelor”.
+- Publishing Beta to the student site (decision 10, the administrator’s other right).
+- Comments, change notes and the external reviewer (stage 4).
+
+### Known rough edge
+
+- A style or a kind that came with an applied proposal makes “Undo changes to this
+  part” appear in the window for that part, and pressing it takes the style back for
+  the rest of that reading of the page. Wording does not have this.
+
+### Checked
+
+- `sh checks/run-tests.sh`: all 69 test files pass; `lab-group-model.test.cjs` now
+  reads `together.js` for storage and editor scripts and expects seven scripts.
+- `workspace/tests/lab-together.browser.cjs`, headless Chrome, 1440×900 and 390×844,
+  outside requests blocked: names and counts on the page, on no line of wording, not
+  on each other, clear of the delete button, absent while reading; proposals side by
+  side as team member (no buttons); a draft, proposed, changed again, updated,
+  withdrawn, proposed again; the Team tab and that its four tabs fit; the role; a
+  moment played with the page not read again; the Map’s marks and list with its 13
+  places unchanged; a proposal applied from the Map, the other closed, the Map back;
+  my own proposal applied and gone from my draft, Undo off; a block on another page
+  opened from the Map; dismissing; applied wording after another page and after “Undo
+  all”; Dutch with its own proposals; the pane on a phone, one column, no sideways
+  scroll. No page errors.
+- `lab-view.browser.cjs` and `lab-actions.browser.cjs` still pass.
+- Screenshots looked at: page with names, the three-column pane as member and as
+  administrator, Team tab, Map, after applying, phone pane, phone Team tab.
+- Not checked: touch, a screen reader, Safari, Firefox, the deployed address; names
+  beside pictures and icons other than the cards’ own “+”; C1 and C3 by eye (only by
+  the automatic check of C3); a block with more than three proposals.
+
+### For the reviewer
+
+Things Claude is least sure of, in the order worth probing:
+
+1. What my draft is after a decision (choices 4 and 5), with adding and moving in it.
+2. Which block an operation is counted with, for a card, a technique and a section.
+3. Where names are drawn on blocks that are not cards: tables, diagrams, the stepper.
+4. Applied operations other than wording (the rough edge above), and across bachelors.
+5. The four new members of `hub` and the `paint` event: too wide, or the wrong shape?
+
+### Review (Codex)
+
+| # | Finding | Where | Severity | Answer | State |
+| --- | --- | --- | --- | --- | --- |
+
+## Stage 4
+
+To be filled in when it starts. Its items are in the Status table above and, with
+their standing as decision or candidate, under
 [Decisions: Workspace](workspace-remodel-direction.md#decisions-workspace) and
 [Raised in the notes](workspace-remodel-direction.md#raised-in-the-notes-not-yet-discussed).
 
@@ -1053,3 +1203,14 @@ and, with their standing as decision or candidate, under
   it in `e46d280`; nobody has asked for that to match. 69 test files and both lab
   browser checks pass.
 
+- **2026-12-11** (Claude) The owner said “3단계 시작”. Stage 3 built: `lab/together.js`
+  (three sample colleagues, my draft per block, proposals side by side, applying and
+  dismissing as administrator, presence on the page and the Map, a moment played
+  without a reload), a Team tab in the Side menu, marks and a waiting list in the Map.
+  The hub gained `state.settled`, a `paint` event and four members of `hub`; one of
+  them first clashed with the dock's `settle()` and was renamed `stands()` after the
+  browser showed applied wording not arriving. New check
+  `workspace/tests/lab-together.browser.cjs`. All 69 test files and the three lab
+  browser checks pass. Includes: css `lab-37`, `group-view.js` `lab-35`,
+  `contents.js` `lab-18`, `side-area.js` `lab-19`, `together.js` `lab-1`. Nothing was
+  decided by building it; the choices are listed under Stage 3. Not reviewed yet.

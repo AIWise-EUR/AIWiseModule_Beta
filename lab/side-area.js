@@ -9,7 +9,8 @@
   'use strict';
   const lab = window.AIWiseLab, {state, escape} = lab;
   const side = document.querySelector('#lab-side'), opener = document.querySelector('#lab-side-open');
-  const TABS = [['priority', 'Priority'], ['comments', 'Comments'], ['tools', 'Tools']];
+  // Team (stage 3) is drawn by together.js: who is here, my draft, proposals, and the role being tried.
+  const TABS = [['priority', 'Priority'], ['comments', 'Comments'], ['tools', 'Tools'], ['team', 'Team']];
   let tab = 'priority';
   const place = (item, index, extra = '') => '<li><button type="button" class="lab-place" data-go="' + index + '"><strong>' + escape(item.label) + '</strong><span>' + escape(item.where) + extra + '</span></button>';
   const hereLabel = () => {
@@ -23,6 +24,7 @@
       + (state.bookmarks.length ? '<ol class="lab-places">' + state.bookmarks.map((mark, index) => place(mark, index, mark.scope === 'bachelor' ? ' · differs by bachelor' : '')
         + '<button type="button" class="lab-remove" data-remove="' + index + '" aria-label="Remove bookmark: ' + escape(mark.label) + '">×</button></li>').join('') + '</ol>'
         : '<p class="lab-side-empty">No bookmarks yet. To bookmark one part, switch Edit mode on, select the part and press Bookmark.</p>');
+    if (tab === 'team') return lab.together ? lab.together.side() : '<p class="lab-side-empty">Working together is not loaded.</p>';
     if (tab === 'comments') return '<p class="lab-side-empty">Comments on a part are not built yet. They come in a later stage of this prototype.</p>';
     const edits = lab.changes();
     // Marks belong to editing: while reading, the page is left unmarked and the switch says so.
@@ -68,6 +70,7 @@
     if (hit('close')) return toggle(false);
     // Another tab: its contents come in with the lab's fade (group-view.css). The list is rewritten at other times too; only this is drawn.
     if (hit('tab')) { const changed = hit('tab').dataset.tab !== tab; tab = hit('tab').dataset.tab; render(); if (changed) side.querySelector('.lab-side-body')?.classList.add('is-fresh'); side.querySelector('[data-tab="' + tab + '"]')?.focus(); return; }
+    if (tab === 'team') { const did = lab.together?.click(event); if (did) side.querySelector(did === 'role' ? '[data-role][aria-pressed=true]' : did === 'play' ? '[data-play]' : '[data-tab="team"]')?.focus({preventScroll: true}); if (did === 'play') side.querySelector('.lab-side-body').scrollTop = 0; return; }
     if (hit('here')) { const here = lab.here(); if (here) lab.bookmark(here); side.querySelector('[data-here]')?.focus(); return; }
     if (hit('remove')) { lab.bookmark(state.bookmarks[Number(hit('remove').dataset.remove)]); (side.querySelector('.lab-remove') || side.querySelector('[data-here]'))?.focus(); return; }
     if (hit('undo')) { lab.undoAll(); return; }
@@ -79,6 +82,8 @@
   for (const type of ['bookmarks', 'page', 'loading']) lab.on(type, render);
   lab.on('dock', clear); addEventListener('resize', clear);
   for (const type of ['edits', 'mode']) lab.on(type, () => { if (tab === 'tools') render(); });
+  // The Team tab follows what together.js holds, and stays where it was scrolled to.
+  lab.on('team', () => { if (tab !== 'team') return; const body = side.querySelector('.lab-side-body'), top = body?.scrollTop; render(); if (tab === 'team' && top) side.querySelector('.lab-side-body').scrollTop = top; });
   // The section being read changes while scrolling; only the one button that names it is rewritten, so focus stays where it is.
   lab.on('section', () => { const button = side.querySelector('[data-here]'); if (button) { button.textContent = hereLabel(); button.disabled = !lab.here(); } });
 })();

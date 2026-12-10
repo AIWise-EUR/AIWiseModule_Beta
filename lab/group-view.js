@@ -19,7 +19,7 @@
   const pilot = G.PILOTS[params.get('pilot')] || null;
   const state = {chapter: G.PAGES[params.get('page')] ? params.get('page') : pilot ? pilot.chapter : 'c1', course: params.get('course') || '',
     language: params.get('lang') === 'nl' ? 'nl' : 'en', mode: pilot || params.get('mode') === 'edit' ? 'edit' : 'read', editing: false, selected: null, hover: null, section: '', audience: false,
-    bachelorChosen: false, choosing: false, target: pilot ? {selector: pilot.group} : null, ops: [], scopes: new Map(), made: 0, bookmarks: [], model: null, registry: null, schema: null};
+    bachelorChosen: false, choosing: false, target: pilot ? {selector: pilot.group} : null, ops: [], settled: [], scopes: new Map(), made: 0, bookmarks: [], model: null, registry: null, schema: null};
   const json = url => fetch(url, {cache: 'no-store'}).then(response => { if (!response.ok) throw Error(url + ' could not be read.'); return response.json(); });
   // Element positions are the same in a document and its copy, so they carry a node across.
   const position = node => { const out = []; for (; node.parentElement; node = node.parentElement) out.unshift([...node.parentElement.children].indexOf(node)); return out; };
@@ -203,7 +203,9 @@
       model.all.forEach(item => { item.source = format(item.node, win); });
       state.model = model; more()?.begin(live.body); decorate(live);
       // What was done earlier in this visit is shown again by replaying the list. It is held in memory only.
-      const mine = state.ops.filter(op => op.chapter === chapter && (!op.who || op.who === bachelor().id));
+      // Stage 3: what an administrator applied in this visit (state.settled, kept by together.js) stands as the page's own
+      // wording for everyone. It is replayed first, and is not part of the author's draft: not listed, not undone.
+      const mine = [...state.settled.filter(op => op.language === state.language), ...state.ops].filter(op => op.chapter === chapter && (!op.who || op.who === bachelor().id));
       // First what changes the page's parts themselves: what was added, moved, taken out, given another kind or marked inside its wording.
       more()?.replay(mine);
       const found = new Map(items().map(item => [item.id, item]));
@@ -212,6 +214,7 @@
         if (!item) continue;
         if (op.type === 'style') item.look = op.look;
         if (op.type !== 'words' || op.who !== whoOf(item) || op.words.length !== fields.length) continue;
+        if (op.settled) { stands(item, op.words); continue; }
         item.words = [...op.words];
         if (item.example) previewExample(item); else item.live.forEach((text, i) => { text.nodeValue = edge(item.values[i], item.words[i]); });
       }
@@ -230,6 +233,12 @@
   }
   // Wording keeps the white space the page has around it.
   const edge = (was, value) => was.match(/^\s*/)[0] + value + was.match(/\s*$/)[0];
+  // Applied wording becomes what the page has: the part is not "reworded" by it, and a reset goes back to it.
+  function stands(item, wording) {
+    if (item.example) { item.example.forEach((field, i) => { if (field.value !== wording[i]) { field.value = wording[i]; field.row = null; } }); previewExample(item); }
+    else { item.live.forEach((text, i) => { item.values[i] = edge(item.values[i], wording[i]); text.nodeValue = item.values[i]; }); item.base.values = [...item.values]; }
+    item.text = wording.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  }
   /* One entry in the list. A part has at most one entry of a type: a later one takes
      its place, unless `keep` says every step counts (a move, a mark inside wording).
      `targets` are [{id, place}]: the identity, and the place as an author would name
@@ -640,6 +649,8 @@
     };
     // While reading, the page is left alone: its tabs, cards and links work as they do for a student.
     doc.addEventListener('click', event => {
+      // The names and counts together.js draws over a block are its own controls, not parts of the page.
+      if (event.target.closest('[data-lab-team]')) return;
       if (event.target.closest('[data-lab-delete]')) {
         event.preventDefault(); event.stopImmediatePropagation();
         if (state.mode === 'edit' && !remove.hidden) {
@@ -743,6 +754,8 @@
         remove.style.top = (win.scrollY + Math.max(2, rect.top - size / 2)) + 'px';
       }
     }
+    // Others draw over the page too (together.js) and follow the same moments.
+    emit('paint');
   }
   // The section being read: the last one whose top has passed the upper third of the view.
   function track() {
@@ -1159,7 +1172,11 @@
   }
   function adoptPiece(piece) { piece.section = state.model.sections.find(section => section.node.contains(piece.node)) || null; state.model.pieces.push(piece); return piece; }
   // What actions.js needs from the hub.
-  const hub = {dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, whoOf, placeOf, select, close, preview, say, emit,
+  const hub = {dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, partsOf, originalWords, whoOf, placeOf, select, close, preview, say, emit,
+    // Stage 3. A decision on a proposal is not a step of the author's own history: Undo does not cross it.
+    forget() { flushHistory(); history.past = []; history.future = []; history.current = snapshot(); historyControls(); },
+    // Reads the page again where it stands, so the list is replayed.
+    reload() { state.target = picked() ? {item: key(picked())} : {section: state.section, top: frame.contentWindow.scrollY}; load(); },
     format: node => format(node, frame.contentWindow), refresh() { render(); state.later?.(); },
     // Lets a click the lab makes on the page's own tabs pass without choosing a part.
     quietly(run) { state.revealing = true; try { run(); } finally { state.revealing = false; } }};

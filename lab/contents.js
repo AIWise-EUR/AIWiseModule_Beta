@@ -38,12 +38,14 @@
   const render = () => { if (map.open) draw(); };
   function draw() {
     map.innerHTML = '<div class="lab-map-head"><h2 id="lab-map-title">Map</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
-      + '<p class="lab-map-note">“Map” is a working name. In this stage it shows where you are and takes you to a place. Who is editing where, and where proposals are waiting, come in a later stage.</p>'
+      + '<p class="lab-map-note">“Map” is a working name. It shows where you are, who is editing where and where proposals are waiting, and takes you there. The colleagues are samples.</p>'
       + '<div class="lab-map-grid">' + Object.entries(toc).map(([id, page]) => {
         const here = section => id === state.chapter && section === state.section;
-        const place = (section, label) => '<li><button type="button" data-chapter="' + id + '" data-section="' + escape(section) + '"' + (here(section) ? ' aria-current="location"' : '') + '><span>' + escape(label) + '</span>' + (here(section) ? '<em>You are here</em>' : '') + '</button></li>';
+        // Stage 3 (together.js): who has a block open in this section, and how many proposals wait in it.
+        const marks = section => { const now = lab.together?.at(id, section); return now && (now.people.length || now.waiting) ? '<small class="lab-map-marks">' + now.people.map(name => '<i class="is-who">' + escape(name) + '</i>').join('') + (now.waiting ? '<i class="is-wait">' + now.waiting + (now.waiting === 1 ? ' proposal' : ' proposals') + '</i>' : '') + '</small>' : ''; };
+        const place = (section, label) => '<li><button type="button" data-chapter="' + id + '" data-section="' + escape(section) + '"' + (here(section) ? ' aria-current="location"' : '') + '><span>' + escape(label) + '</span>' + (here(section) ? '<em>You are here</em>' : '') + marks(section) + '</button></li>';
         return '<section><h3>' + escape(page.title) + '</h3><ul>' + place('', 'Opening') + page.sections.map(section => place(section.id, section.title)).join('') + '</ul></section>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + (lab.together?.mapRows() || '');
   }
   const follow = event => {
     const button = event.target.closest('[data-chapter]');
@@ -95,6 +97,9 @@
     moving.onfinish = ended;
   }
   opener.addEventListener('click', () => { if (island() && !closing) shut(); else open(); });
+  // A block with proposals waiting opens them side by side in the map's place, and the map comes back when that is closed:
+  // deciding happens from here (decision 3). Two panes of glass are not laid one over the other.
+  map.addEventListener('click', event => { const waiting = event.target.closest('[data-proposals]'); if (waiting) { event.stopImmediatePropagation(); const key = waiting.dataset.proposals; shut(true); lab.together.openKey(key, () => { open(); map.querySelector('[data-proposals="' + key + '"], [data-close]')?.focus(); }); } });
   map.addEventListener('click', event => { if ((event.target === map && !island()) || event.target.closest('[data-close]') || follow(event)) shut(); });
   // The controls can be moved with the island open: it goes along. Another control of theirs closes it.
   const controls = document.querySelector('#lab-dock');
@@ -112,6 +117,6 @@
     toc[id].sections = [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('section.section[id]')].map(node => ({id: node.id, title: known.get(node.id) || text(node.querySelector('h3'))}));
     render();
   }).catch(() => {}));
-  lab.on('section', render);
+  lab.on('section', render); lab.on('team', render);
   render();
 })();
