@@ -95,6 +95,11 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 /* The one thing most often done next stands out; what is switched on is filled the same way. */
 .lab-tools button[data-edit],.lab-tools button[aria-pressed=true],.lab-tools button[aria-expanded=true]{background:var(--dark);color:#fff}
 .lab-hint{font-size:13px;color:var(--soft)}
+.lab-history{display:flex;justify-content:center;gap:6px;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.lab-history button{width:36px;height:28px;padding:0;border:1px solid transparent;border-radius:999px;background:var(--pill);font-size:22px;line-height:1}
+.lab-history button:hover:not(:disabled){background:#fff}
+.lab-history button:disabled{opacity:.35;cursor:default}
+body[data-mode=read] .lab-history{display:none}
 /* Owner, 2026-12-10: both shapes were needlessly tall. In the floating pane the
    controls are lower than elsewhere in the lab (28px instead of 32px), the grip lies in
    the top edge instead of taking a row, and the gaps are smaller. Upright, the course
@@ -119,12 +124,12 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
   .is-upright .lab-bar{grid-template-columns:minmax(0,1fr);gap:6px;padding:0}
   .is-upright .lab-bar label{gap:0;font-size:0;width:100%}
   .is-upright .lab-bar label select{width:100%!important}
-  .is-upright .lab-bar label select{font-size:14px}
+  .is-upright .lab-bar label select{font-size:14px;text-align:center;text-align-last:center;padding-inline:30px}
   .is-upright .lab-status.is-warning{flex:none;padding:0 6px}
   /* Here too the tools have one fixed height, whatever is chosen. */
   .is-upright .lab-tools{height:105px;padding:8px 0 0}
   .is-upright .lab-acts{grid-template-columns:minmax(0,1fr);gap:6px}
-  .is-upright .lab-hint{padding:0 6px}
+  .is-upright .lab-hint{display:flex;flex:1;align-items:center;justify-content:center;text-align:center;padding:0 6px}
 }
 
 
@@ -280,6 +285,7 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
   /* On a narrow screen the tools sit under the page, so choosing a part cannot push the page down. */
   .lab-tools{contain:none;order:1;height:auto;margin-top:0;padding:8px 12px;background:var(--surface)}
   .lab-acts{flex-wrap:wrap}
+  .lab-history{order:2;margin:0;padding:4px 12px 8px;background:var(--surface)}
 }
 @media (pointer:coarse){
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
@@ -291,6 +297,7 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
   .lab-tab{width:38px;height:92px}
   .lab-bar select{font-size:16px}
   .lab-tabs button{min-height:36px}
+  .lab-history button{width:44px;height:44px}
   .lab-close,.lab-remove{width:44px;height:44px}
 }
 @media (forced-colors:active){

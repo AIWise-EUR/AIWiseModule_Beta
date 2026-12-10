@@ -19,11 +19,13 @@ const server=http.createServer((req,res)=>{
   const context=await browser.newContext({viewport:{width:1440,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+  let allowDeletion=true,confirmations=0;
+  page.on('dialog',async dialog=>{assert.equal(dialog.type(),'confirm');assert.match(dialog.message(),/Delete .*\?[\s\S]*Undo/);confirmations++;await (allowDeletion?dialog.accept():dialog.dismiss());});
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
   // A pane fades out before it is taken away, so its going is waited for.
   const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
   const goTo=(chapter,section='')=>page.evaluate(([chapter,section])=>window.AIWiseLab.go({chapter,section}),[chapter,section]);
-  const ready=async(chapter,bachelor)=>{await page.waitForFunction(([c,b])=>{const lab=window.AIWiseLab;return lab?.state.model?.chapter===c&&(!b||lab.bachelor().id===b);},[chapter,bachelor]);await page.waitForTimeout(400);};
+  const ready=async(chapter,bachelor)=>{await page.waitForFunction(([c,b])=>{const lab=window.AIWiseLab;return lab?.state.model?.chapter===c&&(!b||lab.bachelor().id===b);},[chapter,bachelor]).catch(async error=>{console.error('Readiness failure',await page.evaluate(()=>({status:document.querySelector('.lab-status').textContent,chapter:window.AIWiseLab.state.chapter,model:window.AIWiseLab.state.model?.chapter,frame:document.querySelector('iframe').src})),errors);throw error;});await page.waitForTimeout(400);};
   const shot=async name=>{if(shots){await page.waitForTimeout(500);await page.screenshot({path:path.join(shots,name+'.png')});}};
   const inWindow=(fn,arg)=>inner().evaluate(([source,value])=>new Function('box','value','return ('+source+')(box,value)')(document.querySelector('[data-lab-popup]').shadowRoot.querySelector('.box'),value),[fn.toString(),arg]);
   const windowOpen=()=>inner().evaluate(()=>!document.querySelector('[data-lab-popup]').hidden);
@@ -45,11 +47,25 @@ const server=http.createServer((req,res)=>{
   await inner().hover('[data-lab-delete]');
   assert.equal(await inner().isVisible('[data-lab-delete]'),true);
   await shot('lab-hover-delete');
+  assert.equal(await page.isDisabled('#lab-undo'),true);assert.equal(await page.isDisabled('#lab-redo'),true);
+  allowDeletion=false;
+  await inner().click('[data-lab-delete]');
+  assert.deepEqual(await ops(),[],'cancel leaves content and history unchanged');
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true);
+  assert.equal(await page.isDisabled('#lab-undo'),true);
+  allowDeletion=true;await inner().hover('.fn-card-title');
   await inner().click('[data-lab-delete]');
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card').getAttribute('data-lab-off')),null,'only the highlighted part is deleted, not its card');
   assert.equal(await inner().isVisible('[data-lab-delete]'),false);
   assert.deepEqual(await ops(),['off']);
+  assert.equal(confirmations,2,'one prompt for each attempt, including cancellation');
+  await page.click('#lab-undo');await ready('c2');
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true);
+  assert.equal(await page.isDisabled('#lab-redo'),false);
+  await page.click('#lab-redo');await ready('c2');
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
+  assert.equal(confirmations,2,'redo replays the confirmed action without a second dialog');
   await goTo('c1');await ready('c1');await goTo('c2','section-2');await ready('c2');
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
   await page.evaluate(()=>window.AIWiseLab.undo(window.AIWiseLab.changes()[0].key));await ready('c2');
@@ -64,6 +80,13 @@ const server=http.createServer((req,res)=>{
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true);
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card:nth-child(2) .fn-card-title').checkVisibility()),false);
   await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
+  // A fresh action after Undo discards Redo, including across a page change.
+  await inner().hover('.fn-card-title');await inner().click('[data-lab-delete]');
+  await goTo('c1');await ready('c1');await page.click('#lab-undo');await ready('c2');
+  assert.equal(await page.isDisabled('#lab-redo'),false);
+  await inner().hover('.fn-card:nth-child(2) .fn-card-title');await inner().click('[data-lab-delete]');
+  assert.equal(await page.isDisabled('#lab-redo'),true);
+  await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
   await inner().click('.fn-card-title');await openPanel();
   // The panel hangs from the floating controls: next to them, not over them, and inside the screen.
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:panel.bottom<=pane.top||panel.top>=pane.bottom,ends:Math.abs(panel.right-pane.right)<1};}),{inside:true,beside:true,ends:true});
@@ -75,6 +98,9 @@ const server=http.createServer((req,res)=>{
   // Direct deletion needs no preliminary hide. Undo restores the affected level.
   for (const level of ['part','unit','section']) {
     await inner().click('.fn-card-title');await openPanel();
+    allowDeletion=false;await act('delete',level);
+    assert.deepEqual(await ops(),[],'cancelling Actions deletion changes nothing');
+    allowDeletion=true;
     await act('delete',level);
     assert.equal(await page.evaluate(()=>window.AIWiseLab.state.selected),null);
     assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
@@ -96,6 +122,10 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await inWindow(box=>({name:box.querySelector('.kind').textContent,parts:[...box.querySelectorAll('.part .label')].map(label=>label.textContent),values:[...box.querySelectorAll('.part textarea')].map(field=>field.value)})),{name:'New card',parts:['Title','Body'],values:['Title','Body']});
   await type('Attention');
   assert.equal((await cards())[1],'Attention');
+  await page.click('#lab-undo');await ready('c2');
+  assert.equal((await cards())[1],'Title','Undo restores the previous wording, retaining the addition');
+  await page.click('#lab-redo');await ready('c2');
+  assert.equal((await cards())[1],'Attention','Redo restores the edited wording');
   // The copy opens and closes like the page's own cards.
   await closeWindow();
   const openNow=()=>inner().evaluate(()=>document.querySelector('[data-lab-added]').classList.contains('open'));
@@ -175,6 +205,11 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.textContent('#lab-actions [data-act="differ"]'),'Common again');
   await act('differ','part');
   assert.equal(await bodyText(),common);assert.deepEqual(await ops(),[]);
+  await page.click('#lab-undo');await ready('c2');
+  assert.equal(await bodyText(),'For psychology students only.','the multi-record Common again action is one Undo step');
+  await page.click('#lab-redo');await ready('c2');
+  assert.equal(await bodyText(),common);assert.deepEqual(await ops(),[]);
+  await inner().evaluate(()=>document.querySelector('.fn-card').classList.add('open'));
 
   // 9. Inside the wording: emphasis and a link on the words selected in the window.
   await inner().dblclick('.fn-card-body');

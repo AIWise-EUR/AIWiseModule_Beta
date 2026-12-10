@@ -70,9 +70,13 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 - What is hidden is listed under Tools in the side area. There it is shown again or
   deleted. Actions also offers Delete directly for the selected part, card or section.
 - In edit mode, hovering a part shows an × at the upper-right corner of its highlight.
-  Clicking it deletes only that part; it uses the same undoable operation as Actions.
+  Clicking it asks for confirmation, then deletes only that part; it uses the same
+  undoable operation as Actions. Cancelling changes nothing.
   The selected part also offers the button, without requiring hover. Reading has no ×.
-- Each step is listed under Tools in the side area and can be undone there by itself.
+- The control panel has Undo and Redo icons for chronological editing history. They
+  are disabled when unavailable. New edits after Undo discard Redo; history lasts
+  only for this visit. Compound actions are restored as one step.
+- Each step is also listed under Tools in the side area and can be undone there by itself.
 - Nothing technical is shown: no block paths, no field names, no font or pixel values.
 
 | Address | Shows |

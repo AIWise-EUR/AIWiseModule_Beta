@@ -319,7 +319,7 @@
     const moving = (level, node) => { const row = alike(node), i = row.indexOf(node); return button('earlier', level, 'Move earlier', i > 0) + button('later', level, 'Move later', i >= 0 && i < row.length - 1); };
     const kinds = OFFERED.map(kindOf).filter(kind => state.model.all.some(other => other.base.kind === kind && !other.added));
     let html = '<div class="lab-actions-head"><h2>Actions</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
-      + '<p class="lab-actions-note">Delete removes the chosen part, card or section immediately. Undo it under Tools in the side area. Other actions remain candidates for discussion. Nothing is saved in this prototype.</p>';
+      + '<p class="lab-actions-note">Delete asks for confirmation before removing the chosen part, card or section. Undo it under Tools in the side area. Other actions remain candidates for discussion. Nothing is saved in this prototype.</p>';
     // The part itself.
     html += '<section><h3>This part <span>' + escape(item.kind.name) + '</span></h3>';
     if (item.slot) html += '<p class="lab-actions-why">This part differs by bachelor already. Its kind stays as it is in this prototype.</p>';
@@ -383,11 +383,13 @@
     target.scrollIntoView({block: 'nearest', behavior: 'instant'});
   }
   const destination = (act, at) => act === 'copy' ? [at.unit, 'New ' + at.name + ' here'] : act === 'part' ? [at.part, 'New part here'] : [at.section, 'New section here'];
-  function act(name, level, extra) {
+  const confirmDelete = label => window.confirm('Delete ' + label + '?\n\nYou can restore it with Undo.');
+  function act(name, level, extra, confirmed = false) {
     const item = hub.picked(); if (!item) return;
     const at = levels(item), node = at[level], who = '', where = G.PAGES[state.chapter].label + (item.piece.section?.title ? ' · ' + item.piece.section.title : '');
     const what = level === 'part' ? item.kind.name.toLowerCase() : level === 'unit' ? at.name : 'section', title = level === 'part' ? clip(item.text, 32) : level === 'unit' ? titleOf(at.unit) : clip(sectionOf(at.section)?.title || '', 32);
     const about = verb => ({chapter: state.chapter, section: item.piece.section?.id ?? '', item: item.id, scope: 'common', label: verb + ': ' + what + (title ? ' “' + title + '”' : ''), where});
+    if (name === 'delete' && !confirmed && !confirmDelete(what + (title ? ' “' + title + '”' : ''))) return;
     hint(null);
     if (name === 'differ') {
       const b = lab.bachelor().id, place = {...hub.placeOf(item), course: state.course};
@@ -470,6 +472,7 @@
   const hidden = () => state.ops.filter(op => op.type === 'off' && op.how === 'hidden');
   // From that list a hidden thing is shown again or deleted. On the page shown it happens at once; on another page when that page is read.
   function decide(op, how) {
+    if (how === 'deleted' && !confirmDelete(op.places[op.targets[0]].label.replace(/^Hidden: /, ''))) return;
     const id = op.targets[0], node = op.chapter === state.chapter ? nodeAt(id) : null, place = op.places[id];
     if (node) off(node, how);
     if (how) { op.how = how; place.label = place.label.replace(/^Hidden/, 'Deleted'); if (node && hub.picked() && node.contains(hub.picked().node)) hub.close(false); }
@@ -479,8 +482,9 @@
   function deletePart(index) {
     const item = hub.items()[index];
     if (state.mode !== 'edit' || !item?.node.isConnected || item.node.closest('[data-lab-off="deleted"]')) return;
+    if (!confirmDelete(item.kind.name.toLowerCase() + ' “' + clip(item.node.textContent.trim(), 60) + '”')) return;
     hub.select(index);
-    act('delete', 'part');
+    act('delete', 'part', undefined, true);
   }
   const api = lab.actions = {open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart};
 })();

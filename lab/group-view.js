@@ -39,7 +39,47 @@
   const say = (message, warning = false) => { status.textContent = message; status.classList.toggle('is-warning', warning); };
   // Other files of the lab follow what happens here by name: loading, page, select, mode, section, edits, bookmarks.
   const listeners = {};
-  const emit = type => { if (type === 'page') frame.removeAttribute('data-loading'); (listeners[type] || []).forEach(listener => listener(state)); };
+  const emit = type => { if (type === 'edits') queueHistory(); if (type === 'page') frame.removeAttribute('data-loading'); (listeners[type] || []).forEach(listener => listener(state)); };
+  // Several records made by one action (for example changing audience) form one step.
+  // Snapshots contain only the replayable operations, never live DOM nodes.
+  const history = {past: [], future: [], current: {ops: [], scopes: []}, pending: null, restoring: false};
+  const undoButton = $('#lab-undo'), redoButton = $('#lab-redo');
+  const snapshot = () => structuredClone({ops: state.ops, scopes: [...state.scopes]});
+  function historyControls() {
+    const unavailable = state.mode !== 'edit' || !state.model;
+    if (undoButton) undoButton.disabled = unavailable || !history.past.length;
+    if (redoButton) redoButton.disabled = unavailable || !history.future.length;
+  }
+  function flushHistory() {
+    if (!history.pending) return;
+    const place = history.pending; history.pending = null;
+    const after = snapshot();
+    if (JSON.stringify(after.ops) !== JSON.stringify(history.current.ops)) {
+      history.past.push({before: history.current, after, place});
+      history.current = after; history.future = [];
+    }
+    historyControls();
+  }
+  function queueHistory() {
+    if (history.restoring || history.pending) return;
+    history.pending = {chapter: state.chapter, course: state.course, section: state.section, top: frame.contentWindow.scrollY};
+    queueMicrotask(flushHistory);
+  }
+  function travelHistory(forward) {
+    flushHistory();
+    if (state.mode !== 'edit' || !state.model) return;
+    const from = forward ? history.future : history.past, to = forward ? history.past : history.future;
+    const step = from.pop(); if (!step) return;
+    to.push(step);
+    const restored = structuredClone(forward ? step.after : step.before);
+    state.ops = restored.ops; state.scopes = new Map(restored.scopes);
+    history.current = structuredClone(restored);
+    history.restoring = true; emit('edits'); history.restoring = false;
+    state.chapter = step.place.chapter; state.course = step.place.course; courseSelect.value = state.course;
+    state.target = {...step.place}; load();
+  }
+  undoButton?.addEventListener('click', () => travelHistory(false));
+  redoButton?.addEventListener('click', () => travelHistory(true));
   /* Every part has a lab identity, given when the page is read: for a part the page
      has, its storage name (kept out of sight, used only to find the part again); for
      a part added in this visit, a name made here. What the author does is kept as a
@@ -579,7 +619,8 @@
     });
     const itemAt = target => {
       const hit = target.closest?.('[data-lab-item]');
-      return hit ? Number(hit.dataset.labItem) : null;
+      const index = hit ? Number(hit.dataset.labItem) : null;
+      return index !== null && items()[index]?.node === hit ? index : null;
     };
     // While reading, the page is left alone: its tabs, cards and links work as they do for a student.
     doc.addEventListener('click', event => {
@@ -618,6 +659,8 @@
       if (at !== null) { event.preventDefault(); select(at, true); }
     });
     const point = event => {
+      // A dismissed confirmation can deliver a last hover from the departing page.
+      if (state.model?.node.ownerDocument !== doc) return;
       // Crossing from the item onto its corner control must keep the target alive.
       if (event.target.closest('[data-lab-delete]')) return;
       const at = state.mode === 'edit' && !host.contains(event.target) ? itemAt(event.target) : null;
@@ -651,7 +694,7 @@
   function paint() {
     const model = state.model, layer = state.layer; if (!model || !layer?.isConnected) return;
     const win = layer.ownerDocument.defaultView, frames = [], item = picked();
-    const mark = (kind, part) => { const rect = visible(part.node, win); if (rect) frames.push({kind, tone: part.scope, ...rect}); };
+    const mark = (kind, part) => { const rect = part?.node && visible(part.node, win); if (rect) frames.push({kind, tone: part.scope, ...rect}); };
     if (state.mode === 'edit' && state.audience) for (const part of [...model.pieces, ...items().filter(part => part.differs)]) if (part.scope === 'bachelor' && part !== item?.piece && part !== item) mark('audience', part);
     // What was added in this visit carries a tint of its own while editing.
     if (state.mode === 'edit') for (const node of layer.ownerDocument.querySelectorAll('[data-lab-added]')) mark('added', {node, scope: 'common'});
@@ -863,6 +906,7 @@
     paint(); popup();
   }
   function bar() {
+    historyControls();
     const item = picked();
     tools.hidden = state.mode !== 'edit';
     // One short row: what can be done with the chosen part. What it is and who sees it ("Title · Common") and where it is

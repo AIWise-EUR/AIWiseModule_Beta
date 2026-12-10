@@ -494,3 +494,7 @@ The author usually knows where new content belongs. Choose that position first, 
 - **2026-12-10** (Codex, owner follow-up) The hover highlight should carry a corner
   × for immediate deletion. Implemented for the highlighted part in edit mode with
   existing undo; the Actions panel still handles explicit card/section deletion.
+
+- **2026-12-10** (Codex, owner follow-up) Delete must ask for confirmation. The
+  floating controls must provide previous/next icons for Undo/Redo. Implemented
+  alongside the correction to upright course and hint centering.

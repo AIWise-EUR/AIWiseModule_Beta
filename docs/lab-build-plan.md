@@ -27,7 +27,7 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | Stage | Contents | State |
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Follow-up: course/hint centering, deletion confirmation and Undo/Redo icons implemented. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
 | 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
@@ -384,7 +384,7 @@ Owner clarified to Codex, 2026-12-10: “페이지에서 바로 삭제할 수 �
 This supersedes the earlier hidden-list-only rule for the Lab.
 
 - Actions now offers Delete for the selected part, repeated unit (such as a card),
-  and section. It immediately removes that target; hiding first is not required.
+  and section. It asks for confirmation, then removes that target; hiding first is not required.
 - Hide remains a separate action; hidden items can still be shown or deleted from Tools.
 - Owner follow-up: put an × on the highlighted item’s corner. Built locally: hovering
   a part shows a corner button; crossing onto it retains that target. It deletes only
@@ -891,3 +891,27 @@ and, with their standing as decision or candidate, under
   Included all 11 changed source, test and record files. All 69 repository test files
   and both Lab Chrome suites passed on the final runtime changes; diff check clean.
   The push starts Beta deployment and Checks; their results are checked after push.
+
+- **2026-12-10** (Codex, owner screenshot correction) Upright control widths were
+  aligned, but the course text and no-selection hint were still left aligned.
+  Centered the selected course text with symmetric padding and text-align-last,
+  and centered the hint horizontally and vertically in its existing reserved area.
+  Panel dimensions and selection behavior stay stable. CSS include: `lab-28`.
+
+- **2026-12-10** (Codex, owner follow-up) Added a confirmation dialog to all deletion
+  entry points: highlight ×, Actions, and the hidden list. Added Undo/Redo icons to
+  the control panel in edit mode, disabled when unavailable or while loading.
+  History snapshots hold only replayable operations and formatting scopes in memory.
+  Synchronous records from one action form one step; undo/redo returns to that
+  step's chapter/course, and a fresh edit clears the redo branch. Existing targeted
+  undo and Undo all also participate in this history. No server or storage changes.
+  Browser checks cover cancellation, exact target, deletion undo/redo, redo-branch
+  invalidation and navigation. Extended checks also cover wording and compound
+  Common-again undo/redo. CSS `lab-28`, hub `lab-29`, actions `lab-11`.
+
+  Final verification: all 69 repository tests and both Lab Chrome browser suites
+  passed, including the expanded history cases. A hover index from a departing
+  document after confirmation dismissal could break the next page's analysis;
+  event targets are now matched to the current model, and mark drawing ignores
+  missing parts. Upright screenshots inspected. This update is being shipped to
+  Beta for continued owner review; no real touch-device or Safari/Firefox check.
