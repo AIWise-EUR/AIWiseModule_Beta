@@ -18,6 +18,7 @@ const server=http.createServer((req,res)=>{
   const context=await browser.newContext({viewport:{width:1440,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const chooseCourse=async value=>{await page.click('#lab-course-trigger');await page.click('#lab-course-menu [data-value="'+value+'"]');};
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
   // A pane fades out before it is taken away, so its going is waited for.
   const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
@@ -45,6 +46,19 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual([(await state()).selected,await windowOpen(),await marks()],[null,false,[]]);
   assert.deepEqual(await layout(),{hits:[],sideways:false});
   await shot('lab-1-read');
+  const courseMenuFits=()=>page.evaluate(()=>{const r=document.querySelector('#lab-course-menu').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;});
+  await page.click('#lab-course-trigger');
+  assert.ok(await courseMenuFits());
+  assert.equal(await page.getAttribute('#lab-course-menu [aria-selected=true]','data-value'),await page.inputValue('#lab-course'));
+  await shot('lab-course-menu-flat');
+  await page.keyboard.press('End');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.value),'dpas.dpas-skills|nl');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-course-trigger');
+  await page.click('#lab-course-trigger');await page.click('#lab-course-trigger');
+  assert.equal(await page.isVisible('#lab-course-menu'),false,'the trigger also closes the list');
+  await page.click('#lab-course-trigger');await page.click('.lab-banner');
+  assert.equal(await page.isVisible('#lab-course-menu'),false,'outside click dismisses the list');
 
   // 2. No bar of contents above the page (owner, 2026-12-10): the page's own list is the way around, and the Map names all three pages and their sections at once.
   assert.equal(await page.locator('.lab-contents,.lab-toc').count(),0);
@@ -88,12 +102,12 @@ const server=http.createServer((req,res)=>{
   // Lying flat the pane is no longer than its first row needs, and everything in it is inside it.
   const within=()=>page.evaluate(()=>{const pane=document.querySelector('#lab-dock').getBoundingClientRect();return [...document.querySelectorAll('.lab-bar>*,.lab-tools *')].filter(node=>node.getClientRects().length).every(node=>{const r=node.getBoundingClientRect();return r.left>=pane.left&&r.right<=pane.right+1&&r.top>=pane.top&&r.bottom<=pane.bottom+1;});});
   // The course menu shows the whole name of its course: the name, drawn in the menu's own type, fits between its paddings.
-  const menuFits=()=>page.evaluate(()=>{const menu=document.querySelector('#lab-course'),look=getComputedStyle(menu),copy=document.body.appendChild(document.createElement('span'));copy.textContent=menu.selectedOptions[0].textContent;copy.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:'+look.font;const need=copy.getBoundingClientRect().width;copy.remove();const room=menu.getBoundingClientRect().width-parseFloat(look.paddingLeft)-parseFloat(look.paddingRight);return need>0&&room>=need;});
+  const menuFits=()=>page.evaluate(()=>{const menu=document.querySelector('#lab-course-trigger'),look=getComputedStyle(menu),copy=document.body.appendChild(document.createElement('span'));copy.textContent=menu.textContent;copy.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:'+look.font;const need=copy.getBoundingClientRect().width;copy.remove();const room=menu.getBoundingClientRect().width-parseFloat(look.paddingLeft)-parseFloat(look.paddingRight);return need>0&&room>=need;});
   assert.equal(await menuFits(),true,'the centered course menu shows the whole name');
   const aligned=()=>page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect(),bar=rect('.lab-bar'),acts=rect('.lab-acts');const close=(a,b)=>Math.abs(a-b)<1;const buttons=[...document.querySelectorAll('.lab-acts button')].map(n=>n.getBoundingClientRect());const vertical=document.querySelector('#lab-dock').classList.contains('is-upright');return close(bar.left,acts.left)&&close(bar.right,acts.right)&&buttons.every(r=>close(r.width,buttons[0].width)&&close(r.height,28))&&(!vertical||[...document.querySelectorAll('.lab-bar>button,.lab-course-controls,.lab-acts button')].every(n=>{const r=n.getBoundingClientRect();return close(r.left,bar.left)&&close(r.right,bar.right);}));});
   assert.ok(await aligned(),'flat rows share their edges and action buttons have equal widths');
   assert.ok(home.width<=560&&home.height<=150,'the flat pane including history controls is short and low: '+home.width+'×'+home.height);assert.equal(await within(),true,'every control is inside the flat pane');
-  assert.ok(await page.evaluate(()=>{const menu=document.querySelector('#lab-course').getBoundingClientRect(),undo=document.querySelector('#lab-undo').getBoundingClientRect(),redo=document.querySelector('#lab-redo').getBoundingClientRect(),look=getComputedStyle(document.querySelector('#lab-course'));return undo.left>=menu.right&&redo.left>=undo.right&&Math.abs(undo.top-menu.top)<1&&Math.abs(redo.top-menu.top)<1&&look.textAlignLast==='center'&&look.paddingLeft===look.paddingRight;}),'both history icons sit beside the centered course menu in the top row');
+  assert.ok(await page.evaluate(()=>{const menu=document.querySelector('#lab-course-trigger').getBoundingClientRect(),undo=document.querySelector('#lab-undo').getBoundingClientRect(),redo=document.querySelector('#lab-redo').getBoundingClientRect(),look=getComputedStyle(document.querySelector('#lab-course-trigger'));return undo.left>=menu.right&&redo.left>=undo.right&&Math.abs(undo.top-menu.top)<1&&Math.abs(redo.top-menu.top)<1&&look.textAlignLast==='center'&&look.paddingLeft===look.paddingRight;}),'both history icons sit beside the centered course menu in the top row');
   await shot('lab-controls-flat-history');
   // 3b. They can be moved, by dragging the grip or with the arrow keys on it, and are free while held. Let go, they rest at the nearest edge: flat at the top or the bottom, upright at a side, 12px from it.
   const settled=async()=>{await page.waitForFunction(()=>!document.querySelector('#lab-dock').getAnimations({subtree:true}).length);return box('#lab-dock');};
@@ -146,6 +160,7 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await box('#lab-dock'),stood,'upright too, the pane keeps its size and place when a part is chosen');
   assert.ok(await aligned(),'upright controls all share the same left and right edges');
   await shot('lab-controls-upright');
+  await page.click('#lab-course-trigger');assert.ok(await courseMenuFits());await shot('lab-course-menu-upright');await page.keyboard.press('Escape');
   await page.click('.lab-tools [data-actions]');await page.waitForTimeout(400);
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:Math.abs(panel.right-(pane.left-6))<1};}),{inside:true,beside:true},'the panel stands beside the upright pane');
   // 3e. Upright, the Map is not a dialog over the page: its titles are shown in a small pane beside the controls, which grows out of the Map button and goes back into it.
@@ -342,6 +357,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await frameTop(),phoneTop,'on a phone too, choosing a part does not move the page');
   assert.deepEqual(await layout(),{hits:[],sideways:false});
   await shot('lab-8-phone');
+  await page.click('#lab-course-trigger');assert.ok(await courseMenuFits());await shot('lab-course-menu-phone');await page.keyboard.press('Escape');
   await inner().dblclick('.fn-card-body');assert.equal(await windowOpen(),true,'a double-click opens the window on a phone-width screen');
   await page.keyboard.press('Escape');
   await page.click('#lab-side-open');

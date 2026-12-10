@@ -52,7 +52,7 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 .lab-switch[aria-checked=true] .lab-switch-track{background:var(--dark)}
 .lab-switch[aria-checked=true] .lab-switch-track::after{transform:translateX(14px)}
 .lab-bar label{display:flex;align-items:center;gap:8px;max-width:100%;color:var(--soft)}
-.lab-bar select{
+.lab-bar :is(select,.lab-course-picker){
   appearance:none;
   min-width:0;
   max-width:100%;
@@ -68,7 +68,7 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
     var(--pill);
   cursor:pointer;
 }
-.lab-bar select:hover{background-color:#fff}
+.lab-bar :is(select,.lab-course-picker):hover{background-color:#fff}
 /* Put away (owner, 2026-12-10: like a mini player pushed off the side of a phone
    screen): an upright pane pushed out over the side it stands by slides away and
    leaves a tab at that edge. The tab brings it back. */
@@ -99,7 +99,7 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 .lab-hint{font-size:13px;color:var(--soft)}
 .lab-course-controls{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
 .lab-course-controls label{flex:1;min-width:0}
-.lab-course-controls select{width:100%!important}
+.lab-course-controls :is(select,.lab-course-picker){width:100%!important}
 .lab-history{display:flex;flex:none;align-items:center;gap:4px}
 .lab-history button{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:999px;background:var(--pill);font-size:22px;line-height:1}
 .lab-history button:hover:not(:disabled){background:#fff}
@@ -114,22 +114,22 @@ body[data-mode=read] .lab-history{display:none}
   .lab-dock,body[data-mode=edit] .lab-dock{width:max(520px,calc(var(--lab-course-width,100px) + 360px));min-width:0;padding:14px 8px 8px}
   .lab-bar{display:grid;grid-template-columns:124px auto auto minmax(0,1fr);gap:6px;padding:0;align-items:stretch}
   .lab-bar label{font-size:0;gap:0}
-  .lab-dock .lab-bar select{font-size:14px}
-  .lab-dock .lab-bar>button,.lab-dock .lab-bar select,.lab-dock .lab-tools button{height:28px;white-space:nowrap}
+  .lab-dock .lab-bar :is(select,.lab-course-picker){font-size:14px}
+  .lab-dock .lab-bar>button,.lab-dock .lab-bar :is(select,.lab-course-picker),.lab-dock .lab-tools button{height:28px;white-space:nowrap}
   .lab-dock .lab-switch{justify-content:center}
   .lab-tools{height:37px;padding:8px 0 0;margin-top:8px;justify-content:flex-start}
   .lab-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
   .lab-status.is-warning{grid-column:1/-1}
   .lab-dock .lab-button,.lab-dock .lab-tools button{padding:3px 12px}
-  .lab-dock .lab-bar select{padding:3px 30px}
+  .lab-dock .lab-bar :is(select,.lab-course-picker){padding:3px 30px}
   .lab-dock .lab-switch{padding:2px 8px 2px 2px}
   /* Upright, every control fills the same column. */
   .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:max(206px,calc(var(--lab-course-width,100px) + 82px));min-width:0}
   /* One thing to a row, from top to bottom (owner: "세로로 할때는 세로로 쭉 나열해야지"). Map and Side area shared a row for a moment; no longer. */
   .is-upright .lab-bar{grid-template-columns:minmax(0,1fr);gap:6px;padding:0}
   .is-upright .lab-bar label{gap:0;font-size:0;width:100%}
-  .is-upright .lab-bar label select{width:100%!important}
-  .is-upright .lab-bar label select{font-size:14px;text-align:center;text-align-last:center;padding-inline:30px}
+  .is-upright .lab-bar label :is(select,.lab-course-picker){width:100%!important}
+  .is-upright .lab-bar label :is(select,.lab-course-picker){font-size:14px;text-align:center;text-align-last:center;padding-inline:30px}
   .is-upright .lab-status.is-warning{flex:none;padding:0 6px}
   /* Here too the tools have one fixed height, whatever is chosen. */
   .is-upright .lab-tools{height:105px;padding:8px 0 0}
@@ -260,7 +260,7 @@ body[data-mode=read] .lab-history{display:none}
     .lab-map[open]::backdrop{background:transparent}
   }
   .lab-switch-track,.lab-switch-track::after{transition:background-color .2s,transform .2s}
-  :is(.lab-button,.lab-tools button,.lab-tabs button,.lab-close,.lab-remove,.lab-place,.lab-side-action,.lab-actions-row button,.lab-hidden-acts button,.lab-map-grid button,.lab-bar select){transition:background-color .12s,color .12s}
+  :is(.lab-button,.lab-tools button,.lab-tabs button,.lab-close,.lab-remove,.lab-place,.lab-side-action,.lab-actions-row button,.lab-hidden-acts button,.lab-map-grid button,.lab-bar :is(select,.lab-course-picker)){transition:background-color .12s,color .12s}
 }
 @media (prefers-reduced-motion:reduce){
   #lab-frame,#lab-frame[data-loading]{transition:none}
@@ -307,20 +307,31 @@ body[data-mode=read] .lab-history{display:none}
   .lab-course-controls{flex:1 1 100%}
 }
 @media (pointer:coarse){
-  .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
+  .lab-bar :is(select,.lab-course-picker),.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
   .lab-dock{padding-top:20px}
   .lab-tools{height:54px}
   .is-upright .lab-tools{height:153px}
-  .is-upright .lab-bar label select{font-size:16px}
+  .is-upright .lab-bar label :is(select,.lab-course-picker){font-size:16px}
   .lab-grip{left:calc(50% - 44px);width:88px;height:20px}
   .lab-tab{width:38px;height:92px}
-  .lab-bar select{font-size:16px}
+  .lab-bar :is(select,.lab-course-picker){font-size:16px}
   .lab-tabs button{min-height:36px}
   .lab-history button{width:44px;height:44px}
   .lab-close,.lab-remove{width:44px;height:44px}
 }
 @media (forced-colors:active){
-  .lab-bar select{appearance:auto;background:Canvas;color:CanvasText}
+  .lab-bar :is(select,.lab-course-picker){appearance:auto;background:Canvas;color:CanvasText}
   .lab-tabs button[aria-pressed=true],.lab-tools button[aria-pressed=true],.lab-tools button[aria-expanded=true],.lab-button[aria-expanded=true],.lab-actions-row button[aria-pressed=true],.lab-map-grid button[aria-current=location]{outline:2px solid Highlight;outline-offset:-3px}
   .lab-switch[aria-checked=true] .lab-switch-track{background:Highlight}
 }
+
+/* Course/language popover: same glass and pills as the floating controls. */
+.lab-course-menu{position:fixed;inset:auto;margin:0;padding:10px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid rgba(255,255,255,.7);border-radius:24px;background:rgba(239,236,249,.96);color:var(--ink);box-shadow:var(--float);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.lab-course-menu [role=group]+[role=group]{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.lab-course-heading{padding:5px 10px 7px;color:var(--soft);font-size:12px;font-weight:600}
+.lab-course-menu [role=option]{scroll-margin-block:40px;display:block;width:100%;position:relative;padding:9px 32px 9px 12px;border:0;border-radius:999px;background:transparent;text-align:left;font-size:14px;line-height:1.4;cursor:pointer}
+.lab-course-menu [role=option]:hover,.lab-course-menu [role=option]:focus-visible{background:var(--pill);outline:2px solid var(--dark);outline-offset:-2px}
+.lab-course-menu [aria-selected=true]{background:var(--dark);color:#fff}
+.lab-course-menu [aria-selected=true]:hover,.lab-course-menu [aria-selected=true]:focus-visible{background:var(--dark);color:#fff;outline-color:#fff}
+.lab-course-menu [aria-selected=true]::after{content:'✓';position:absolute;right:12px;font-weight:700}
+@media(max-width:700px){.lab-course-menu [role=option]{min-height:44px}}

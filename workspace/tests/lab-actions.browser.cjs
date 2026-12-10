@@ -21,6 +21,7 @@ const server=http.createServer((req,res)=>{
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   let allowDeletion=true,confirmations=0;
   page.on('dialog',async dialog=>{errors.push('Unexpected native dialog');await dialog.dismiss();});
+  const chooseCourse=async value=>{await page.click('#lab-course-trigger');await page.click('#lab-course-menu [data-value="'+value+'"]');};
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
   // A pane fades out before it is taken away, so its going is waited for.
   const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
@@ -212,9 +213,9 @@ const server=http.createServer((req,res)=>{
   await inner().dblclick('.fn-card-body');await type('For psychology students only.');
   assert.deepEqual(await changes(),['Body: For psychology students only. [made to differ, reworded] Psychology']);
   await closeWindow();
-  await page.selectOption('#lab-course','pedagogical-sciences.inleiding');await ready('c2','pedagogical-sciences');
+  await chooseCourse('pedagogical-sciences.inleiding');await ready('c2','pedagogical-sciences');
   assert.equal(await bodyText(),common,'another bachelor keeps the Common wording');
-  await page.selectOption('#lab-course','psychology.aws1');await ready('c2','psychology');
+  await chooseCourse('psychology.aws1');await ready('c2','psychology');
   assert.equal(await bodyText(),'For psychology students only.');
   await inner().click('.fn-card-title');await inner().click('.fn-card-body');await openPanel();
   assert.equal(await page.textContent('#lab-actions [data-act="differ"]'),'Common again');
@@ -264,9 +265,9 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.textContent('#lab-actions [data-act="differ"]'),'Common again');
   await act('differ','part');
   assert.deepEqual([await marks(),await ops(),await bodyText()],[['emphasis','link'],['inline','inline'],common]);
-  await page.selectOption('#lab-course','pedagogical-sciences.inleiding');await ready('c2','pedagogical-sciences');
+  await chooseCourse('pedagogical-sciences.inleiding');await ready('c2','pedagogical-sciences');
   assert.deepEqual([await marks(),await bodyText()],[['emphasis','link'],common],'another bachelor still has the Common marks');
-  await page.selectOption('#lab-course','psychology.aws1');await ready('c2','psychology');
+  await chooseCourse('psychology.aws1');await ready('c2','psychology');
   // The bachelor's own wording and marks go; the Common ones underneath stay.
   await chooseBody();await openPanel();await act('differ','part');
   await chooseBody();await inner().dblclick('.fn-card-body');await type('Psychology only.',2);await closeWindow();
@@ -355,7 +356,7 @@ const server=http.createServer((req,res)=>{
   await page.click('#lab-map [data-close]');
   assert.deepEqual(await changes(),['Added: technique after “Clear Instruction” [added]','Tab label: Constraints [reworded]','Added: caution after “Title” [added]','Caution: Too many constraints leave no room. [reworded]','Added: section after “Designing the input” [added]','Section title: Limits of prompting [reworded]','Moved: section “New section” [moved]']);
   // All of it survives another bachelor being shown, since none of it is one bachelor's.
-  await page.selectOption('#lab-course','dpas.dpas-skills');await ready('c3','dpas');
+  await chooseCourse('dpas.dpas-skills');await ready('c3','dpas');
   now=await techniques();
   assert.deepEqual([now.tabs.length,now.tabs[1]],[7,'2Constraints']);
   assert.equal(await inner().evaluate(()=>document.querySelector('section[data-lab-added] h3').textContent.trim()+' / '+document.querySelector('section[data-lab-added]').previousElementSibling.id+' / '+document.querySelector('.technique-pane[data-lab-added] [data-lab-kind="caution"]').textContent),'Limits of prompting / section-2 / Too many constraints leave no room.');
@@ -368,7 +369,7 @@ const server=http.createServer((req,res)=>{
   // 13. A narrow screen: the panel opens above the tools, inside the screen.
   await page.click('#lab-actions [data-close]');assert.equal(await gone('#lab-actions'),true);
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);
-  await page.selectOption('#lab-course','psychology.aws1');await ready('c3','psychology');
+  await chooseCourse('psychology.aws1');await ready('c3','psychology');
   await inner().click('.technique-pane.active .technique-pane-title');await openPanel();
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),bar=document.querySelector('.lab-tools').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0,above:panel.bottom<=bar.top+1,part:panel.height<=innerHeight*0.6+1,sideways:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};}),{inside:true,above:true,part:true,sideways:false});
   await shot('lab2-4-phone-panel');
@@ -388,7 +389,7 @@ const server=http.createServer((req,res)=>{
   await page.setViewportSize({width:1440,height:900});
   await goTo('c2','section-2');await ready('c2');
   await inner().dblclick('.fn-card-title');await type('English-only edit');await closeWindow();
-  await page.selectOption('#lab-course','psychology.aws1|nl');await ready('c2','psychology');
+  await chooseCourse('psychology.aws1|nl');await ready('c2','psychology');
   assert.match(inner().url(),/lang=nl/);
   assert.equal(await inner().evaluate(()=>document.documentElement.lang),'nl');
   assert.deepEqual(await ops(),[]);
@@ -397,9 +398,9 @@ const server=http.createServer((req,res)=>{
   await inner().dblclick('.fn-card-title');await type('Nederlandse bewerking');await closeWindow();
   await page.click('#lab-undo');await ready('c2');assert.equal(await inner().textContent('.fn-card-title'),dutchTitle);
   await page.click('#lab-redo');await ready('c2');assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse bewerking');
-  await page.selectOption('#lab-course','psychology.aws1');await ready('c2');
+  await chooseCourse('psychology.aws1');await ready('c2');
   assert.equal(await inner().textContent('.fn-card-title'),'English-only edit');
-  await page.selectOption('#lab-course','psychology.aws1|nl');await ready('c2');
+  await chooseCourse('psychology.aws1|nl');await ready('c2');
   assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse bewerking');
   await goTo('c1');await ready('c1');assert.match(inner().url(),/lang=nl/);
   await goTo('c2','section-2');await ready('c2');assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse bewerking');

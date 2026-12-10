@@ -29,7 +29,9 @@
   // The course menu is as wide as the course it shows, not as the longest name in it: the floating pane is no longer than it needs to be.
   // The name is measured as the page draws it, in a copy with the menu's own type, so it is never cut.
   function fitCourse() {
-    const look = getComputedStyle(courseSelect), copy = document.body.appendChild(document.createElement('span'));
+    const control = $('#lab-course-trigger') || courseSelect;
+    if (control !== courseSelect) control.textContent = courseSelect.selectedOptions[0]?.textContent || '';
+    const look = getComputedStyle(control), copy = document.body.appendChild(document.createElement('span'));
     copy.textContent = courseSelect.selectedOptions[0]?.textContent || '';
     copy.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
     for (const trait of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'textTransform', 'fontFeatureSettings', 'fontVariationSettings']) copy.style[trait] = look[trait];

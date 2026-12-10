@@ -102,7 +102,7 @@
   controls?.addEventListener('click', event => { const control = event.target.closest('button, select'); if (island() && control && control !== opener && !control.classList.contains('lab-grip')) shut(); });
   // A click in the page takes the focus out of the lab's own window.
   addEventListener('blur', () => { if (island()) shut(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && island() && !document.querySelector('.lab-confirm[open]')) { event.stopImmediatePropagation(); shut(); opener.focus(); } }, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !document.querySelector('#lab-course-menu:popover-open') && island() && !document.querySelector('.lab-confirm[open]')) { event.stopImmediatePropagation(); shut(); opener.focus(); } }, true);
   lab.on('dock', () => { if (island() && !closing && !stand()) shut(true); });
   for (const type of ['page', 'structure']) lab.on(type, () => { read(); render(); });
   // The sections each page file has, so that all three pages are listed in full before they are opened.

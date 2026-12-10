@@ -89,13 +89,15 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 | `lab/group-view.html?pilot=c3-techniques` | The earlier address: C3 at the prompt techniques, edit mode on |
 
 `&course=<id>` chooses the course whose bachelor wording is shown.
-The course menu includes English (EN) and Nederlands (NL) choices; `&lang=nl`
+The course menu is a lilac popover matching the controls, with grouped choices,
+a selected checkmark, keyboard navigation and viewport-aware positioning.
+It includes English (EN) and Nederlands (NL) choices; `&lang=nl`
 opens Dutch directly. It uses the module’s approved translations and existing
 English fallback for missing translations. Edits, bookmarks and Undo/Redo are
 kept separately for each language during the visit. The lab interface stays English.
 
 Files: `group-view.js` is the hub (frame, model, selection, editing window, mode, the
-list of what was done); `contents.js` is the map; `side-area.js`
+list of what was done); `course-menu.js` is the course/language popover; `contents.js` is the map; `side-area.js`
 is the side menu; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel). They
 talk through `window.AIWiseLab`, described in the build record.
 

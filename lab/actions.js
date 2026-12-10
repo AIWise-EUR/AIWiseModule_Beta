@@ -487,7 +487,7 @@
   }
   tools.addEventListener('click', event => { if (event.target.closest('[data-actions]')) toggle(!api.open); });
   // Escape closes the panel before it closes anything else.
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && api.open && !deleteDialog.open) { event.stopImmediatePropagation(); toggle(false); tools.querySelector('[data-actions]')?.focus(); } }, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !document.querySelector('#lab-course-menu:popover-open') && api.open && !deleteDialog.open) { event.stopImmediatePropagation(); toggle(false); tools.querySelector('[data-actions]')?.focus(); } }, true);
   addEventListener('resize', place);
   // The panel hangs from the controls: it goes when they are put away.
   lab.on('dock', () => { if (api.open && tools.closest('.is-away')) toggle(false); else place(); });
