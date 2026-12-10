@@ -14,7 +14,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; waiting for Codex’s review. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
+| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; reviewed by Codex, R12–R14 fixed and waiting for Codex to confirm. The contents bar above the page was taken out on 2026-12-10 (see decision 13). Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
@@ -74,6 +74,13 @@ From the notes, in the owner's words where possible.
     comments. Navigation serves editing as much as reading: its job is to get an
     author to the place they want to change. A priority view lists what the author
     bookmarked and where comments are waiting.
+    *2026-12-10, owner, on the lab:* “위에 네비게이션 바 있잖아, 생각해보니까 오른쪽에
+    있는데 굳이 또 위에 있을 필요가 없지 않나”. The bar at the top repeats the page's own
+    list on the right. In the `lab/` preview the bar is taken out; the page's own list
+    and the Map do its work. Claude's reading: this replaces “a horizontal bar at the
+    top” for the lab. Whether the Workspace itself gets no bar is not said; what the
+    page's own list does not cover is listed in
+    [lab-build-plan.md](lab-build-plan.md#navigation-after-the-owners-remark-of-2026-12-10).
 14. **Order of work.** Group on screen first, check, and only then touch the source
     pages. Reasons are in [the inventory](component-inventory.md) and below.
 15. **Parts are classified by kind of information and its rank, not by content.**
@@ -438,3 +445,8 @@ The author usually knows where new content belongs. Choose that position first, 
   preview, each labelled a candidate. Nothing in the tables above changes standing
   because of it; the lab only makes the candidates visible. Choices Claude made to
   build it are listed in [lab-build-plan.md](lab-build-plan.md#stage-2-what-an-author-can-do-to-a-part).
+
+- **2026-12-10** (Claude) Decision 13 amended by the owner's remark on the lab: no
+  contents bar above the page where the page's own list already stands on the right.
+  Stage 2 review findings R12–R14 fixed.
+

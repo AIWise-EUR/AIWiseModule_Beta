@@ -19,6 +19,7 @@ const server=http.createServer((req,res)=>{
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
+  const goTo=(chapter,section='')=>page.evaluate(([chapter,section])=>window.AIWiseLab.go({chapter,section}),[chapter,section]);
   const ready=async(chapter,bachelor)=>{await page.waitForFunction(([c,b])=>{const lab=window.AIWiseLab;return lab?.state.model?.chapter===c&&(!b||lab.bachelor().id===b);},[chapter,bachelor]);await page.waitForTimeout(400);};
   const state=()=>page.evaluate(()=>{const s=window.AIWiseLab.state;return {chapter:s.chapter,mode:s.mode,section:s.section,selected:s.selected,editing:s.editing,bookmarks:s.bookmarks.length,edits:window.AIWiseLab.changes().length,course:s.course};});
   const shot=async name=>{if(shots){await page.waitForTimeout(500);await page.screenshot({path:path.join(shots,name+'.png')});}};
@@ -27,7 +28,7 @@ const server=http.createServer((req,res)=>{
   const inWindow=(fn,arg)=>inner().evaluate(([source,value])=>new Function('box','value','return ('+source+')(box,value)')(document.querySelector('[data-lab-popup]').shadowRoot.querySelector('.box'),value),[fn.toString(),arg]);
   // The lab's own controls must not sit on one another, and the lab must not scroll sideways.
   const layout=()=>page.evaluate(()=>{
-   const boxes=[...document.querySelectorAll('.lab-bar>*,.lab-toc button,.lab-tools>*,.lab-tools button')].filter(node=>node.getClientRects().length&&!node.matches('.lab-part')).map(node=>({name:node.className||node.id||node.textContent.slice(0,20),r:node.getBoundingClientRect()}));
+   const boxes=[...document.querySelectorAll('.lab-bar>*,.lab-tools>*,.lab-tools button')].filter(node=>node.getClientRects().length&&!node.matches('.lab-part')).map(node=>({name:node.className||node.id||node.textContent.slice(0,20),r:node.getBoundingClientRect()}));
    const hits=[];
    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i].r,b=boxes[j].r;if(a.right-b.left>1&&b.right-a.left>1&&a.bottom-b.top>1&&b.bottom-a.top>1)hits.push(boxes[i].name+' × '+boxes[j].name);}
    return {hits,sideways:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
@@ -43,18 +44,22 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await layout(),{hits:[],sideways:false});
   await shot('lab-1-read');
 
-  // 2. The contents bar names all three pages and their sections, and goes to them.
-  await page.waitForFunction(()=>document.querySelectorAll('.lab-chapter li').length===10);
-  const toc=await page.evaluate(()=>[...document.querySelectorAll('.lab-chapter')].map(chapter=>({title:chapter.firstElementChild.textContent,sections:chapter.querySelectorAll('li').length,current:chapter.hasAttribute('data-current')})));
+  // 2. No bar of contents above the page (owner, 2026-12-10): the page's own list is the way around, and the Map names all three pages and their sections at once.
+  assert.equal(await page.locator('.lab-contents,.lab-toc').count(),0);
+  await page.click('#lab-map-open');
+  await page.waitForFunction(()=>document.querySelectorAll('#lab-map li').length===13);
+  const toc=await page.evaluate(()=>[...document.querySelectorAll('#lab-map section')].map(chapter=>({title:chapter.querySelector('h3').textContent,sections:chapter.querySelectorAll('li').length-1,current:!!chapter.querySelector('em')})));
   assert.equal(toc.length,3);assert.deepEqual(toc.map(chapter=>chapter.current),[true,false,false]);
   assert.ok(toc.every(chapter=>/^C[123]/.test(chapter.title)),JSON.stringify(toc));
   assert.deepEqual(toc.map(chapter=>chapter.sections),[3,3,4],'every section of every page is listed before the page is opened');
-  await page.click('.lab-chapter:nth-child(2) li:nth-child(2) button');await ready('c2');
+  await page.click('#lab-map section:nth-child(2) li:nth-child(3) button');await ready('c2');
   assert.equal((await state()).section,'section-2');
-  // On the page already shown the page scrolls there in its own way.
-  await page.click('.lab-chapter:nth-child(2) li:nth-child(3) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-3');
-  await page.click('.lab-chapter:nth-child(2) li:nth-child(2) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-2');await page.waitForTimeout(900);
-  assert.equal(await page.getAttribute('.lab-chapter:nth-child(2) li:nth-child(2) button','aria-current'),'location');
+  // On the page already shown the page's own list goes there in its own way, and the lab knows where that is.
+  await inner().click('#coreNavDesktop a[href="#section-3"]');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-3');
+  await inner().click('#coreNavDesktop a[href="#section-2"]');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-2');await page.waitForTimeout(900);
+  await page.click('#lab-map-open');
+  assert.equal(await page.textContent('#lab-map section:nth-child(2) li:nth-child(3) em'),'You are here');
+  await page.click('#lab-map [data-close]');
   assert.ok(await inner().evaluate(()=>{const top=document.querySelector('#section-2').getBoundingClientRect().top;return top>=0&&top<innerHeight/3;}),'the section is at the top of the view');
 
   // 3. Edit mode: the tools come in, a part is chosen with a click and opened with a double-click.
@@ -101,13 +106,14 @@ const server=http.createServer((req,res)=>{
   await page.click('.lab-tools [data-bookmark]');
   assert.equal(await page.getAttribute('.lab-tools [data-bookmark]','aria-pressed'),'true');
   // A part of a page that is not a wording field of the pilot group can be chosen too.
-  await inner().click('#section-1 h3');assert.match(await page.textContent('.lab-part'),/^Section title\s*Common$/);
+  // Sent to the heading itself: where the window stands depends on the browser's fonts, and in Codex's run it stood over the heading (stage 2 review).
+  await inner().dispatchEvent('#section-1 h3','click');assert.match(await page.textContent('.lab-part'),/^Section title\s*Common$/);
   assert.equal(await windowOpen(),false);
 
   // 4. The side area: the priority view lists the bookmark and returns to it from another page.
   await page.click('#lab-side-open');assert.equal(await page.isVisible('#lab-side'),true);
   assert.match(await page.textContent('.lab-places'),/Title: Perception, reworded/);
-  await page.click('.lab-chapter:nth-child(1)>button');await ready('c1');
+  await goTo('c1');await ready('c1');
   await page.click('.lab-place');await ready('c2');
   assert.match(await page.textContent('.lab-part'),/^Title\s*Common$/);
   assert.equal((await inner().textContent('.fn-card-title')).trim(),'Perception, reworded','what was typed comes back with the page');
@@ -117,7 +123,7 @@ const server=http.createServer((req,res)=>{
   await shot('lab-3-side');
 
   // 5. Common or bachelor: a part that differs by bachelor asks which bachelor before it can be typed.
-  await page.click('.lab-chapter:nth-child(3) li:nth-child(1) button');await ready('c3');
+  await goTo('c3','section-1');await ready('c3');
   await page.check('#lab-side [data-audience]');
   const tinted=(await marks()).filter(mark=>mark==='audience:bachelor').length;
   assert.ok(tinted>=5,'bachelor parts are marked: '+tinted);
@@ -163,11 +169,11 @@ const server=http.createServer((req,res)=>{
   // A reader may follow the page's own links. The lab follows and keeps the course fixed.
   await inner().click('#coreNavDesktop a[href*="aiwise-c3-final"]');await ready('c3','pedagogical-sciences');
   assert.match(inner().url(),/aiwise-c3-final\.html\?.*fixed=1/);assert.match(inner().url(),/lang=en/);
-  assert.equal(await page.getAttribute('.lab-chapter:nth-child(3)','data-current'),'');
-  // A page outside C1 to C3 is said to be so, and the contents bar brings the reader back.
+  assert.equal(await page.evaluate(()=>window.AIWiseLab.state.chapter),'c3');
+  // A page outside C1 to C3 is said to be so, and the Map brings the reader back.
   await inner().click('.side-nav a:has-text("Back to Home")');await page.waitForFunction(()=>document.querySelector('.lab-status').classList.contains('is-warning'));
-  assert.match(await page.textContent('.lab-status'),/outside C1 to C3/);
-  await page.click('.lab-chapter:nth-child(1) li:nth-child(1) button');await ready('c1','pedagogical-sciences');
+  assert.match(await page.textContent('.lab-status'),/outside C1 to C3.*Map/);
+  await page.click('#lab-map-open');await page.click('#lab-map section:nth-child(1) li:nth-child(2) button');await ready('c1','pedagogical-sciences');
   assert.equal((await state()).section,'section-1');
 
   // 9. An address written for the earlier two-group view lands on that group with edit mode on.
@@ -219,8 +225,8 @@ const server=http.createServer((req,res)=>{
   assert.equal(await titles().nth(1).evaluate(node=>node===document.activeElement),true,'Escape returns focus to the edited part');
   assert.equal(await windowOpen(),false);
   // The reset and remaining peer styles also survive leaving and returning.
-  await page.click('.lab-chapter:nth-child(1)>button');await ready('c1');
-  await page.click('.lab-chapter:nth-child(2)>button');await ready('c2');
+  await goTo('c1');await ready('c1');
+  await goTo('c2');await ready('c2');
   assert.equal(await fontAt(1),'');assert.equal(await fontAt(0),emphasized);assert.equal(await fontAt(2),emphasized);
   // 12. Audience preference survives read mode, but its marks must not.
   await page.evaluate(()=>window.AIWiseLab.showAudience(true));

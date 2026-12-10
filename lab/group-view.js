@@ -7,7 +7,7 @@
    gone on reload. Nothing is kept anywhere else. The frame is opened with fixed=1 so
    the page does not remember the course.
    This file is the hub: it owns the frame, the model, the selection and the editing
-   window, and publishes them as window.AIWiseLab. The contents bar (contents.js) and
+   window, and publishes them as window.AIWiseLab. The map (contents.js) and
    the side area (side-area.js) listen to it. See docs/lab-build-plan.md. */
 (() => {
   'use strict';
@@ -193,11 +193,25 @@
     }
     return [...lines.values()];
   }
-  // Takes one line back. What was built on something added goes with it. The page is read again, so what remains is replayed in order.
+  /* Takes one line back. What was built on something added goes with it, and what was
+     built on that in turn: a copy of the copy, the wording typed into it, a part added
+     inside it (R12). A step that also reaches other parts keeps those. A move that only
+     named the thing as its neighbour keeps its other neighbour. The page is read
+     again, so what remains is replayed in order. */
   function undo(k) {
     const line = changes().find(line => line.key === k); if (!line) return;
     for (const [op, id] of line.parts) op.targets = op.targets.filter(target => target !== id);
-    if (line.added) state.ops = state.ops.filter(op => !JSON.stringify([op.targets, op.of, op.after, op.before]).includes('"' + line.added + '/'));
+    if (line.added) {
+      const gone = [line.added], of = name => typeof name === 'string' && gone.some(id => name.startsWith(id + '/'));
+      for (let found = true; found;) {
+        found = false;
+        for (const op of state.ops) if (op.type === 'add' && !gone.includes(op.targets[0]) && (of(op.of) || of(op.after))) { gone.push(op.targets[0]); found = true; }
+      }
+      for (const op of state.ops) {
+        op.targets = op.targets.filter(id => !gone.includes(id) && !of(id));
+        if (op.type === 'move') { for (const side of ['before', 'after']) if (of(op[side])) op[side] = null; if (!op.before && !op.after) op.targets = []; }
+      }
+    }
     state.ops = state.ops.filter(op => op.targets.length);
     state.target = {section: state.section, top: frame.contentWindow.scrollY}; emit('edits'); load();
   }
@@ -381,7 +395,7 @@
       + '[data-lab-edit] [data-slot-type="prompt-example"]:empty::before{content:"Add an example";display:block;padding:8px 12px;color:#59636e}'
       // While editing, a double-click opens the window; it should not also select a word on the page.
       + '[data-lab-edit] [data-lab-item]{cursor:pointer;user-select:none;-webkit-user-select:none}'
-      // A section reached from the contents bar stops below the page's own sticky header.
+      // A section reached from the map or a bookmark stops below the page's own sticky header.
       + 'section.section{scroll-margin-top:64px}'
       // The page's floating feedback button and course switch would sit on top of the marks; the lab has its own course control.
       + '.fb-widget,.aiwise-course-switch{display:none!important}';
@@ -802,9 +816,9 @@
   frame.addEventListener('load', () => {
     let where;
     try { where = frame.contentWindow.location; if (!frame.contentDocument?.body?.childElementCount) return; }
-    catch { state.model = null; say('The frame left the module pages. Choose a page in the contents bar.', true); render(); emit('page'); return; }
+    catch { state.model = null; say('The frame left the module pages. Open the Map to choose a page.', true); render(); emit('page'); return; }
     const file = where.pathname.split('/').pop(), chapter = Object.keys(G.PAGES).find(id => G.PAGES[id].file === file), query = new URLSearchParams(where.search);
-    if (!chapter) { state.model = null; say('This page is outside C1 to C3. Choose a page in the contents bar.', true); render(); emit('page'); return; }
+    if (!chapter) { state.model = null; say('This page is outside C1 to C3. Open the Map to choose a page.', true); render(); emit('page'); return; }
     const pinned = query.get('fixed') === '1' && query.get('lang') === 'en' && query.get('course') === courseId(course());
     if (chapter !== state.chapter) { state.chapter = chapter; if (where.hash) state.target = {section: where.hash.slice(1)}; }
     if (!pinned && !state.repinned) { state.repinned = true; load(); return; }
@@ -821,7 +835,7 @@
   }
   function adoptPiece(piece) { piece.section = state.model.sections.find(section => section.node.contains(piece.node)) || null; state.model.pieces.push(piece); return piece; }
   // What actions.js needs from the hub.
-  const hub = {items, picked, words, record, adopt, adoptPiece, wholeOf, whoOf, placeOf, select, close, preview, say, emit,
+  const hub = {items, picked, words, edge, record, adopt, adoptPiece, wholeOf, whoOf, placeOf, select, close, preview, say, emit,
     format: node => format(node, frame.contentWindow), refresh() { render(); state.later?.(); },
     // Lets a click the lab makes on the page's own tabs pass without choosing a part.
     quietly(run) { state.revealing = true; try { run(); } finally { state.revealing = false; } }};

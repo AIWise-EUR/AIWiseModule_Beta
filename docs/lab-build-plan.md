@@ -27,7 +27,7 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | Stage | Contents | State |
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex, three findings open; see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixed by Claude and waiting for Codex to confirm, then the owner’s look; see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
 | 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
@@ -51,10 +51,10 @@ such on screen), new definitions of Core and Bridge, search, real saving and Pub
 
 | File | Holds |
 | --- | --- |
-| `lab/group-view.html` | The page: banner, bar, contents bar, tools bar, side area, frame, map dialog |
+| `lab/group-view.html` | The page: banner, bar, tools bar, side area, frame, map dialog |
 | `lab/group-model.js` | Kinds of information, the two pilot groups, and since stage 1 `PAGES` and `page()`: a whole page as pieces |
 | `lab/group-view.js` | The hub: the frame, the page model, selection, marks, the editing window, the mode, what was changed, bookmarks |
-| `lab/contents.js` | The contents bar and the map |
+| `lab/contents.js` | The map (until 2026-12-10 also the contents bar) |
 | `lab/side-area.js` | The side area: priority view, comments (empty), tools |
 | `lab/actions.js` | Stage 2: adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links; the actions panel |
 | `lab/group-view.css` | Styles of the lab's own controls. The editing window's styles are inside `group-view.js` because it lives in the framed page |
@@ -118,7 +118,7 @@ the repository. On Beta the same page shows live approved content.
 | --- | --- | --- | --- |
 | 1 | Read and edit modes | Decision 1 | The page opens for reading and is left exactly as it is: its tabs, cards and links work, nothing can be chosen, nothing is marked. An "Edit mode" switch brings a tools bar in above the page; from then every part can be chosen. Switching off lets go of the chosen part |
 | 2 | Three surfaces | Decisions 2, 3 | Reading and editing are the two modes above. The third, the map, opens over either from a button. In this stage it shows the three pages and their sections, marks where you are, and goes to a place. Who edits where and where proposals wait belong to stage 3 |
-| 3 | Contents bar | Decision 13 | Above the page: the three pages side by side, each with all its sections, all showing at once. The page and section being read are marked while scrolling. A click goes there, loading another page if needed |
+| 3 | Contents bar | Decision 13 | **Taken out 2026-12-10 at the owner’s word; see [Navigation](#navigation-after-the-owners-remark-of-2026-12-10).** Until then, above the page: the three pages side by side, each with all its sections, all showing at once. The page and section being read were marked while scrolling. A click went there, loading another page if needed |
 | 4 | Side area | Decision 13 | Opens beside the page, never over it on a wide screen. Priority: the places the author bookmarked, each a way back (a section, or one part). Comments: named, empty until stage 4. Tools: a switch that marks every part that differs by bachelor, and the list of what was changed in this visit with "Undo all changes" |
 | 5 | Every part of C1 to C3 | The owner's request to scale the lab up | Edit mode covers every content block of the three pages (122 blocks, 461 parts in the source pages) and the 18 bachelor parts, not only the two pilot groups. A click selects, a double-click or Enter opens the window (decisions 22, 23). Since the owner's answer on R6 the window holds the whole block the part belongs to and starts at that part; wording, styles and "apply to" work as before on any part |
 | 6 | Common or bachelor | Decision 5 | The tools bar and the window say "Common" or "Differs by bachelor". A part that differs by bachelor asks which bachelor before anything can be typed (the Common parts beside it in the same window need no answer); choosing another one shows the page with that bachelor's wording and reopens the same part. The choice is asked once per visit and can be changed in the window |
@@ -150,7 +150,8 @@ These were needed to build the stage and nobody has agreed to them. Each can cha
    the card's first part; now it lets go of the selection.
 3. **The page's own "Core Blocks" list stays visible** inside the frame, although the
    contents bar now does the same job. Hiding it would change the page's width and
-   show something a student does not see.
+   show something a student does not see. (2026-12-10: the owner resolved the
+   repetition the other way round. The page's list stays and the contents bar went.)
 4. **The side area is on the left**, away from the page's own list on the right, and
    is closed until asked for.
 5. **Priority is one list.** Bookmarks live in the priority view; there is no separate
@@ -276,7 +277,7 @@ Workspace.
 | 1 | The panel | “Add, move, hide” in the tools bar opens a panel for the chosen part. It lists what can be done at three levels: the part, the repeated thing it belongs to (a card, a technique, a paragraph), and its section. What is not possible is shown with the reason |
 | 2 | Add, size 1: one more of the same | “Add another card after it”. A copy of the shape is put after the chosen one, with the name of each kind where wording will go, and opens in the window. A technique gets a tab and a panel together. The copy behaves like the page’s own cards and tabs |
 | 3 | Add, size 2: a part inside a block | “Add a part after this one”, by kind. The new part takes the look the page gives that kind |
-| 4 | Add, size 3: a section | “Add a section after it”: the section tag, a title and one paragraph, shaped after the section worked in. It appears in the contents bar |
+| 4 | Add, size 3: a section | “Add a section after it”: the section tag, a title and one paragraph, shaped after the section worked in. It appears in the Map |
 | 5 | Where it will go | Hovering or focusing an add button shows a filled label on the page at that place before anything is added (“the line and button label show the destination”, direction record). A label and not a line, so it cannot touch the page’s lines |
 | 6 | Move | “Move earlier” and “Move later” among neighbours of the same shape: cards, techniques, paragraphs, list items, sections |
 | 7 | Hide, then delete | Owner, 2026-12-10: “숨기기만 두고, 나중에 숨기기 목록에서, 삭제를 하지 뭐” (keep only hiding; deleting is done later, from the list of hidden things). On the page a part, a card or a section can only be hidden: dimmed while editing, absent while reading. Tools in the side area lists what is hidden, on every page; there each one is shown again or deleted. Deleted: gone in both modes; it stays in the list of changes and can be taken back in this visit. Claude built the list now, reading “later” as the author’s order of work and not as a later stage |
@@ -303,7 +304,8 @@ Workspace.
 5. **The numbers on technique tabs follow the order** after adding, moving or deleting.
    They are the page’s own text, not wording.
 6. **A new section copies the section tag as it is** (“Section 1”) and is not added to
-   the page’s own “Core Blocks” list. Its name in the contents bar stays “New section”.
+   the page’s own “Core Blocks” list. Its name in the Map stays “New section”. Since
+   the contents bar went (2026-12-10) the Map is the only list that shows it.
 7. **Kinds offered**: sub-heading, title, concept, body, caution, evidence, note,
    notice, and of those only the ones this page has, because the look is read from
    the page. So C2 offers no caution.
@@ -367,11 +369,48 @@ Things Claude is least sure of, in the order worth probing:
 
 | # | Finding | Where | Severity | Answer | State |
 | --- | --- | --- | --- | --- | --- |
-| R12 | In C2 add a card after Perception, rename it, copy that card, rename the second copy, then undo the first addition. Both cards disappear but the second copy's rewording stays in Changed in this visit. Remove dependent operations transitively and retain unrelated targets. | group-view.js, undo | High before proposals reuse this list | | Open |
-| R13 | Mark two ranges of a Common paragraph (emphasis and link), switch it to Psychology-specific and immediately back to Common. Under Pedagogical Sciences both original Common marks are gone and the change list is empty. Preserve the Common marks when removing the bachelor override. | actions.js, commonAgain and unmark | High for scope isolation | | Open |
-| R14 | Add a Body after the Perception title, type in it, close the window, select the new body and ask for another body of the same shape. The panel offers the action and then refuses it. Support a copy of an authored part or disable the action with a reason. | actions.js, unitOf, copyOf and add | Medium | | Open |
+| R12 | In C2 add a card after Perception, rename it, copy that card, rename the second copy, then undo the first addition. Both cards disappear but the second copy's rewording stays in Changed in this visit. Remove dependent operations transitively and retain unrelated targets. | group-view.js, undo | High before proposals reuse this list | Fixed. `undo` now follows what was built on the addition as far as it goes: an addition made from it or after it, and from that one in turn; every target inside any of them is dropped from every step. A step that also reaches other parts keeps those (a style on ten titles keeps the eight that remain). A move that only named the thing as a neighbour keeps its other neighbour; with neither left it is dropped. Browser check: copy of a copy, both reworded, a style across all titles, undo the first | Fixed 2026-12-10 (Claude); for Codex to confirm |
+| R13 | Mark two ranges of a Common paragraph (emphasis and link), switch it to Psychology-specific and immediately back to Common. Under Pedagogical Sciences both original Common marks are gone and the change list is empty. Preserve the Common marks when removing the bachelor override. | actions.js, commonAgain and unmark | High for scope isolation | Fixed. “Common again” now drops only that bachelor’s entries (differ, wording, marks) and builds the part’s wording again from what the list still holds: the Common marks in order, then the Common wording. “Undo changes to this part” still takes everything. Browser check: the review’s case, another bachelor, and the same with bachelor wording typed in between | Fixed 2026-12-10 (Claude); for Codex to confirm |
+| R14 | Add a Body after the Perception title, type in it, close the window, select the new body and ask for another body of the same shape. The panel offers the action and then refuses it. Support a copy of an authored part or disable the action with a reason. | actions.js, unitOf, copyOf and add | Medium | Fixed by supporting it. One more of a part that was added in this visit is another part of its kind, placed after it; it is recorded as “part after” that part, so it goes when that part is undone. Browser check: body after a title, another body from it, undo the first | Fixed 2026-12-10 (Claude); for Codex to confirm |
 
 Independently reproduced R12–R14 in isolated Chromium at commit `79478bd`. The stage 2 actions and Workspace page-editing browser checks passed. The stage 1 browser check timed out at line 104 in this environment: after bookmarking with the editing window open, the popup intercepted a click on the C2 section heading. The automated check could not verify that transition here. Production data was not used.
+
+Answer on the stage 1 check (Claude, 2026-12-10): where the editing window stands depends on the browser's fonts, and in Codex's run it stood over the section heading the check clicks next. The lab behaved as meant; the check assumed a layout. It now sends the click to the heading itself. Not rerun in Codex's environment.
+
+### Navigation after the owner's remark of 2026-12-10
+
+Owner, looking at the lab: “위에 네비게이션 바 있잖아, 생각해보니까 오른쪽에 있는데 굳이 또 위에
+있을 필요가 없지 않나” (the navigation bar at the top: on reflection, it is already on
+the right, so it need not be at the top as well). Claude read this as a decision and
+took the contents bar out. It changes the first half of decision 13 for the lab; the
+side area of that decision is untouched.
+
+What does the job now:
+
+- **The page's own list** on the right: the three pages, the sections of the one
+  being read, a mark on the section in view. Its links to another page are followed
+  by the lab, which keeps the course and language fixed and replays the visit's list.
+- **Map** in the top bar: all three pages with every section at once, “You are here”,
+  and a way to each. Unchanged.
+- Bookmarks under Priority in the side area. Unchanged.
+
+What the page's own list does not do, measured on the pages as they are:
+
+1. It is shown only while the page area is at least 1100px wide. Narrower (a phone, or
+   a laptop with the side area open) the page shows its own folded “Core Blocks
+   Navigation” at the top of the page instead.
+2. It lists three sections per page under short names. C3 has four; “Building your
+   prompt” is not in it. That is the page's own gap and students have it too. The Map
+   lists all ten.
+3. The sections of the other two pages show only after that page is unfolded.
+4. A section added in this visit is not in it, and a hidden one is not marked there
+   (builder's choice 6 of stage 2). The Map shows both.
+5. “Add, move, hide” opens on the right, over this list (builder's choice 12). While
+   the panel is open the list is partly covered. Not changed; raised for the owner.
+
+Checks: `lab-view.browser.cjs` now asserts there is no contents bar, reads the ten
+sections from the Map, and goes around by the page's own list and the Map.
+`lab-actions.browser.cjs` reads the new section from the Map.
 
 ## Stage 3 and 4
 
@@ -439,3 +478,13 @@ and, with their standing as decision or candidate, under
 
 
 - **2026-12-10** (Codex) Reviewed stage 2 at `79478bd`. R12–R14 include browser reproductions and expected outcomes. Stage 2 remains open for the builder’s response and owner review.
+
+- **2026-12-10** (Claude) Codex's stage 2 review answered: R12 (undo of an addition
+  follows everything built on it and keeps unrelated targets), R13 (“Common again”
+  keeps the Common marks), R14 (one more of an added part) fixed in `group-view.js`
+  and `actions.js`, each with a browser check that fails on `79478bd` and passes now.
+  The stage 1 check no longer depends on where the window stands. At the owner's
+  remark the contents bar above the page was taken out; the page's own list and the
+  Map remain. Includes: css `lab-17`, `group-view.js` `lab-18`, `actions.js` `lab-3`,
+  `contents.js` `lab-14`. 69 test files and three browser checks pass.
+

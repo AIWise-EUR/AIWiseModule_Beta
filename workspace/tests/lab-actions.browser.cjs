@@ -20,6 +20,7 @@ const server=http.createServer((req,res)=>{
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
+  const goTo=(chapter,section='')=>page.evaluate(([chapter,section])=>window.AIWiseLab.go({chapter,section}),[chapter,section]);
   const ready=async(chapter,bachelor)=>{await page.waitForFunction(([c,b])=>{const lab=window.AIWiseLab;return lab?.state.model?.chapter===c&&(!b||lab.bachelor().id===b);},[chapter,bachelor]);await page.waitForTimeout(400);};
   const shot=async name=>{if(shots){await page.waitForTimeout(500);await page.screenshot({path:path.join(shots,name+'.png')});}};
   const inWindow=(fn,arg)=>inner().evaluate(([source,value])=>new Function('box','value','return ('+source+')(box,value)')(document.querySelector('[data-lab-popup]').shadowRoot.querySelector('.box'),value),[fn.toString(),arg]);
@@ -87,8 +88,8 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await cards(),[first[0],first[1]+' (hidden)','Attention',first[2],first[3]],'the deleted card is back; everything else is replayed');
 
   // 6. Another page and back: the list is replayed.
-  await page.click('.lab-toc [data-chapter="c1"][data-section=""]');await ready('c1');
-  await page.click('.lab-toc [data-chapter="c2"][data-section="section-2"]');await ready('c2');
+  await goTo('c1');await ready('c1');
+  await goTo('c2','section-2');await ready('c2');
   assert.deepEqual(await cards(),[first[0],first[1]+' (hidden)','Attention',first[2],first[3]]);
   // Taking back what was added takes what was done to it along.
   await page.click('#lab-side [data-back="0"]');await ready('c2');
@@ -147,8 +148,8 @@ const server=http.createServer((req,res)=>{
   await pick(0,4,2);await shot('lab2-6-marks');
   // The marks come back after another page, and go when the part is put back.
   await closeWindow();
-  await page.click('.lab-toc [data-chapter="c1"][data-section=""]');await ready('c1');
-  await page.click('.lab-toc [data-chapter="c2"][data-section="section-2"]');await ready('c2');
+  await goTo('c1');await ready('c1');
+  await goTo('c2','section-2');await ready('c2');
   assert.equal(await inner().evaluate(()=>document.querySelectorAll('.fn-card-body [data-lab-mark]').length),2);
   assert.equal(await bodyText(),common);
   await inner().click('.fn-card-title');await inner().dblclick('.fn-card-body');
@@ -157,8 +158,56 @@ const server=http.createServer((req,res)=>{
   assert.equal(await bodyText(),common);assert.deepEqual(await ops(),[]);
   await closeWindow();
 
+  // 9b. The stage 2 review. R13: a part made different for one bachelor and Common again keeps its Common marks, for every bachelor.
+  const chooseBody=async()=>{await inner().evaluate(()=>document.querySelector('.fn-card').classList.add('open'));await inner().click('.fn-card-body');};
+  const marks=()=>inner().evaluate(()=>[...document.querySelectorAll('.fn-card-body [data-lab-mark]')].map(mark=>mark.getAttribute('data-lab-mark')));
+  await inner().dblclick('.fn-card-body');await pick(0,6);await inWindow(box=>box.querySelector('[data-mark="emphasis"]').click());
+  await pick(0,5,1);await inWindow(box=>box.querySelector('[data-mark="link"]').click());
+  await inWindow(box=>{const input=box.querySelector('.linkrow input');input.value='example.org/page';box.querySelector('[data-link-add]').click();});
+  await closeWindow();
+  await chooseBody();await openPanel();await act('differ','part');
+  assert.equal(await page.textContent('#lab-actions [data-act="differ"]'),'Common again');
+  await act('differ','part');
+  assert.deepEqual([await marks(),await ops(),await bodyText()],[['emphasis','link'],['inline','inline'],common]);
+  await page.selectOption('#lab-course','pedagogical-sciences.inleiding');await ready('c2','pedagogical-sciences');
+  assert.deepEqual([await marks(),await bodyText()],[['emphasis','link'],common],'another bachelor still has the Common marks');
+  await page.selectOption('#lab-course','psychology.aws1');await ready('c2','psychology');
+  // The bachelor's own wording and marks go; the Common ones underneath stay.
+  await chooseBody();await openPanel();await act('differ','part');
+  await chooseBody();await inner().dblclick('.fn-card-body');await type('Psychology only.',2);await closeWindow();
+  assert.deepEqual(await ops(),['inline','inline','differ','words']);
+  await chooseBody();await openPanel();await act('differ','part');
+  assert.deepEqual([await marks(),await ops(),await bodyText()],[['emphasis','link'],['inline','inline'],common]);
+  await chooseBody();await inner().dblclick('.fn-card-body');await inWindow(box=>box.querySelector('[data-reset]').click());await closeWindow();
+  assert.deepEqual([await marks(),await ops()],[[],[]]);
+
+  // R12: taking back an addition takes along what was built on it, however far: a copy of the copy and the wording typed into that.
+  const back=async label=>{const at=(await changes()).findIndex(line=>line.startsWith(label));assert.notEqual(at,-1,label);if(!await page.isVisible('#lab-side'))await page.click('#lab-side-open');await page.click('#lab-side [data-tab="tools"]');await page.click('#lab-side [data-back="'+at+'"]');await ready('c2');};
+  await inner().click('.fn-card-title');await openPanel();await act('copy','unit');await type('One');await closeWindow();
+  await inner().click('.fn-card[data-lab-added] .fn-card-title');await openPanel();await act('copy','unit');await type('Two');await closeWindow();
+  assert.deepEqual([(await cards()).slice(0,3),await ops()],[[first[0],'One','Two'],['add','words','add','words']]);
+  // A step that reaches other parts as well keeps those.
+  await page.evaluate(()=>{const lab=window.AIWiseLab,titles=lab.hub.items().filter(item=>item.node.matches('.fn-card-title'));lab.hub.record('style','',titles.map(item=>({id:item.id,place:lab.hub.placeOf(item)})),{look:'emphasis'});});
+  const styled=await page.evaluate(()=>window.AIWiseLab.state.ops.at(-1).targets.length);
+  await back('Added: card after “'+first[0]+'”');
+  assert.deepEqual([await cards(),await ops(),await page.evaluate(()=>window.AIWiseLab.state.ops[0].targets.length)],[first,['style'],styled-2]);
+  assert.equal((await changes()).some(line=>/One|Two|added/.test(line)),false,'nothing of either card is left in the list');
+  await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
+
+  // R14: one more of a part that was added in this visit is another part of its kind, after it.
+  await inner().click('.fn-card-title');await openPanel();await act('part','part','body');await type('First added');await closeWindow();
+  await inner().click('[data-lab-added]');await openPanel();
+  assert.equal(await page.textContent('#lab-actions [data-act="copy"][data-level="unit"]'),'Add another body after it');
+  await act('copy','unit');await type('Second added');await closeWindow();
+  assert.deepEqual(await inner().evaluate(()=>[...document.querySelectorAll('[data-lab-added]')].map(node=>node.textContent+'|'+node.getAttribute('data-lab-kind')+'|'+(node.previousElementSibling.textContent.trim().slice(0,11)))),['First added|body|Perception','Second added|body|First added']);
+  assert.deepEqual(await ops(),['add','words','add','words']);
+  // And it goes with the part it was added after.
+  await back('Added: body after “'+first[0]+'”');
+  assert.deepEqual([await inner().evaluate(()=>document.querySelectorAll('[data-lab-added]').length),await ops()],[0,[]]);
+  if(await page.isVisible('#lab-side'))await page.click('#lab-side [data-close]');
+
   // 10. C3: a seventh technique, with a tab and a panel of its own.
-  await page.click('.lab-toc [data-chapter="c3"][data-section="section-1"]');await ready('c3');
+  await goTo('c3','section-1');await ready('c3');
   const techniques=()=>inner().evaluate(()=>{const panel=document.querySelector('.technique-panel');return {tabs:[...panel.querySelectorAll('.technique-tab')].filter(tab=>getComputedStyle(tab).display!=='none').map(tab=>tab.textContent.replace(/\s+/g,' ').trim()),panes:panel.querySelectorAll('.technique-pane').length,active:panel.querySelector('.technique-pane.active .technique-pane-title')?.textContent.trim()};});
   const before=await techniques();assert.equal(before.tabs.length,6);
   await inner().click('.technique-tab-label');await openPanel();
@@ -196,13 +245,17 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await inner().evaluate(()=>{const section=document.querySelector('section[data-lab-added]');return {after:section.previousElementSibling.id,children:[...section.children].map(child=>child.tagName.toLowerCase()+(child.classList[0]?'.'+child.classList[0]:'')),title:section.querySelector('h3').textContent.trim()};}),
    {after:'section-1',children:['div.section-tag','h3','div.section-body'],title:'Section title'});
   await type('Limits of prompting');await closeWindow();
-  assert.deepEqual(await page.$$eval('.lab-chapter[data-current] ol button',buttons=>buttons.map(button=>button.textContent)).then(list=>list[1]),'New section');
-  await page.click('.lab-toc [data-chapter="c3"][data-section="section-2"]');await page.waitForTimeout(700);
-  await page.click('.lab-chapter[data-current] ol li:nth-child(2) button');await page.waitForTimeout(700);
+  // The Map lists the new section where it stands, and goes to it.
+  const mapped=async()=>{await page.click('#lab-map-open');return page.$$eval('#lab-map section:nth-child(3) li span',names=>names.map(name=>name.textContent));};
+  assert.equal((await mapped())[2],'New section');
+  await page.click('#lab-map [data-close]');
+  await goTo('c3','section-2');await page.waitForTimeout(700);
+  await page.click('#lab-map-open');await page.click('#lab-map section:nth-child(3) li:nth-child(3) button');await page.waitForTimeout(700);
   assert.equal(await page.evaluate(()=>window.AIWiseLab.state.section),await inner().evaluate(()=>document.querySelector('section[data-lab-added]').id));
-  // Moving a section moves it in the contents too; taking the tab bar past its space is reported, not prevented.
+  // Moving a section moves it in the Map too; taking the tab bar past its space is reported, not prevented.
   await inner().click('section[data-lab-added] h3');await openPanel();await act('later','section');
-  assert.deepEqual(await page.$$eval('.lab-chapter[data-current] ol button',buttons=>buttons.map(button=>button.textContent)).then(list=>list[2]),'New section');
+  assert.equal((await mapped())[3],'New section');
+  await page.click('#lab-map [data-close]');
   assert.deepEqual(await changes(),['Added: technique after “Clear Instruction” [added]','Tab label: Constraints [reworded]','Added: caution after “Title” [added]','Caution: Too many constraints leave no room. [reworded]','Added: section after “Designing the input” [added]','Section title: Limits of prompting [reworded]','Moved: section “New section” [moved]']);
   // All of it survives another bachelor being shown, since none of it is one bachelor's.
   await page.selectOption('#lab-course','dpas.dpas-skills');await ready('c3','dpas');

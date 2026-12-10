@@ -23,8 +23,10 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 
 - The page opens for reading and is left as it is. The "Edit mode" switch brings a
   tools bar in above the page; from then every part of the page can be chosen.
-- The contents bar lists C1 to C3 with all their sections at once and goes to them.
-  "Map" shows the same places as an overview and marks where you are.
+- Getting around is the page's own list on the right, as a student has it; the lab
+  follows its links to the other pages. "Map" shows C1 to C3 with all their sections
+  at once, marks where you are and goes there. Until 2026-12-10 the same list also
+  stood as a bar above the page; the owner took it out as a repetition.
 - "Side area" opens beside the page: the places you bookmarked (Priority), comments
   (empty for now) and tools: a switch that marks the parts that differ by bachelor,
   and the list of what was changed in this visit.
@@ -67,7 +69,7 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 `&course=<id>` chooses the course whose bachelor wording is shown.
 
 Files: `group-view.js` is the hub (frame, model, selection, editing window, mode, the
-list of what was done); `contents.js` is the contents bar and the map; `side-area.js`
+list of what was done); `contents.js` is the map; `side-area.js`
 is the side area; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel). They
 talk through `window.AIWiseLab`, described in the build record.
 

@@ -1,6 +1,8 @@
-/* Prototype only. The contents bar above the page: the whole table of contents of C1
-   to C3 at once (decision 13), each entry a way to get to that place. The same list
-   is what the map shows in this stage: where you are, and a way there (decision 3).
+/* Prototype only. The map: the whole table of contents of C1 to C3 at once, where you
+   are, and a way to each place (decision 3). Until 2026-12-10 the same list also stood
+   as a bar above the page (decision 13). The owner took the bar out: the page has its
+   own list of the three pages on the right, and a second one above it is not needed.
+   Getting around is now the page's own list, and this map for the whole at once.
    Who is editing where and where proposals wait come later; see docs/lab-build-plan.md.
    Titles are not kept here. Which sections exist is read from the three page files,
    and their names from the page shown: its own chapter list names all three pages,
@@ -8,7 +10,7 @@
 (() => {
   'use strict';
   const lab = window.AIWiseLab, {state, G, escape} = lab;
-  const bar = document.querySelector('.lab-contents'), map = document.querySelector('#lab-map'), opener = document.querySelector('#lab-map-open');
+  const map = document.querySelector('#lab-map'), opener = document.querySelector('#lab-map-open');
   const text = node => (node?.textContent || '').replace(/\s+/g, ' ').trim();
   const toc = Object.fromEntries(Object.keys(G.PAGES).map(id => [id, {title: G.PAGES[id].label, sections: []}]));
   function read() {
@@ -27,17 +29,7 @@
     toc[state.chapter].sections = model.sections.filter(section => section.id && section.off !== 'deleted').map(section => ({id: section.id, title: (short.get(section.id) || section.title) + (section.off === 'hidden' ? ' (hidden)' : '')}));
     toc[state.chapter].read = true;
   }
-  const entry = (chapter, section, label, current) => '<button type="button" data-chapter="' + chapter + '" data-section="' + escape(section) + '"' + (current ? ' aria-current="' + current + '"' : '') + '>' + escape(label) + '</button>';
-  function render() {
-    bar.innerHTML = '<ol class="lab-toc">' + Object.entries(toc).map(([id, page]) => '<li class="lab-chapter"' + (id === state.chapter ? ' data-current' : '') + '>'
-      + entry(id, '', page.title, id === state.chapter ? (state.section ? 'page' : 'location') : '')
-      + (page.sections.length ? '<ol>' + page.sections.map(section => '<li>' + entry(id, section.id, section.title, id === state.chapter && section.id === state.section ? 'location' : '') + '</li>').join('') + '</ol>' : '')
-      + '</li>').join('') + '</ol>';
-    // On a narrow screen the row scrolls sideways; the place being read is brought into it.
-    const now = bar.querySelector('[aria-current=location]');
-    if (now && bar.scrollWidth > bar.clientWidth) { const a = now.getBoundingClientRect(), b = bar.getBoundingClientRect(); if (a.left < b.left + 12 || a.right > b.right - 12) bar.scrollLeft += a.left - b.left - 12; }
-    if (map.open) draw();
-  }
+  const render = () => { if (map.open) draw(); };
   function draw() {
     map.innerHTML = '<div class="lab-map-head"><h2 id="lab-map-title">Map</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
       + '<p class="lab-map-note">“Map” is a working name. In this stage it shows where you are and takes you to a place. Who is editing where, and where proposals are waiting, come in a later stage.</p>'
@@ -52,7 +44,6 @@
     if (button) lab.go({chapter: button.dataset.chapter, section: button.dataset.section});
     return button;
   };
-  bar.addEventListener('click', follow);
   opener.addEventListener('click', () => { draw(); map.showModal(); });
   map.addEventListener('click', event => { if (event.target === map || event.target.closest('[data-close]') || follow(event)) map.close(); });
   for (const type of ['page', 'structure']) lab.on(type, () => { read(); render(); });

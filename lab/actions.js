@@ -237,8 +237,8 @@
     hub.record('inline', hub.whoOf(item), [{id: item.id, place: hub.placeOf(item)}], op, true);
     return true;
   }
-  // Takes the marks made in this visit out of a part's wording again, and puts the wording back as the page has it.
-  function unmark(item) {
+  // The wording of a part as the page has it: no marks of this visit, nothing typed. The list is not touched.
+  function plain(item) {
     if (item.marked) {
       for (const wrap of [...item.node.querySelectorAll('[data-lab-mark]')]) wrap.replaceWith(...wrap.childNodes);
       item.node.normalize();
@@ -246,17 +246,33 @@
       item.live = item.places.map(at => run[at]); item.keys = [...item.base.keys]; item.values = [...item.base.values]; item.marked = false;
     }
     item.live?.forEach((text, i) => { text.nodeValue = item.values[i]; }); item.words = undefined;
+  }
+  // Takes every mark made in this visit out of a part's wording, the Common ones and the bachelor's.
+  function unmark(item) {
+    plain(item);
     for (const who of ['', lab.bachelor().id]) hub.record('inline', who, [{id: item.id}], null);
   }
-  // Common again: the bachelor's own wording, and marks made in it, are let go. Kind and style are not the bachelor's and stay.
+  // The wording of a part built again from what the list still holds for it: its marks in order, then what was typed.
+  function again(item) {
+    plain(item);
+    const b = lab.bachelor().id, mine = state.ops.filter(op => op.chapter === state.chapter && op.targets.includes(item.id) && (!op.who || op.who === b));
+    for (const op of mine) if (op.type === 'inline') cut(item, op);
+    const typed = mine.find(op => op.type === 'words' && op.who === hub.whoOf(item));
+    if (typed && item.live && typed.words.length === item.live.length) { item.words = [...typed.words]; item.live.forEach((text, i) => { text.nodeValue = hub.edge(item.values[i], item.words[i]); }); }
+  }
+  /* Common again: only what is the bachelor's is let go, its wording and the marks made
+     in it. What is Common stays as it was, marks and wording included, for every
+     bachelor (R13). Kind and style are Common too and stay. */
   function commonAgain(item) {
     const b = lab.bachelor().id;
-    unmark(item); differ(item, false);
-    hub.record('differ', b, [{id: item.id}], null); hub.record('words', b, [{id: item.id}], null);
+    differ(item, false);
+    for (const type of ['differ', 'words', 'inline']) hub.record(type, b, [{id: item.id}], null);
+    again(item);
   }
   // Puts a part back as the page has it. The hub then restores what is left of wording and style.
   function restore(item) {
-    if (item.differs) commonAgain(item); else unmark(item);
+    if (item.differs) commonAgain(item);
+    unmark(item);
     if (item.kind !== item.base.kind) setKind(item, null);
     hub.record('kind', '', [{id: item.id}], null);
   }
@@ -385,9 +401,13 @@
       hub.record('move', who, [{id: ref, place: about('Moved')}], {before: refOf(now[i + 1]), after: refOf(now[i - 1])}, true);
       fits(node, before); node.scrollIntoView({block: 'nearest', behavior: 'instant'});
     } else if (name === 'copy' || name === 'part' || name === 'section') {
+      /* One more of a part that was itself added in this visit (R14): it has no shape on
+         the page to copy, so it is another part of its kind, after it. */
+      const own = name === 'copy' && hub.items().find(part => part.made && part.node === at.unit), from = own || item;
+      if (own) { name = 'part'; extra = own.kind.id; }
       const id = 'new-' + (++state.made), before = name === 'copy' ? measure(node) : null;
-      const op = name === 'copy' ? {as: 'copy', of: refOf(at.unit), name: at.name} : name === 'part' ? {as: 'part', after: item.id, kind: extra} : {as: 'section', after: refOf(at.section)};
-      const label = 'Added: ' + (name === 'copy' ? at.name + ' after “' + titleOf(at.unit) + '”' : name === 'part' ? kindOf(extra).name.toLowerCase() + ' after “' + clip(item.text, 28) + '”' : 'section after “' + clip(sectionOf(at.section)?.title || 'the opening', 28) + '”');
+      const op = name === 'copy' ? {as: 'copy', of: refOf(at.unit), name: at.name} : name === 'part' ? {as: 'part', after: from.id, kind: extra} : {as: 'section', after: refOf(at.section)};
+      const label = 'Added: ' + (name === 'copy' ? at.name + ' after “' + titleOf(at.unit) + '”' : name === 'part' ? kindOf(extra).name.toLowerCase() + ' after “' + clip(from.node.textContent.replace(/\s+/g, ' ').trim(), 28) + '”' : 'section after “' + clip(sectionOf(at.section)?.title || 'the opening', 28) + '”');
       const born = add({targets: [id], ...op});
       if (!born) { hub.say('This could not be added here.', true); return; }
       hub.record('add', who, [{id, place: {chapter: state.chapter, section: born.piece.section?.id ?? '', item: born.id, scope: 'common', label, where}}], op, true);

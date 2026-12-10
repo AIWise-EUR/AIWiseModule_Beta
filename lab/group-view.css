@@ -39,18 +39,6 @@ button{cursor:pointer}
 .lab-status{margin-left:auto;font-size:13px;color:var(--soft)}
 .lab-status.is-warning{color:var(--warn)}
 
-/* The contents bar: three pages side by side, each with its sections, all showing at once. */
-.lab-contents{padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
-.lab-toc,.lab-toc ol{margin:0;padding:0;list-style:none}
-.lab-toc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}
-.lab-chapter{min-width:0}
-.lab-chapter ol{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.lab-toc button{max-width:100%;padding:2px 10px;border:1px solid transparent;border-radius:999px;background:none;font-size:13px;text-align:start;overflow-wrap:anywhere}
-.lab-chapter>button{padding-inline:8px;font-weight:700;color:#184b4e}
-.lab-chapter li button{border-color:var(--line);background:#fff}
-.lab-toc button:hover{border-color:var(--teal)}
-.lab-chapter[data-current]>button{background:var(--mist)}
-.lab-toc button[aria-current=location]{border-color:var(--deep);background:var(--deep);color:#fff}
 
 /* The tools bar comes in above the page when edit mode is switched on. */
 /* Its height and place must not change when a part is chosen: the page would move under the pointer between the two clicks of a double-click. */
@@ -151,12 +139,7 @@ button{cursor:pointer}
 .lab-map-grid button[aria-current=location]{border-color:var(--deep);background:var(--mist)}
 
 @media (max-width:760px){
-  /* On a narrow screen the contents become one row that scrolls sideways, and the side area covers the page while it is open. */
-  .lab-contents{overflow-x:auto}
-  .lab-toc{display:flex;gap:14px;width:max-content}
-  .lab-chapter{display:flex;align-items:center;gap:4px}
-  .lab-chapter ol{flex-wrap:nowrap;margin-top:0}
-  .lab-toc button{white-space:nowrap}
+  /* On a narrow screen the side area covers the page while it is open. */
   .lab-side{position:absolute;inset:0;z-index:2;width:auto;border-right:0}
   /* Less of the screen goes to the lab itself: the status line shows only when something is wrong, the hint only until a part is chosen. */
   .lab-banner{padding:6px 12px;font-size:12px}
@@ -171,11 +154,11 @@ button{cursor:pointer}
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
   .lab-tools{min-height:60px}
   .lab-bar select{font-size:16px}
-  .lab-toc button,.lab-tabs button{min-height:36px}
+  .lab-tabs button{min-height:36px}
   .lab-close,.lab-remove{width:44px;height:44px}
 }
 @media (forced-colors:active){
   .lab-bar select{appearance:auto;background:Canvas;color:CanvasText}
-  .lab-toc button[aria-current],.lab-tabs button[aria-pressed=true],.lab-tools button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+  .lab-tabs button[aria-pressed=true],.lab-tools button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
   .lab-switch[aria-checked=true] .lab-switch-track{background:Highlight}
 }
