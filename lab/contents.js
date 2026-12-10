@@ -23,7 +23,8 @@
       if (id === state.chapter) subs.forEach(sub => short.set(sub.dataset.section, text(sub)));
     });
     // The page shown: every section it has, under the short name the page uses where it has one. Its opening is reached by the page title.
-    toc[state.chapter].sections = model.sections.filter(section => section.id).map(section => ({id: section.id, title: short.get(section.id) || section.title}));
+    // A section deleted in this visit is left out; a hidden one says so. A section added in this visit is listed where it stands.
+    toc[state.chapter].sections = model.sections.filter(section => section.id && section.off !== 'deleted').map(section => ({id: section.id, title: (short.get(section.id) || section.title) + (section.off === 'hidden' ? ' (hidden)' : '')}));
     toc[state.chapter].read = true;
   }
   const entry = (chapter, section, label, current) => '<button type="button" data-chapter="' + chapter + '" data-section="' + escape(section) + '"' + (current ? ' aria-current="' + current + '"' : '') + '>' + escape(label) + '</button>';
@@ -54,7 +55,7 @@
   bar.addEventListener('click', follow);
   opener.addEventListener('click', () => { draw(); map.showModal(); });
   map.addEventListener('click', event => { if (event.target === map || event.target.closest('[data-close]') || follow(event)) map.close(); });
-  lab.on('page', () => { read(); render(); });
+  for (const type of ['page', 'structure']) lab.on(type, () => { read(); render(); });
   // The sections each page file has, so that all three pages are listed in full before they are opened.
   Object.keys(G.PAGES).forEach(id => fetch('../common/' + G.PAGES[id].file).then(response => response.ok ? response.text() : '').then(html => {
     if (toc[id].read || !html) return;

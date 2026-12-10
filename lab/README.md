@@ -18,7 +18,8 @@ What is being built here, in which stages, and how each stage is reviewed:
 ## group-view.html
 
 Shows how a team member would read a module page, switch to editing on it, and choose,
-reword and style a part.
+reword and style a part; and, since stage 2, add, move, hide or delete parts, give a
+part another kind, let it differ for one bachelor, and emphasise or link words.
 
 - The page opens for reading and is left as it is. The "Edit mode" switch brings a
   tools bar in above the page; from then every part of the page can be chosen.
@@ -43,6 +44,17 @@ reword and style a part.
   Emphasis and Subtle. "Undo changes to this part" puts back what the page has.
 - "Apply to" stands above the styles and chooses the targets of the next style click: this part only, or every part of that kind. Choosing a scope changes no content. Undo changes to this part restores only that part; Undo all changes restores the visit.
 - The tools bar says where the chosen part is: page, section and block.
+- "Add, move, hide" in the tools bar opens a panel for the chosen part. It lists what
+  can be done to the part, to the repeated thing it belongs to (a card, a technique, a
+  paragraph) and to its section: add one after it, move it earlier or later, hide it,
+  give the part another kind, or make it different for the bachelor shown.
+  What is not possible is shown with the reason. Hovering an add button shows on the
+  page where the new thing will go. Every one of these actions is a candidate for
+  discussion, and the panel says so.
+- In the window, select words in a wording box and press Emphasis or Link.
+- What is hidden is listed under Tools in the side area. There it is shown again or
+  deleted; on the page itself nothing is deleted.
+- Each step is listed under Tools in the side area and can be undone there by itself.
 - Nothing technical is shown: no block paths, no field names, no font or pixel values.
 
 | Address | Shows |
@@ -54,8 +66,9 @@ reword and style a part.
 
 `&course=<id>` chooses the course whose bachelor wording is shown.
 
-Files: `group-view.js` is the hub (frame, model, selection, editing window, mode);
-`contents.js` is the contents bar and the map; `side-area.js` is the side area. They
+Files: `group-view.js` is the hub (frame, model, selection, editing window, mode, the
+list of what was done); `contents.js` is the contents bar and the map; `side-area.js`
+is the side area; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel). They
 talk through `window.AIWiseLab`, described in the build record.
 
 How it works: the module page is opened in a frame with `fixed=1`, so it does not
@@ -95,11 +108,13 @@ the chosen size until reload.
 `workspace/tests/lab-group-model.test.cjs` checks the arrangement and the kinds
 against the source pages (no content field on C1 to C3 may be left without a kind)
 and that this folder loads no editor script and uses no browser storage.
-`workspace/tests/lab-view.browser.cjs` drives the page in a real browser; it needs
-Node, Playwright and Chrome and is not run by `checks/run-tests.sh`.
+`workspace/tests/lab-view.browser.cjs` and `workspace/tests/lab-actions.browser.cjs`
+drive the page in a real browser; they need Node, Playwright and Chrome and are not
+run by `checks/run-tests.sh`.
 
 Limits: English only; nothing is saved; the larger bachelor examples can be chosen
-but not typed. The
+but not typed. What the page's own script counts when it loads (the stepper, the
+carousel), drawings and tables cannot be added to, moved or taken out. The
 default is worked out from one page, not across C1 to C3. Inside the lab the page's
 floating feedback button and course switch are hidden, so they do not cover the
 marks and nothing is sent from here by accident.

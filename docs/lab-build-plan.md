@@ -26,8 +26,8 @@ While a stage is marked "being built", only its builder changes `lab/`.
 
 | Stage | Contents | State |
 | --- | --- | --- |
-| 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | **Reviewed by Codex 2026-12-09; R1–R4 fixed by Codex at the owner’s request and checked by Claude, who added R7–R10. R5 is accepted as the first step of stage 2. R6: the location line, a mark on the whole block, and the editing window on the whole block starting at the chosen part are built on the owner’s answers (2026-12-09). R11 found and fixed by Claude. Owner review pending.** |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | Not started. Most of it is still a candidate, not a decision |
+| 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Waiting for Codex’s review; see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
 | 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
@@ -56,28 +56,34 @@ such on screen), new definitions of Core and Bridge, search, real saving and Pub
 | `lab/group-view.js` | The hub: the frame, the page model, selection, marks, the editing window, the mode, what was changed, bookmarks |
 | `lab/contents.js` | The contents bar and the map |
 | `lab/side-area.js` | The side area: priority view, comments (empty), tools |
+| `lab/actions.js` | Stage 2: adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links; the actions panel |
 | `lab/group-view.css` | Styles of the lab's own controls. The editing window's styles are inside `group-view.js` because it lives in the framed page |
 | `workspace/tests/lab-group-model.test.cjs` | Model checks under `checks/run-tests.sh` |
 | `workspace/tests/lab-view.browser.cjs` | Real-browser check of the whole page; not run by `checks/run-tests.sh` |
+| `workspace/tests/lab-actions.browser.cjs` | Real-browser check of stage 2; not run by `checks/run-tests.sh` |
 
 A later stage adds its own file beside these and talks to the hub, instead of growing
 `group-view.js`. The hub is `window.AIWiseLab`:
 
 | Member | Use |
 | --- | --- |
-| `state` | `chapter`, `course`, `mode` (`read` or `edit`), `section`, `selected`, `editing`, `model`, `edits` (Map), `bookmarks` (array), `audience` |
-| `on(name, fn)` | Follow an event: `loading`, `page` (a page was read, or could not be), `select`, `mode`, `section`, `edits`, `bookmarks` |
+| `state` | `chapter`, `course`, `mode` (`read` or `edit`), `section`, `selected`, `editing`, `model`, `ops` (array, since stage 2; it replaces the `edits` Map), `bookmarks` (array), `audience` |
+| `on(name, fn)` | Follow an event: `loading`, `page` (a page was read, or could not be), `select`, `mode`, `section`, `edits` (the list of operations changed), `structure` (parts were added, moved or taken out), `bookmarks` |
 | `go(place)` | Go to `{chapter, section, item, course}`; loads another page or bachelor first when needed |
 | `setMode(mode)` | Switch between reading and editing |
 | `bookmark(place)`, `bookmarked(place)`, `here()` | Toggle a bookmark; the section being read as a place |
 | `showAudience(on)`, `undoAll()` | Mark the bachelor parts; put back everything changed in this visit |
+| `changes()`, `undo(key)` | The list of operations as an author reads it, one line per part or per step; take one line back |
+| `hub` | What `actions.js` needs from the hub: `items`, `picked`, `record`, `adopt`, `adoptPiece`, `wholeOf`, `select`, `refresh` and a few more. Not for other use |
+| `actions` | Set by `actions.js`: `begin`, `replay`, `mark`, `restore`, `toggle`. The hub works without it |
 | `bachelor()`, `course()`, `G`, `escape`, `clip` | The bachelor and course shown, the model, helpers |
 
 `state.model` is what `G.page()` returns, with nodes of the shown page:
 `sections[{id, title, node}]`, `pieces[{scope, path or slot, renderer, section, items}]`,
 `items[]` (every item of every piece) and `all[]` (Common items only, for styles). An
-item has `kind`, `node`, `scope`, `piece`, `text`, and when it can be typed `live`,
-`values`, `keys` or `example`.
+item has `id` (its lab identity), `kind`, `node`, `scope`, `piece`, `text`, and when it
+can be typed `live`, `values`, `keys` or `example`; `base` keeps its kind, keys and
+values as the page has them.
 
 ## How to open and check
 
@@ -96,6 +102,8 @@ Checks:
 sh checks/run-tests.sh
 PLAYWRIGHT_MODULE=/path/to/playwright-core CHROMIUM_PATH="/path/to/chrome" \
   LAB_VIEW_SHOTS=/a/folder node workspace/tests/lab-view.browser.cjs
+PLAYWRIGHT_MODULE=/path/to/playwright-core CHROMIUM_PATH="/path/to/chrome" \
+  LAB_VIEW_SHOTS=/a/folder node workspace/tests/lab-actions.browser.cjs
 ```
 
 The browser check blocks every address but its own local port, so the module page
@@ -229,12 +237,144 @@ Independent checks by Codex (2026-12-09):
 - The “blocks match the recorded structure” counter is maintenance information in the author toolbar. Move it to diagnostics, and use the space for the selected location and affected audience.
 - For the next stage, recommend a model of section → component → editable part, with kind, audience and available actions separately represented. Present actual editable/read-only capabilities at selection time. Keep existing stored paths and the four shared model exports compatible.
 
-## Stage 2 to 4
+## Stage 2: what an author can do to a part
+
+Built 2026-12-10 (Claude). The list of actions comes from
+[Points for discussion](workspace-remodel-direction.md#points-for-discussion-what-an-author-can-do-to-a-part),
+where the owner said nothing is missing from it (2026-12-08) and that all three sizes
+of adding are probably needed (2026-12-06). **Nothing else about these actions is
+decided.** The lab shows each one so that it can be looked at; the panel says so on
+screen. Decision 12 (wording and styles only, no free placement) still stands for the
+Workspace.
+
+### First: identities and a list of operations (R5)
+
+- Every part has a lab identity, `item.id`, given when the page is read: for a part
+  the page has, its storage name as before (`path#field`, or the slot); for something
+  added in this visit, `new-N/…`. A larger thing (a card, a section) is named by the
+  first part inside it and the number of steps up from it, for example
+  `c2.block-12#fn-card-title^1`.
+- What the author does is `state.ops`, an array in the order it was done. An entry has
+  `type`, `chapter`, `who` (`''` for Common, else a bachelor id), `targets` (identities)
+  and `places` (how an author would name each target, for the list of changes).
+  Types: `words`, `style`, `kind`, `differ`, `inline`, `add`, `move`, `off`.
+- A part has one entry of a type; a later one replaces it. Moves and marks inside
+  wording are kept one by one, because their order matters. One style click that
+  reaches ten parts is one entry with ten targets.
+- When a page is read, the hub replays the list: `actions.replay` first (what was
+  added, moved, taken out, re-kinded, made to differ, marked), then wording and style.
+- “Changed in this visit” and “Undo all changes” read from this list (`changes()`).
+  Each line can be taken back by itself (`undo(key)`); the page is then read again and
+  the rest replayed. Taking back something added takes along what was done to it.
+- `key()` and stored paths are unchanged for parts the page has. The four shared
+  exports of `group-model.js` are untouched; `group-model.js` did not change.
+
+### Built
+
+| # | Action | What happens |
+| --- | --- | --- |
+| 1 | The panel | “Add, move, hide” in the tools bar opens a panel for the chosen part. It lists what can be done at three levels: the part, the repeated thing it belongs to (a card, a technique, a paragraph), and its section. What is not possible is shown with the reason |
+| 2 | Add, size 1: one more of the same | “Add another card after it”. A copy of the shape is put after the chosen one, with the name of each kind where wording will go, and opens in the window. A technique gets a tab and a panel together. The copy behaves like the page’s own cards and tabs |
+| 3 | Add, size 2: a part inside a block | “Add a part after this one”, by kind. The new part takes the look the page gives that kind |
+| 4 | Add, size 3: a section | “Add a section after it”: the section tag, a title and one paragraph, shaped after the section worked in. It appears in the contents bar |
+| 5 | Where it will go | Hovering or focusing an add button shows a filled label on the page at that place before anything is added (“the line and button label show the destination”, direction record). A label and not a line, so it cannot touch the page’s lines |
+| 6 | Move | “Move earlier” and “Move later” among neighbours of the same shape: cards, techniques, paragraphs, list items, sections |
+| 7 | Hide, then delete | Owner, 2026-12-10: “숨기기만 두고, 나중에 숨기기 목록에서, 삭제를 하지 뭐” (keep only hiding; deleting is done later, from the list of hidden things). On the page a part, a card or a section can only be hidden: dimmed while editing, absent while reading. Tools in the side area lists what is hidden, on every page; there each one is shown again or deleted. Deleted: gone in both modes; it stays in the list of changes and can be taken back in this visit. Claude built the list now, reading “later” as the author’s order of work and not as a later stage |
+| 8 | Another kind | A select in the panel. The part takes the look of that kind on this page and is named by it everywhere. Only the look changes |
+| 9 | Different for one bachelor | “Different for Psychology” (the bachelor shown). From then the wording typed is that bachelor’s; the others keep the Common wording. “Common again” takes it back |
+| 10 | Emphasis and link | In the window: select words in a wording box, then Emphasis or Link (with an address). The run is split and shown as its own box |
+| 11 | What no longer fits | After adding or moving, a row that was one line and now wraps, or is newly wider than its space, is reported in the status line. It is not prevented |
+| 12 | The list of changes | Under Tools in the side area: one line per part for wording, style, kind, marks and differing; one line per thing added, moved or taken out; each with its own undo |
+
+### Builder's choices, not decisions
+
+1. **What repeats is found by shape**: the nearest element at or above the part that
+   has a neighbour with the same tag and first class name. Nothing on the pages names
+   these. Their names on screen (card, row, step, technique, column, paragraph, list
+   item) come from a short list in `actions.js`, otherwise the kind’s name or “group”.
+2. **A copy takes its shape from the page as it was read**, not from its neighbour as
+   it stands now. So wording, styles, marks and added parts of the original are not
+   copied. This answers “copy of its neighbour, or a list of templates” with the
+   first, as a candidate.
+3. **Not offered** for what the page’s own script counts when it loads (the stepper,
+   the carousel), drawings, tables and the step bar. One more would break the page.
+4. **Structure is Common.** Adding, moving, hiding and deleting apply to every
+   bachelor. Hiding something for one bachelor only is not offered.
+5. **The numbers on technique tabs follow the order** after adding, moving or deleting.
+   They are the page’s own text, not wording.
+6. **A new section copies the section tag as it is** (“Section 1”) and is not added to
+   the page’s own “Core Blocks” list. Its name in the contents bar stays “New section”.
+7. **Kinds offered**: sub-heading, title, concept, body, caution, evidence, note,
+   notice, and of those only the ones this page has, because the look is read from
+   the page. So C2 offers no caution.
+8. **Different for one bachelor is not asked through the bachelor chooser**: the button
+   names the bachelor shown, and pressing it counts as the choice of decision 5.
+   Under another bachelor the part shows no sign that it differs for one.
+9. **“Common again” lets go of that bachelor’s wording and of every mark in the part.**
+   Kind and style stay, since they are Common.
+10. **A mark cannot be taken out singly**; “Undo changes to this part” takes them all.
+    A link without `http`, `https` or `mailto` gets `https://`.
+11. **Taking one line back reads the page again.** It is slower than undoing in place
+    and cannot go wrong.
+12. **The panel sits on the right**, over the page’s own list, clear of the side area;
+    on a narrow screen above the tools bar, at most 60% of the height. Escape closes
+    it from the lab’s own controls; inside the page Escape lets go of the part.
+13. **Everyone gets every action.** Which ones only an administrator gets waits for
+    roles in stage 3.
+
+### Not in stage 2
+
+- Pictures and diagrams; a whole new page (direction record: “adding that the three
+  sizes do not cover”).
+- How adding, moving and removing appear as a proposal (stage 3).
+- Typing a bachelor example for a copied technique: the copy shows an empty
+  placeholder there.
+- A bookmark on something added does not survive that addition being undone.
+- Dutch.
+
+### Checked
+
+- `sh checks/run-tests.sh`: 69 files pass. `lab-group-model.test.cjs` now also reads
+  `actions.js` for storage and editor scripts and expects five scripts on the page.
+- `workspace/tests/lab-actions.browser.cjs` at 1440×900 (the panel also at 390×844),
+  external requests blocked: the panel and its three levels; a copied card (placeholders, typing, its
+  own open and close); moving, several steps as one; hide (edit and read), no delete
+  in the panel, delete and show again from the list of hidden things;
+  the list of changes; one line undone with the rest replayed; another page and back;
+  undoing an addition with what was done to it; another kind and back; different for
+  one bachelor across bachelors and back; emphasis and a link, replay and reset; a
+  seventh technique with its own tab and panel; a caution added inside it; a new
+  section in the contents and moved; all of it under another bachelor; the stepper
+  refused; Undo all; the panel on a narrow screen. No page errors.
+- `lab-view.browser.cjs` (stage 1) and `page-editing.browser.cjs` still pass.
+- Not checked: touch screens, screen readers, Safari and Firefox, keyboard-only use of
+  the panel beyond focus staying on the action used, very long pages of operations.
+
+### For the reviewer
+
+Things Claude is least sure of, in the order worth probing:
+
+1. Replay. Sequences that mix adding, moving and deleting with rewording and marks,
+   then another page or bachelor and back. The claim is that replay gives the page
+   the author left.
+2. Undo of one line when later lines depend on it (a move of something added, a part
+   added after a part that is then deleted).
+3. Marks inside wording typed before and after the mark, and across bachelors.
+4. Whether `hub` is too wide an opening between the two files.
+5. Whether three levels in one panel read clearly, and the names of the levels.
+
+### Review (Codex)
+
+| # | Finding | Where | Severity | Answer | State |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+## Stage 3 and 4
 
 To be filled in when each starts. The lists of items are in the Status table above
 and, with their standing as decision or candidate, under
-[Points for discussion](workspace-remodel-direction.md#points-for-discussion-what-an-author-can-do-to-a-part)
-and [Decisions: Workspace](workspace-remodel-direction.md#decisions-workspace).
+[Decisions: Workspace](workspace-remodel-direction.md#decisions-workspace) and
+[Raised in the notes](workspace-remodel-direction.md#raised-in-the-notes-not-yet-discussed).
 
 ## Log
 
@@ -273,4 +413,23 @@ and [Decisions: Workspace](workspace-remodel-direction.md#decisions-workspace).
   bar sits under the page. R11 found and fixed on the way. Includes: `group-view.css`
   `lab-14`, `group-view.js` `lab-16`. 69 test files, the lab browser check (1440 and
   390 px wide) and the page-editing browser check pass. Not checked: touch screens,
-  screen readers, Safari and Firefox. Nothing committed.
+  screen readers, Safari and Firefox.
+
+- **2026-12-10** (Claude) The owner settled the last open point of stage 1 (styles
+  for the part the cursor is in: “지금처럼”) and said to go on: “다음단계로 가보자”.
+  Stage 2 built: `lab/actions.js` (new), the hub’s list of operations in place of
+  the `edits` Map, the panel, the three sizes of adding, move, hide and delete,
+  another kind, different for one bachelor, emphasis and link, a per-line undo in
+  the side area. Includes: `group-view.css` `lab-15`, `group-view.js` `lab-17`,
+  `actions.js` `lab-1`, `contents.js` `lab-13`, `side-area.js` `lab-14`
+  (after the owner’s answer on deleting: css `lab-16`, `actions.js` `lab-2`, `side-area.js` `lab-15`). 69 test
+  files and three browser checks pass. Waiting for Codex’s review.
+
+- **2026-12-10** (Claude) Owner on taking out: only hiding on the page; deleting from
+  the list of hidden things. The panel’s Delete buttons are gone; Tools in the side
+  area has a “Hidden” list with “Show again” and “Delete”. The browser check covers it.
+
+- **2026-12-10** (Claude) Pushed at the owner’s request, as two commits: the stage 1
+  review round (Codex’s R1–R4, Claude’s R6–R11 and the whole-block window), then
+  stage 2. Codex reviews stage 2 from the second commit.
+

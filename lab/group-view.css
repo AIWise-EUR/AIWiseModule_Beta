@@ -97,12 +97,38 @@ button{cursor:pointer}
 .lab-place strong,.lab-place span{display:block;overflow-wrap:anywhere}
 .lab-place strong{font-weight:600}
 .lab-place span{font-size:12px;color:var(--soft)}
+.lab-hidden-item{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+.lab-hidden-item strong,.lab-hidden-item span{display:block}
+.lab-hidden-item span{font-size:12px;color:var(--soft)}
+.lab-hidden-acts{display:flex;gap:6px;margin-top:6px}
+.lab-hidden-acts button{padding:3px 10px;border:1px solid var(--edge);border-radius:7px;background:#fff}
+.lab-hidden-acts button:hover{border-color:var(--teal);background:var(--mist)}
+.lab-hidden-acts [data-hidden-delete]:hover{border-color:var(--warn);color:var(--warn);background:#fff}
 .lab-remove{flex:none;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:18px;line-height:1}
 .lab-remove:hover{border-color:var(--warn);color:var(--warn)}
 .lab-check{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
 .lab-check input{margin-top:3px}
 .lab-check:has(input:disabled){color:var(--soft)}
 .lab-swatch{display:inline-block;width:12px;height:12px;margin-inline-end:6px;border-radius:3px;vertical-align:-1px;background:rgba(191,135,0,.3)}
+
+/* The actions panel (stage 2): what can be done to the chosen part, its repeated thing and its section. It hangs from the tools bar over the page. */
+.lab-actions{position:fixed;z-index:40;width:min(400px,calc(100vw - 16px));overflow:auto;border:1px solid var(--edge);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgb(13 48 51 / 16%),0 2px 5px rgb(13 48 51 / 9%)}
+.lab-actions-head{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;background:var(--deep);color:#fff}
+.lab-actions-head h2{flex:1;margin:0;font-size:15px}
+.lab-actions-head .lab-close{border-color:#739292;background:transparent;color:#fff}
+.lab-actions-note{margin:0;padding:8px 14px;background:var(--bachelor-bg);font-size:12px}
+.lab-actions section{padding:10px 14px 12px;border-top:1px solid var(--line)}
+.lab-actions h3{margin:0 0 6px;font-size:13px;color:var(--teal)}
+.lab-actions h3 span{font-weight:400;color:var(--soft)}
+.lab-actions-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lab-actions-row button{padding:5px 10px;border:1px solid var(--edge);border-radius:8px;background:#fff}
+.lab-actions-row button:hover:not(:disabled){border-color:var(--teal);background:var(--mist)}
+.lab-actions-row button:disabled{opacity:.5;cursor:default}
+.lab-actions-row button[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
+.lab-actions-field{display:flex;align-items:center;gap:8px;font-size:13px}
+.lab-actions-field select{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--edge);border-radius:8px;background:#fff}
+.lab-actions-sub{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--soft)}
+.lab-actions-why{margin:6px 0 0;font-size:12px;color:var(--soft)}
 
 /* The map: an overview opened from anywhere. */
 .lab-map{width:min(900px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--edge);border-radius:14px;color:var(--ink)}
@@ -142,7 +168,7 @@ button{cursor:pointer}
   .lab-tools .lab-where{flex-basis:100%;order:1}
 }
 @media (pointer:coarse){
-  .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place{min-height:44px}
+  .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
   .lab-tools{min-height:60px}
   .lab-bar select{font-size:16px}
   .lab-toc button,.lab-tabs button{min-height:36px}

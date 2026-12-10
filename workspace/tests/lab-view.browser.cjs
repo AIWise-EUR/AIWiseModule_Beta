@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
   const ready=async(chapter,bachelor)=>{await page.waitForFunction(([c,b])=>{const lab=window.AIWiseLab;return lab?.state.model?.chapter===c&&(!b||lab.bachelor().id===b);},[chapter,bachelor]);await page.waitForTimeout(400);};
-  const state=()=>page.evaluate(()=>{const s=window.AIWiseLab.state;return {chapter:s.chapter,mode:s.mode,section:s.section,selected:s.selected,editing:s.editing,bookmarks:s.bookmarks.length,edits:s.edits.size,course:s.course};});
+  const state=()=>page.evaluate(()=>{const s=window.AIWiseLab.state;return {chapter:s.chapter,mode:s.mode,section:s.section,selected:s.selected,editing:s.editing,bookmarks:s.bookmarks.length,edits:window.AIWiseLab.changes().length,course:s.course};});
   const shot=async name=>{if(shots){await page.waitForTimeout(500);await page.screenshot({path:path.join(shots,name+'.png')});}};
   const marks=()=>inner().evaluate(()=>[...document.querySelectorAll('[data-lab-frame]')].map(mark=>mark.getAttribute('data-lab-frame')+':'+mark.getAttribute('data-lab-tone')));
   const windowOpen=()=>inner().evaluate(()=>!document.querySelector('[data-lab-popup]').hidden);
@@ -244,7 +244,7 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.textContent('.lab-where'),/^in C2 › Human vs GenAI: a functional comparison$/);
   // How far a style goes is asked above the styles, since it decides where the next style goes.
   await titles().nth(3).dblclick();
-  assert.deepEqual(await inWindow(box=>[...box.querySelectorAll('.label')].map(label=>label.textContent)),['Title','Body','Apply to','Style of the title']);
+  assert.deepEqual(await inWindow(box=>[...box.querySelectorAll('.label')].map(label=>label.textContent)),['Title','Body','Apply to','Style of the title','Selected words']);
   await shot('lab-10-where-and-scope');
   // Escape closes the window from the lab's own controls as well.
   await page.focus('#lab-map-open');await page.keyboard.press('Escape');

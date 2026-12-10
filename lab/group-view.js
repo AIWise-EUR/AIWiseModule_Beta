@@ -19,7 +19,7 @@
   const pilot = G.PILOTS[params.get('pilot')] || null;
   const state = {chapter: G.PAGES[params.get('page')] ? params.get('page') : pilot ? pilot.chapter : 'c1', course: params.get('course') || '',
     mode: pilot || params.get('mode') === 'edit' ? 'edit' : 'read', editing: false, selected: null, hover: null, section: '', audience: false,
-    bachelorChosen: false, choosing: false, target: pilot ? {selector: pilot.group} : null, edits: new Map(), bookmarks: [], model: null, registry: null, schema: null};
+    bachelorChosen: false, choosing: false, target: pilot ? {selector: pilot.group} : null, ops: [], scopes: new Map(), made: 0, bookmarks: [], model: null, registry: null, schema: null};
   const json = url => fetch(url, {cache: 'no-store'}).then(response => { if (!response.ok) throw Error(url + ' could not be read.'); return response.json(); });
   // Element positions are the same in a document and its copy, so they carry a node across.
   const position = node => { const out = []; for (; node.parentElement; node = node.parentElement) out.unshift([...node.parentElement.children].indexOf(node)); return out; };
@@ -30,9 +30,19 @@
   // Other files of the lab follow what happens here by name: loading, page, select, mode, section, edits, bookmarks.
   const listeners = {};
   const emit = type => (listeners[type] || []).forEach(listener => listener(state));
-  // What names a part between visits to a page. Storage names stay out of sight; they are used here only to find the part again.
-  const key = item => item.slot || item.path + '#' + item.keys[0];
-  const editKey = item => state.chapter + '|' + (item.slot ? bachelor().id : '') + '|' + key(item);
+  /* Every part has a lab identity, given when the page is read: for a part the page
+     has, its storage name (kept out of sight, used only to find the part again); for
+     a part added in this visit, a name made here. What the author does is kept as a
+     list of operations in memory, state.ops, in the order it was done. Each names its
+     kind, the page, whose wording it is ('' for Common, else a bachelor) and the
+     identities it applies to. Reading a page again replays the list. */
+  const key = item => item.id;
+  const whoOf = item => item.scope === 'bachelor' ? bachelor().id : '';
+  const editKey = item => state.chapter + '|' + whoOf(item) + '|' + item.id;
+  // The pieces of wording inside a node, in reading order.
+  const words = node => { const out = [], walker = node.ownerDocument.createTreeWalker(node, 4); while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) out.push(walker.currentNode); return out; };
+  // The other files of the lab that add to what the hub does (actions.js). The hub works without them.
+  const more = () => window.AIWiseLab.actions;
   const clip = (value, length = 70) => value.length > length ? value.slice(0, length).trimEnd() + '…' : value;
   // What a part says now, with what was typed in this visit.
   const says = item => item.words ? item.words.filter(Boolean).join(item.example ? ' / ' : ' ').replace(/\s+/g, ' ').trim() : item.text;
@@ -77,6 +87,7 @@
       block = 'center';
     }
     if (!node && place.selector) { node = doc.querySelector(place.selector); block = 'center'; }
+    if (!node && place.top !== undefined) { doc.defaultView.scrollTo({top: place.top, behavior: 'instant'}); state.later?.(); return; }
     if (!node && place.section !== undefined) node = model.sections.find(section => section.id === place.section)?.node;
     (node || doc.body).scrollIntoView({block, behavior: jump ? 'instant' : 'auto'});
     state.later?.();
@@ -95,15 +106,15 @@
       const swap = node => locate(live, position(node));
       model.node = live.body;
       model.sections.forEach(section => { section.node = swap(section.node); });
-      model.pieces.forEach(piece => { piece.node = swap(piece.node); piece.items.forEach(item => Object.assign(item, {piece, scope: piece.scope})); });
+      model.pieces.forEach(piece => { piece.node = swap(piece.node); piece.id = piece.path || piece.slot; piece.items.forEach(item => Object.assign(item, {piece, scope: piece.scope, id: item.slot || item.path + '#' + item.keys[0]})); });
       const every = model.items = model.pieces.flatMap(piece => piece.items);
       // A piece of wording is carried across by its place among the wording of its part, and only if it says the same there.
-      const words = node => { const out = [], walker = node.ownerDocument.createTreeWalker(node, 4); while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) out.push(walker.currentNode); return out; };
       every.forEach(item => {
         const places = item.texts ? (before => item.texts.map(text => before.indexOf(text)))(words(item.node)) : null;
         item.node = swap(item.node);
         const after = item.node && places ? words(item.node) : [];
         item.live = places && places.every((at, i) => after[at]?.nodeValue === item.values[i]) ? places.map(at => after[at]) : null;
+        item.places = item.live && places;
         if (item.piece.renderer === 'prompt-example' && item.node) {
           const data = item.slot.split('.').reduce((value, key) => value?.[key], win.AIWISE_COURSE);
           item.example = ['bad', 'good'].map(key => {
@@ -114,20 +125,29 @@
         // A bachelor part that is one run of plain text can be typed like any other wording.
         if (item.piece.renderer === 'text' && item.node) {
           const run = words(item.node);
-          if (run.length === 1) { item.live = run; item.values = [run[0].nodeValue]; item.keys = ['Text']; }
+          if (run.length === 1) { item.live = run; item.values = [run[0].nodeValue]; item.keys = ['Text']; item.places = [0]; }
         }
+        // How the page has the part, kept so that it can be put back and copied.
+        item.base = {kind: item.kind, keys: [...item.keys], values: [...(item.values || [])]};
       });
       if (model.sections.some(section => !section.node) || model.pieces.some(piece => !piece.node) || every.some(item => !item.node)) throw Error('The shown page and its copy no longer correspond.');
       // The format each part has on the page, read once before any preview changes it.
       model.all.forEach(item => { item.source = format(item.node, win); });
-      state.model = model; decorate(live);
-      // What was typed or styled earlier in this visit is shown again. It was held in memory only.
-      every.forEach(item => {
-        const kept = state.edits.get(editKey(item)), fields = item.example || item.live || [];
-        if (!kept || (kept.words && kept.words.length !== fields.length)) return;
-        item.words = kept.words && [...kept.words]; item.look = kept.look; item.all = kept.all;
-        if (item.words) { if (item.example) previewExample(item); else item.live.forEach((text, i) => { text.nodeValue = edge(item.values[i], item.words[i]); }); }
-      });
+      state.model = model; more()?.begin(live.body); decorate(live);
+      // What was done earlier in this visit is shown again by replaying the list. It is held in memory only.
+      const mine = state.ops.filter(op => op.chapter === chapter && (!op.who || op.who === bachelor().id));
+      // First what changes the page's parts themselves: what was added, moved, taken out, given another kind or marked inside its wording.
+      more()?.replay(mine);
+      const found = new Map(items().map(item => [item.id, item]));
+      for (const op of mine) for (const id of op.targets) {
+        const item = found.get(id), fields = item && (item.example || item.live || []);
+        if (!item) continue;
+        if (op.type === 'style') item.look = op.look;
+        if (op.type !== 'words' || op.who !== whoOf(item) || op.words.length !== fields.length) continue;
+        item.words = [...op.words];
+        if (item.example) previewExample(item); else item.live.forEach((text, i) => { text.nodeValue = edge(item.values[i], item.words[i]); });
+      }
+      for (const item of items()) item.all = !!state.scopes.get(editKey(item));
       model.all.forEach(item => { if (item.look) preview(item); });
       // A block whose fields are not the recorded ones is usually one that approved content has reshaped. It is counted, not treated as a fault.
       const total = model.blockPaths.length;
@@ -142,11 +162,44 @@
   }
   // Wording keeps the white space the page has around it.
   const edge = (was, value) => was.match(/^\s*/)[0] + value + was.match(/\s*$/)[0];
-  // Held in memory for this visit: what was typed or styled, so it survives a change of page or bachelor.
-  function remember(item) {
-    if (changed(item)) state.edits.set(editKey(item), {words: item.words && [...item.words], look: item.look, all: item.all, bachelor: item.slot ? bachelor().name : '', place: {...placeOf(item), course: item.slot ? state.course : undefined}});
-    else state.edits.delete(editKey(item));
+  /* One entry in the list. A part has at most one entry of a type: a later one takes
+     its place, unless `keep` says every step counts (a move, a mark inside wording).
+     `targets` are [{id, place}]: the identity, and the place as an author would name
+     it, for the list of changes. With no `data` the earlier entry is only taken out. */
+  function record(type, who, targets, data, keep = false) {
+    const ids = targets.map(target => target.id);
+    if (!keep) for (const op of state.ops) if (op.type === type && op.chapter === state.chapter && op.who === who) op.targets = op.targets.filter(id => !ids.includes(id));
+    state.ops = state.ops.filter(op => op.targets.length);
+    if (data) state.ops.push({type, chapter: state.chapter, who, targets: ids, places: Object.fromEntries(targets.map(target => [target.id, target.place])), ...data});
     emit('edits');
+  }
+  const reworded = item => !!item.words && originalWords(item).some((value, i) => value !== item.words[i]);
+  // What was typed in a part, so it survives a change of page or bachelor.
+  function remember(item) {
+    record('words', whoOf(item), [{id: item.id, place: {...placeOf(item), course: item.scope === 'bachelor' ? state.course : undefined}}], reworded(item) ? {words: [...item.words]} : null);
+  }
+  // The list as an author reads it: one line for everything done to the wording, style and kind of one part, and one line for each thing added, moved or taken out.
+  const WHAT = {words: 'reworded', style: 'styled', kind: 'kind changed', inline: 'words marked', differ: 'made to differ', add: 'added', move: 'moved', off: 'taken out'};
+  function changes() {
+    const lines = new Map();
+    for (const op of state.ops) for (const id of op.targets) {
+      const own = ['add', 'move', 'off'].includes(op.type), k = op.chapter + '|' + op.who + '|' + id + (own ? '|' + op.type : '');
+      const line = lines.get(k) || {key: k, what: [], parts: [], who: op.who && state.registry.bachelors.find(b => b.id === op.who)?.name};
+      // The place is the latest one: it carries the wording as it stands.
+      line.place = op.places[id]; line.added = op.type === 'add' ? id : line.added;
+      const what = op.type === 'off' ? op.how : WHAT[op.type] || op.type;
+      if (!line.what.includes(what)) line.what.push(what);
+      line.parts.push([op, id]); lines.set(k, line);
+    }
+    return [...lines.values()];
+  }
+  // Takes one line back. What was built on something added goes with it. The page is read again, so what remains is replayed in order.
+  function undo(k) {
+    const line = changes().find(line => line.key === k); if (!line) return;
+    for (const [op, id] of line.parts) op.targets = op.targets.filter(target => target !== id);
+    if (line.added) state.ops = state.ops.filter(op => !JSON.stringify([op.targets, op.of, op.after, op.before]).includes('"' + line.added + '/'));
+    state.ops = state.ops.filter(op => op.targets.length);
+    state.target = {section: state.section, top: frame.contentWindow.scrollY}; emit('edits'); load();
   }
   /* Styles. An author does not set font and size one by one but picks one of a few
      ready-made styles. Default is how the same kind of information looks in the other
@@ -256,6 +309,13 @@
     @media (max-width: 480px) { .tag.has-more { display: none; } }
     textarea { display: block; width: 100%; margin: 0 0 5px; padding: 7px 10px; resize: none; border: 1px solid #a9bfbd; border-radius: 7px; background: #fbfdfc; font-size: 15px; }
     textarea.is-bold { font-weight: 700; }
+    textarea.is-link { color: #0b57a4; text-decoration: underline; }
+    .tag.is-off { background: #e7eaec; color: #3f4a52; }
+    .linkrow { grid-column: 1 / -1; display: flex; gap: 6px; }
+    .linkrow[hidden] { display: none; }
+    .linkrow input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #9bb3b1; border-radius: 8px; font: inherit; color: inherit; }
+    .linkrow button { padding: 7px 12px; border: 1px solid #23575b; border-radius: 8px; background: #23575b; color: #fff; font: inherit; cursor: pointer; }
+    .choices button:disabled { opacity: .5; cursor: default; }
     .choices { display: flex; flex-wrap: wrap; gap: 4px; }
     .choices button { flex: 1 1 auto; min-height: 34px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 13px; }
     .choices button:hover { border-color: var(--teal); background: #edf4f2; }
@@ -313,6 +373,10 @@
       + '[data-lab-frame][data-lab-tone=bachelor]{background:rgba(191,135,0,.16)}'
       + '[data-lab-frame=hover]{background:rgba(9,105,218,.07)}'
       + '[data-lab-frame=whole]{border-radius:6px;background:rgba(9,105,218,.06)}'
+      + '[data-lab-frame=added]{border-radius:6px;background:rgba(26,127,55,.09)}'
+      // Taken out: a deleted part is gone; a hidden one is gone for a reader and dimmed for an author.
+      + '[data-lab-off=deleted],html:not([data-lab-edit]) [data-lab-off=hidden]{display:none!important}'
+      + '[data-lab-edit] [data-lab-off=hidden]{opacity:.35}'
       + '[data-lab-frame=hover][data-lab-tone=bachelor],[data-lab-frame=audience][data-lab-tone=bachelor]{background:rgba(191,135,0,.09)}'
       + '[data-lab-edit] [data-slot-type="prompt-example"]:empty::before{content:"Add an example";display:block;padding:8px 12px;color:#59636e}'
       // While editing, a double-click opens the window; it should not also select a word on the page.
@@ -383,7 +447,7 @@
       place();
     });
     // The styles sit at the foot of the window but belong to the part the cursor is in, so Tab goes from that part to its styles and from there on to the next part.
-    const stops = node => [...node.querySelectorAll('textarea, button:not([hidden])')];
+    const stops = node => [...node.querySelectorAll('textarea, input, button')].filter(el => !el.disabled && !el.closest('[hidden]'));
     shadow.addEventListener('keydown', event => {
       const strip = box.querySelector('[data-styles]'), now = box.querySelector('[data-current]');
       if (event.key !== 'Tab' || !strip || !now) return;
@@ -413,6 +477,17 @@
       if (item === picked()) state.box.querySelector('[data-reset]').hidden = !changed(item);
       remember(item); fit(event.target); paint(); place();
     });
+    // The words selected in a wording box: what Emphasis and Link apply to.
+    const selected = event => {
+      const field = event.target, part = items()[field.dataset?.item];
+      if (!field.matches?.('textarea') || !part?.live || part.example) return;
+      state.range = field.selectionEnd > field.selectionStart ? {item: part.index, run: Number(field.dataset.word), start: field.selectionStart, end: field.selectionEnd} : null;
+      const on = !!state.range && state.range.item === state.selected;
+      state.box.querySelectorAll('[data-mark]').forEach(button => { button.disabled = !on; });
+      if (!on) { const row = state.box.querySelector('.linkrow'); if (row) row.hidden = true; }
+    };
+    for (const type of ['select', 'keyup', 'pointerup']) shadow.addEventListener(type, selected);
+    shadow.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('.linkrow input')) { event.preventDefault(); state.box.querySelector('[data-link-add]').click(); } });
     shadow.addEventListener('focusin', event => {
       const section = event.target.closest?.('[data-part]');
       if (section && Number(section.dataset.part) !== state.selected) current(Number(section.dataset.part));
@@ -430,22 +505,33 @@
       }
       if (item && event.target.closest('[data-rechoose]')) { state.choosing = true; popup(); focusWindow(); return; }
       if (item && event.target.closest('[data-reset]')) {
-        // A local reset never changes peers, even if a previous style affected a group.
+        // A local reset never changes peers, even if a previous style affected a group. Marks inside the wording and a changed kind go back too.
+        more()?.restore(item);
         item.live?.forEach((text, i) => { text.nodeValue = item.values[i]; });
-        item.words = undefined; item.look = undefined; item.all = false;
+        item.words = undefined; item.look = undefined; item.all = false; state.scopes.delete(editKey(item));
         if (item.example) previewExample(item);
         else preview(item);
-        remember(item); popup(); focusWindow(); paint(); later(); return;
+        record('style', '', [{id: item.id}], null); remember(item); popup(); focusWindow(); paint(); later(); return;
+      }
+      // Emphasis or a link on the words selected in a wording box.
+      const marking = event.target.closest('[data-mark]'), range = state.range;
+      if (item && (marking || event.target.closest('[data-link-add]'))) {
+        const row = state.box.querySelector('.linkrow'), how = marking ? marking.dataset.mark : 'link';
+        if (!range || range.item !== item.index) return;
+        if (marking && how === 'link') { row.hidden = false; row.querySelector('input').focus(); return; }
+        if (more()?.mark(item, range.run, range.start, range.end, how, row.querySelector('input').value.trim())) { state.range = null; remember(item); popup(); focusWindow(); paint(); later(); }
+        return;
       }
       if (!item || (!style && !scope)) return;
       // Scope selects the targets of the NEXT style action; selecting it is not an edit.
       if (scope) {
         item.all = scope.dataset.scope === 'all';
-        const kept = state.edits.get(editKey(item));
-        if (kept) kept.all = item.all;
+        if (item.all) state.scopes.set(editKey(item), true); else state.scopes.delete(editKey(item));
       } else {
         const targets = item.all ? [item, ...peers(item).list] : [item];
-        targets.forEach(part => { part.look = style.dataset.look; preview(part); remember(part); });
+        targets.forEach(part => { part.look = style.dataset.look; preview(part); });
+        // One step, however many parts it reaches.
+        record('style', '', targets.map(part => ({id: part.id, place: placeOf(part)})), {look: style.dataset.look});
       }
       popup(); paint(); later();
       state.box.querySelector(style ? '[data-look="' + item.look + '"]' : '[data-scope="' + (item.all ? 'all' : 'one') + '"]')?.focus();
@@ -513,11 +599,13 @@
     const model = state.model, layer = state.layer; if (!model || !layer?.isConnected) return;
     const win = layer.ownerDocument.defaultView, frames = [], item = picked();
     const mark = (kind, part) => { const rect = visible(part.node, win); if (rect) frames.push({kind, tone: part.scope, ...rect}); };
-    if (state.mode === 'edit' && state.audience) for (const piece of model.pieces) if (piece.scope === 'bachelor' && piece !== item?.piece) mark('audience', piece);
+    if (state.mode === 'edit' && state.audience) for (const part of [...model.pieces, ...items().filter(part => part.differs)]) if (part.scope === 'bachelor' && part !== item?.piece && part !== item) mark('audience', part);
+    // What was added in this visit carries a tint of its own while editing.
+    if (state.mode === 'edit') for (const node of layer.ownerDocument.querySelectorAll('[data-lab-added]')) mark('added', {node, scope: 'common'});
     if (state.mode === 'edit' && state.hover !== null && state.hover !== state.selected) mark('hover', items()[state.hover]);
     if (item) {
       // The whole the chosen part belongs to is shown with it (owner, 2026-12-09): its block, or for a bachelor part the block it sits in.
-      const whole = item.piece.path ? item.piece.node : model.pieces.find(piece => piece.path && piece.node.contains(item.node))?.node;
+      const whole = wholeOf(item).node;
       if (whole && whole !== item.node) mark('whole', {node: whole, scope: 'common'});
       mark('item', item);
     }
@@ -539,7 +627,7 @@
   }
   // Who sees what is in the window: Common wording every bachelor, a part that differs only the bachelor shown.
   function reach(parts) {
-    const differing = parts.filter(part => part.slot);
+    const differing = parts.filter(part => part.scope === 'bachelor');
     if (!differing.length) return 'Shown to every bachelor.';
     const b = bachelor(), only = b.name + ' only: ' + state.registry.courses.filter(c => c.bachelor === b.id).map(c => c.short_name).join(', ') + '.';
     return differing.length < parts.length ? 'Common wording is shown to every bachelor; the part that differs by bachelor to ' + only : 'Shown to ' + only;
@@ -547,18 +635,19 @@
   // A wording box is as tall as its wording, up to a few lines.
   const fit = box => { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight + 2, 132) + 'px'; };
   const originalWords = item => item.example ? item.example.map(field => field.value) : (item.values || []).map(value => value.trim());
-  const changed = item => !!item.look || (item.words && originalWords(item).some((value, i) => value !== item.words[i]));
+  const changed = item => !!item.look || reworded(item) || !!item.marked || item.kind !== item.base.kind;
   /* The window opens on the whole block the chosen part belongs to, and starts at
      that part (owner, 2026-12-09). Every part of the block is there to be typed,
      each under the name of its kind. The part the cursor is in is the chosen part:
      the page marks it, the tools bar names it, and the styles at the foot of the
      window are its styles. Nothing technical is shown. */
-  const wholeOf = item => item.piece.path ? item.piece : state.model.pieces.find(piece => piece.path && piece.node.contains(item.node)) || item.piece;
+  const wholeOf = item => item.piece.role === 'Block' ? item.piece : state.model.pieces.find(piece => piece.role === 'Block' && piece.node.contains(item.node)) || item.piece;
   // The parts of a block in the order the page has them, with any bachelor part that sits inside it.
-  const partsOf = block => items().filter(item => item.piece === block || (item.slot && block.node.contains(item.node))).sort((a, b) => a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1);
+  const partsOf = block => items().filter(item => (item.piece === block || (item.slot && block.node.contains(item.node))) && !item.node.closest('[data-lab-off=deleted]')).sort((a, b) => a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1);
   function partHtml(item) {
     const at = item.index, differs = item.scope === 'bachelor', choosing = differs && (state.choosing || !state.bachelorChosen), label = 'lab-part-' + at;
-    let html = '<section class="part" data-part="' + at + '"><p class="label" id="' + label + '">' + escape(item.kind.name) + (differs ? ' <span class="tag is-bachelor">' + (choosing ? 'Differs by bachelor' : escape(bachelor().name)) + '</span>' : '') + '</p>';
+    let html = '<section class="part" data-part="' + at + '"><p class="label" id="' + label + '">' + escape(item.kind.name) + (differs ? ' <span class="tag is-bachelor">' + (choosing ? 'Differs by bachelor' : escape(bachelor().name)) + '</span>' : '')
+      + (item.node.closest('[data-lab-off=hidden]') ? ' <span class="tag is-off">Hidden</span>' : '') + '</p>';
     // Decision 5: a part that differs by bachelor asks which bachelor before anything can be typed. The Common parts beside it need no answer.
     if (choosing) return html + '<p class="ask" id="lab-bachelor-' + at + '">This part differs by bachelor. Which bachelor do you want to edit?</p><div class="choices bachelors" role="group" aria-labelledby="lab-bachelor-' + at + '">'
       + state.registry.bachelors.map(b => '<button type="button" data-bachelor="' + escape(b.id) + '" aria-pressed="' + (state.bachelorChosen && b.id === bachelor().id) + '">' + escape(b.name) + (b.id === bachelor().id ? ' · shown now' : '') + '</button>').join('')
@@ -568,7 +657,7 @@
     if (item.example) html += item.example.map(({key}, i) =>
       '<label class="sub" for="lab-example-' + at + '-' + key + '">' + (key === 'bad' ? 'Weak prompt' : 'Improved prompt') + '</label>'
       + '<textarea id="lab-example-' + at + '-' + key + '" rows="2" data-item="' + at + '" data-word="' + i + '"></textarea>').join('');
-    else if (item.live) html += item.live.map((text, i) => '<textarea data-item="' + at + '" data-word="' + i + '" rows="1" aria-labelledby="' + label + '"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : '') + '>' + escape(item.words?.[i] ?? item.values[i].trim()) + '</textarea>').join('');
+    else if (item.live) html += item.live.map((text, i) => '<textarea data-item="' + at + '" data-word="' + i + '" rows="1" aria-labelledby="' + label + '"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : /^Link/.test(item.keys[i]) ? ' class="is-link"' : '') + '>' + escape(item.words?.[i] ?? item.values[i].trim()) + '</textarea>').join('');
     else html += '<p class="wording">' + escape(clip(item.text || 'Empty for this bachelor.', 160)) + '</p>' + (item.text ? '<p class="note">This part has several fields of its own. They cannot be typed in this prototype yet.</p>' : '');
     return html + '</section>';
   }
@@ -589,6 +678,9 @@
       html += '<p class="label" id="lab-look">Style <span class="of">of the ' + escape(item.kind.name.toLowerCase()) + '</span></p><div class="choices" role="group" aria-labelledby="lab-look">' + LOOKS.map(([id, label]) => '<button type="button" data-look="' + id + '" aria-pressed="' + (now === id) + '">' + label + '</button>').join('') + '</div>'
         + '<p class="note">' + escape(note) + '</p>';
     }
+    // Inside the wording: emphasis or a link on the words selected in a box above. A candidate, like the rest of stage 2.
+    if (more() && item.live && !item.example) html += '<p class="label" id="lab-marks">Selected words</p><div class="choices marks" role="group" aria-labelledby="lab-marks"><button type="button" data-mark="emphasis" disabled>Emphasis</button><button type="button" data-mark="link" disabled>Link</button></div>'
+      + '<div class="linkrow" hidden><input type="url" placeholder="https://" aria-label="Link address"><button type="button" data-link-add>Add link</button></div>';
     return html + '<button type="button" class="reset" data-reset' + (changed(item) ? '' : ' hidden') + '>Undo changes to this part</button>';
   }
   function popup() {
@@ -596,10 +688,11 @@
     if (host.hidden) state.windowPosition = null;
     host.hidden = host.inert = !item;
     if (!item) { state.shown = null; return; }
-    const box = state.box, block = wholeOf(item), parts = partsOf(block), differing = parts.filter(part => part.slot).length, common = parts.length - differing;
+    const box = state.box, block = wholeOf(item), parts = partsOf(block), differing = parts.filter(part => part.scope === 'bachelor').length, common = parts.length - differing;
+    state.range = null;
     // Redrawn for the same block, the window stays where the author has scrolled it.
     const stay = state.shown === block && !state.jump ? box.scrollTop : null;
-    box.innerHTML = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(block.path ? clip(block.name, 44) : item.kind.name) + '</span>'
+    box.innerHTML = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(block.role === 'Block' ? clip(block.name, 44) : item.kind.name) + '</span>'
       + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
@@ -688,10 +781,13 @@
     const item = picked();
     tools.hidden = state.mode !== 'edit';
     // Where the chosen part is: the page, its section and the block it belongs to, so a part is never shown without its surroundings.
-    const where = item && [G.PAGES[state.chapter].label, item.piece.section?.title, item.piece.path && item.piece.name !== item.text ? item.piece.name : ''].filter(Boolean).map(step => escape(clip(step, 48))).join(' › ');
+    const where = item && [G.PAGES[state.chapter].label, item.piece.section?.title, wholeOf(item).role === 'Block' && wholeOf(item).name !== item.text ? wholeOf(item).name : ''].filter(Boolean).map(step => escape(clip(step, 48))).join(' › ');
     tools.innerHTML = (item ? '<span class="lab-part"><strong>' + escape(item.kind.name) + '</strong><span class="lab-tag is-' + item.scope + '">' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + escape(bachelor().name)) + '</span></span>'
       + '<span class="lab-where" title="' + where + '">in ' + where + '</span>'
-      + '<button type="button" data-edit>Edit selected part</button><button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button>' : '')
+      + '<button type="button" data-edit>Edit selected part</button>'
+      // Adding, moving and taking out are in a panel of their own (actions.js), opened from here.
+      + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Add, move, hide</button>' : '')
+      + '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button>' : '')
       + '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>';
   }
   tools.addEventListener('click', event => {
@@ -714,14 +810,29 @@
     if (!pinned && !state.repinned) { state.repinned = true; load(); return; }
     state.repinned = false; analyse();
   });
-  window.AIWiseLab = {state, G, escape, clip, go, setMode, bookmark, bookmarked, bachelor, course,
+  // A part or a block added in this visit joins the model, so it can be chosen, typed and styled like any other.
+  function adopt(item, piece) {
+    const model = state.model;
+    Object.assign(item, {piece, scope: 'common', base: {kind: item.kind, keys: [...item.keys], values: [...item.values]}, index: model.items.length, source: format(item.node, frame.contentWindow)});
+    model.items.push(item); model.all.push(item); piece.items.push(item);
+    item.node.setAttribute('data-lab-item', item.index);
+    if (state.mode === 'edit' && item.node.tabIndex < 0) { item.node.tabIndex = 0; item.tabbed = true; }
+    return item;
+  }
+  function adoptPiece(piece) { piece.section = state.model.sections.find(section => section.node.contains(piece.node)) || null; state.model.pieces.push(piece); return piece; }
+  // What actions.js needs from the hub.
+  const hub = {items, picked, words, record, adopt, adoptPiece, wholeOf, whoOf, placeOf, select, close, preview, say, emit,
+    format: node => format(node, frame.contentWindow), refresh() { render(); state.later?.(); },
+    // Lets a click the lab makes on the page's own tabs pass without choosing a part.
+    quietly(run) { state.revealing = true; try { run(); } finally { state.revealing = false; } }};
+  window.AIWiseLab = {state, G, escape, clip, go, setMode, bookmark, bookmarked, bachelor, course, hub, changes, undo,
     on(type, listener) { (listeners[type] ||= []).push(listener); },
     // The place being read, for a bookmark made without a part.
     here() { const section = state.model?.sections.find(s => s.id === state.section); return section ? {chapter: state.chapter, section: section.id, label: section.title, where: G.PAGES[state.chapter].label, scope: 'section'} : null; },
     // Turns the bachelor marks on or off: every part that differs by bachelor carries a tint.
     showAudience(on) { state.audience = !!on; paint(); },
     // Puts back everything typed or styled in this visit.
-    undoAll() { state.edits.clear(); state.target = picked() ? {item: key(picked())} : {section: state.section}; emit('edits'); load(); }};
+    undoAll() { state.ops = []; state.scopes.clear(); state.target = picked() ? {item: key(picked())} : {section: state.section}; emit('edits'); load(); }};
   Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]).then(([registry, schema]) => {
     state.registry = registry; state.schema = schema;
     courseSelect.innerHTML = registry.bachelors.map(b => '<optgroup label="' + escape(b.name) + '">' + registry.courses.filter(c => c.bachelor === b.id).map(c => '<option value="' + escape(courseId(c)) + '">' + escape(c.short_name) + '</option>').join('') + '</optgroup>').join('');

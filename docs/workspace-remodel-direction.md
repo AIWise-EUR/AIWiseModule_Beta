@@ -14,7 +14,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, waiting for the owner. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
+| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; waiting for Codex’s review. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
@@ -242,11 +242,11 @@ part: change it, put one in, take one out, move it.
 |---|---|---|
 | Change | Wording | In the `lab/` preview |
 | Change | Style, from ready-made styles (decision 20) | In the `lab/` preview; the styles themselves are open |
-| Change | Kind, such as body text turned into a caution | Not discussed |
-| Change | Different for one bachelor where the wording is Common | Not discussed |
-| Put in | Adding, in the sizes below | Under discussion |
-| Take out | Hiding (deactivating) as an alternative to deleting | Open; raised in the notes |
-| Move | Order of cards, tabs or sections | Not discussed |
+| Change | Kind, such as body text turned into a caution | Not discussed; shown in the `lab/` preview as a candidate (stage 2) |
+| Change | Different for one bachelor where the wording is Common | Not discussed; shown in the `lab/` preview as a candidate (stage 2) |
+| Put in | Adding, in the sizes below | Under discussion; all three sizes shown in the `lab/` preview as candidates (stage 2) |
+| Take out | Hiding (deactivating) as an alternative to deleting | Owner, 2026-12-10: “숨기기만 두고, 나중에 숨기기 목록에서, 삭제를 하지 뭐”. On the page a part is only hidden; deleting is done afterwards from the list of hidden things. Built that way in the `lab/` preview (stage 2) |
+| Move | Order of cards, tabs or sections | Not discussed; shown in the `lab/` preview as a candidate (stage 2) |
 
 **Adding, by size.** The notes list duplicating a template and adding a box or
 section, drawn from existing shapes and from commonly used templates. This goes
@@ -432,3 +432,9 @@ The author usually knows where new content belongs. Choose that position first, 
   follow-ups. One thing changed in how decision 18 is shown: how far a style goes is
   now chosen before the style and stands above it in the window, and choosing it
   changes nothing by itself. Details in [lab-build-plan.md](lab-build-plan.md#review).
+
+- **2026-12-10** (Claude) The owner said to go on to the next stage of the lab. Stage 2
+  is built there: every action of “what an author can do to a part” can be tried as a
+  preview, each labelled a candidate. Nothing in the tables above changes standing
+  because of it; the lab only makes the candidates visible. Choices Claude made to
+  build it are listed in [lab-build-plan.md](lab-build-plan.md#stage-2-what-an-author-can-do-to-a-part).

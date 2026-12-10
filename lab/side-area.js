@@ -15,6 +15,7 @@
     const here = lab.here();
     return here ? (lab.bookmarked(here) ? 'Remove the bookmark on this section: ' : 'Bookmark this section: ') + here.label : 'Bookmark this section';
   };
+  const hiddenNow = () => lab.actions?.hidden() || [];
   function body() {
     if (tab === 'priority') return '<p class="lab-side-note">The places you marked to come back to. Places where comments are waiting will be listed here too, in a later stage.</p>'
       + '<button type="button" class="lab-side-action" data-here' + (lab.here() ? '' : ' disabled') + '>' + escape(hereLabel()) + '</button>'
@@ -22,15 +23,21 @@
         + '<button type="button" class="lab-remove" data-remove="' + index + '" aria-label="Remove bookmark: ' + escape(mark.label) + '">×</button></li>').join('') + '</ol>'
         : '<p class="lab-side-empty">No bookmarks yet. To bookmark one part, switch Edit mode on, select the part and press Bookmark.</p>');
     if (tab === 'comments') return '<p class="lab-side-empty">Comments on a part are not built yet. They come in a later stage of this prototype.</p>';
-    const edits = [...state.edits.values()];
+    const edits = lab.changes();
     // Marks belong to editing: while reading, the page is left unmarked and the switch says so.
     const reading = state.mode !== 'edit';
     return '<label class="lab-check"><input type="checkbox" data-audience' + (state.audience ? ' checked' : '') + (reading ? ' disabled' : '') + '> Mark the parts that differ by bachelor</label>'
       + '<p class="lab-side-note"><span class="lab-swatch is-bachelor"></span>Differs by bachelor. Every other part is Common and is shown to every bachelor.' + (reading ? ' Marks are shown while Edit mode is on.' : '') + '</p>'
+      // On the page a part is only hidden. Deleting is done here, from what is hidden (owner, 2026-12-10).
+      + (hiddenNow().length ? '<h3>Hidden</h3><p class="lab-side-note">Hidden parts stay for authors and are not shown to readers. Show one again, or delete it here.</p><ol class="lab-places lab-hidden">'
+        + hiddenNow().map((op, index) => { const place = op.places[op.targets[0]], name = place.label.replace(/^Hidden: /, '');
+          return '<li><div class="lab-hidden-item"><strong>' + escape(name) + '</strong><span>' + escape(place.where) + '</span><div class="lab-hidden-acts"><button type="button" data-hidden-show="' + index + '" aria-label="Show again: ' + escape(name) + '">Show again</button>'
+            + '<button type="button" data-hidden-delete="' + index + '" aria-label="Delete: ' + escape(name) + '">Delete</button></div></div></li>'; }).join('') + '</ol>' : '')
       + '<h3>Changed in this visit</h3>'
-      + (edits.length ? '<ol class="lab-places">' + edits.map((edit, index) => place(edit.place, index, edit.bachelor ? ' · ' + escape(edit.bachelor) : '') + '</li>').join('') + '</ol>'
+      + (edits.length ? '<ol class="lab-places">' + edits.map((edit, index) => place(edit.place, index, ' · ' + escape(edit.what.join(', ')) + (edit.who ? ' · ' + escape(edit.who) : ''))
+        + '<button type="button" class="lab-remove" data-back="' + index + '" aria-label="Undo: ' + escape(edit.place.label) + '" title="Undo this change">↶</button></li>').join('') + '</ol>'
         + '<button type="button" class="lab-side-action" data-undo>Undo all changes</button>'
-        : '<p class="lab-side-empty">Nothing changed yet. What you type or style in Edit mode is listed here until the page is reloaded.</p>')
+        : '<p class="lab-side-empty">Nothing changed yet. What you type, style, add, move or take out in Edit mode is listed here until the page is reloaded.</p>')
       + (state.check ? '<h3>Prototype check</h3><p class="lab-side-note" data-check' + (state.check.detail ? ' title="Different fields: ' + escape(state.check.detail) + '"' : '') + '>' + escape(state.check.text) + '.</p>' : '');
   }
   function render() {
@@ -52,7 +59,9 @@
     if (hit('here')) { const here = lab.here(); if (here) lab.bookmark(here); side.querySelector('[data-here]')?.focus(); return; }
     if (hit('remove')) { lab.bookmark(state.bookmarks[Number(hit('remove').dataset.remove)]); (side.querySelector('.lab-remove') || side.querySelector('[data-here]'))?.focus(); return; }
     if (hit('undo')) { lab.undoAll(); return; }
-    if (hit('go')) { const at = Number(hit('go').dataset.go); lab.go(tab === 'priority' ? state.bookmarks[at] : [...state.edits.values()][at].place); }
+    for (const [name, how] of [['hidden-show', ''], ['hidden-delete', 'deleted']]) if (hit(name)) { lab.actions.decide(hiddenNow()[Number(hit(name).dataset[name === 'hidden-show' ? 'hiddenShow' : 'hiddenDelete'])], how); (side.querySelector('[data-hidden-show]') || side.querySelector('[data-audience]'))?.focus(); return; }
+    if (hit('back')) { lab.undo(lab.changes()[Number(hit('back').dataset.back)]?.key); return; }
+    if (hit('go')) { const at = Number(hit('go').dataset.go); lab.go(tab === 'priority' ? state.bookmarks[at] : lab.changes()[at].place); }
   });
   side.addEventListener('change', event => { if (event.target.matches('[data-audience]')) lab.showAudience(event.target.checked); });
   for (const type of ['bookmarks', 'page']) lab.on(type, render);
