@@ -927,15 +927,22 @@
   });
   modeSwitch.addEventListener('click', () => setMode(state.mode === 'edit' ? 'read' : 'edit'));
   /* The floating controls (owner, 2026-12-10: not a bar across the top but something
-     that floats and can be put anywhere). They start at the foot of the screen, in the
+     that floats and can be moved). They start at the foot of the screen, in the
      middle. Dragging the grip, or any empty part of the pane, moves them; so do the
-     arrow keys on the grip; a double-click on the grip puts them back. Where they are
+     arrow keys on the grip; a double-click on the grip puts them back. Let go, they
+     rest at the nearest edge (see GAP below). Where they are
      is kept as the distance from the nearer side and from the nearer of top and bottom,
      so the pane grows away from those edges when the tools come in. Kept for this visit
      only: the lab stores nothing. On a narrow screen there is no pane (group-view.css). */
   const dock = $('#lab-dock'), grip = $('#lab-grip'), floating = () => !!dock && getComputedStyle(dock).position === 'fixed';
   const tab = $('#lab-tab');
   let docking = null, hold = null, upright = false, size = null, glass = null, slide = null, away = null;
+  /* Always at an edge (owner, 2026-12-10: "가장 가까운 변 포맷으로 … 항상 가장자리에
+     있도록"). The pane is free only while it is held. Let go, it goes to the edge its
+     grip is nearest to, the same division of the screen that decides its shape: lying
+     flat it rests at the top or the bottom, upright at the left or the right, GAP from
+     that edge, and keeps its place along it. The top edge is the foot of the banner. */
+  const GAP = 12, roof = () => $('.lab-banner')?.getBoundingClientRect().bottom || 0;
   /* By the side of the screen the pane stands upright (owner: "옆쪽으로 가면 세로로
      배치"). The side is where the left or right edge is nearer than the top or bottom:
      the screen divided by its nearest edge, which the owner chose of three ways to
@@ -971,7 +978,7 @@
       glassWas = now ? [parseFloat(now.width), parseFloat(now.height)] : [size.width, size.height];
       slide?.cancel(); glass?.cancel();
     }
-    const top = docking?.top ?? innerHeight - (docking?.bottom ?? 20) - height;
+    const top = docking?.top ?? innerHeight - (docking?.bottom ?? GAP) - height;
     const across = !docking ? (innerWidth - width) / 2 : docking.left ?? innerWidth - docking.right - width;
     // Held upright, it can be pushed out over a side until only a strip of it is left on the screen.
     const left = loose() ? Math.max(40 - width, Math.min(across, innerWidth - 40)) : within(across, innerWidth - width), down = within(top, innerHeight - height);
@@ -996,7 +1003,7 @@
   const beyond = side => side === 'left' ? -size.at.right - 24 : innerWidth - size.at.left + 24;
   function tuck(side, from = size.at.left) {
     const focused = dock.contains(document.activeElement);
-    settle(Math.max(8, Math.min(from, innerWidth - size.width - 8)), size.at.top);
+    settle(Math.max(GAP, Math.min(from, innerWidth - size.width - GAP)), size.at.top);
     away = side; dock.classList.add('is-away'); dock.inert = true;
     tab.dataset.side = side; tab.hidden = false;
     tab.style.top = Math.max(8, Math.min(size.at.top + 16, innerHeight - tab.offsetHeight - 8)) + 'px';
@@ -1017,6 +1024,16 @@
     left = loose() ? Math.max(40 - width, Math.min(left, innerWidth - 40)) : Math.max(8, Math.min(left, innerWidth - width - 8)); top = Math.max(8, Math.min(top, innerHeight - height - 8));
     docking = {...(left + width / 2 > innerWidth / 2 ? {right: innerWidth - left - width} : {left}), ...(top + height / 2 > innerHeight / 2 ? {bottom: innerHeight - top - height} : {top})};
     moor();
+  }
+  // To its edge. Drawn from where it is now to where it rests, unless it is to be there at once.
+  function rest(atOnce) {
+    if (!floating() || !size || away) return;
+    const was = dock.getBoundingClientRect(), [dx, dy] = handle(), x = size.at.left + dx, y = size.at.top + dy, top = roof();
+    if (upright) settle(x > innerWidth / 2 ? innerWidth - size.width - GAP : GAP, size.at.top);
+    else settle(size.at.left, y - top > innerHeight - y ? innerHeight - size.height - GAP : top + GAP);
+    if (atOnce || calm() || (Math.abs(was.left - size.at.left) < 1 && Math.abs(was.top - size.at.top) < 1)) return;
+    slide?.cancel();
+    slide = dock.animate([{transform: 'translate(' + (was.left - size.at.left) + 'px,' + (was.top - size.at.top) + 'px)'}, {transform: 'none'}], {duration: 320, easing: TURN.easing});
   }
   // The pane lies flat or stands upright. Each control is measured before and after, against the pane, and slides the difference.
   function turn(stand, put) {
@@ -1053,7 +1070,7 @@
       // Let go over a side: away if more than a third of it is off the screen, back inside if less.
       const out = pushed ? Math.max(8 - pushed.left, pushed.right - innerWidth + 8) : 0;
       if (out > size.width / 3) tuck(pushed.left < 8 ? 'left' : 'right', pushed.left);
-      else if (out > 0) { settle(pushed.left, pushed.top); if (!calm()) { slide?.cancel(); slide = dock.animate([{transform: 'translateX(' + (pushed.left - size.at.left) + 'px)'}, {transform: 'none'}], {duration: 260, easing: TURN.easing}); } }
+      else rest();
     });
     // While the pane holds the pointer the double-click is reported on the pane, so the grip is found by where the pointer is.
     dock.addEventListener('dblclick', event => { if (document.elementFromPoint(event.clientX, event.clientY) === grip) { aim = null; turn(false, () => { docking = null; moor(); }); } });
@@ -1061,10 +1078,19 @@
       const step = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key];
       if (!step || !floating()) return;
       event.preventDefault();
-      // Pushing on against an edge goes on from the point asked for; any other way, from where the grip is.
-      const [dx, dy] = handle(), from = [size.at.left + dx, size.at.top + dy].map((now, axis) => aim && step[axis] && Math.sign(aim[axis] - now) === Math.sign(step[axis]) ? aim[axis] : now);
-      carry(from[0] + step[0], from[1] + step[1]);
-      if (tab && upright && step[0] && (aim[0] <= 16 || aim[0] >= innerWidth - 16)) tuck(aim[0] <= 16 ? 'left' : 'right');
+      const [dx, dy] = handle(), now = [size.at.left + dx, size.at.top + dy];
+      // Across its edge: away from it, the pane goes to the edge opposite; on against a side, an upright pane is put away.
+      if (step[upright ? 0 : 1]) {
+        const far = upright ? (now[0] > innerWidth / 2 ? 1 : -1) : (now[1] - roof() > innerHeight - now[1] ? 1 : -1), push = Math.sign(step[upright ? 0 : 1]);
+        aim = null;
+        if (push !== far) { const was = dock.getBoundingClientRect(); if (upright) settle(far > 0 ? GAP : innerWidth - size.width - GAP, size.at.top); else settle(size.at.left, far > 0 ? roof() + GAP : innerHeight - size.height - GAP); if (!calm()) { slide?.cancel(); slide = dock.animate([{transform: 'translate(' + (was.left - size.at.left) + 'px,' + (was.top - size.at.top) + 'px)'}, {transform: 'none'}], TURN); } }
+        else if (upright && tab) tuck(far > 0 ? 'right' : 'left');
+        return;
+      }
+      // Along its edge. Pushing on past the corner goes on from the point asked for, so the pane turns onto the next edge.
+      const from = now.map((at, axis) => aim && step[axis] && Math.sign(aim[axis] - at) === Math.sign(step[axis]) ? aim[axis] : at);
+      const asked = [from[0] + step[0], from[1] + step[1]];
+      carry(asked[0], asked[1]); rest(true); aim = asked;
     });
     if (tab) {
       let pull = null;
@@ -1083,7 +1109,7 @@
         const top = Math.max(8, Math.min(pull.top + down, innerHeight - tab.offsetHeight - 8));
         tab.style.top = top + 'px';
         // The pane will come out level with the tab.
-        docking = {[away]: 8, top: top - 16}; moor();
+        docking = {[away]: GAP, top: top - 16}; moor();
       });
       // The click that ends a drag comes right after the pointer is let go; only then is the drag forgotten.
       tab.addEventListener('lostpointercapture', () => setTimeout(() => { pull = null; }));

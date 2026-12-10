@@ -75,7 +75,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(still,Math.round((await box('.lab-banner')).bottom),'the page starts right under the banner');
   await page.waitForTimeout(700); // the tools fade in, and the pane grows round them
   const home=await box('#lab-dock');
-  assert.ok(Math.abs((home.left+home.right)/2-720)<1&&Math.abs(900-home.bottom-20)<1,'the controls start at the foot of the screen, in the middle');
+  assert.ok(Math.abs((home.left+home.right)/2-720)<1&&Math.abs(900-home.bottom-12)<1,'the controls start at the foot of the screen, in the middle');
   await inner().hover('.fn-card-title');assert.deepEqual(await marks(),['hover:common']);
   await inner().click('.fn-card-title');
   // The chosen part is marked, and more faintly the whole card it belongs to.
@@ -94,11 +94,19 @@ const server=http.createServer((req,res)=>{
   assert.ok(await aligned(),'flat rows share their edges and action buttons have equal widths');
   assert.ok(home.width<=520&&home.height<=150,'the flat pane including history controls is short and low: '+home.width+'×'+home.height);assert.equal(await within(),true,'every control is inside the flat pane');
   assert.ok(await page.evaluate(()=>{const menu=document.querySelector('#lab-course').getBoundingClientRect(),side=document.querySelector('#lab-side-open').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return menu.width<120&&pane.right-menu.right<24&&menu.left>side.right;}),'the course menu is as wide as the course it shows, and the pane ends after it');
-  // 3b. They can be put anywhere: by dragging the grip, or with the arrow keys on it. They stay inside the screen.
+  // 3b. They can be moved, by dragging the grip or with the arrow keys on it, and are free while held. Let go, they rest at the nearest edge: flat at the top or the bottom, upright at a side, 12px from it.
+  const settled=async()=>{await page.waitForFunction(()=>!document.querySelector('#lab-dock').getAnimations({subtree:true}).length);return box('#lab-dock');};
+  const roof=await page.evaluate(()=>document.querySelector('.lab-banner').getBoundingClientRect().bottom);
   const grip=await box('#lab-grip'),hand=[grip.left+grip.width/2,grip.top+grip.height/2];
-  const drag=async(x,y)=>{const now=await box('#lab-grip');await page.mouse.move(now.left+now.width/2,now.top+now.height/2);await page.mouse.down();await page.mouse.move(x,y,{steps:4});await page.mouse.up();return box('#lab-dock');};
-  const up=await drag(hand[0],80);
-  assert.ok(Math.abs(up.left-home.left)<1&&Math.abs(up.top-(home.top+80-hand[1]))<1,'the controls follow the pointer');
+  const hold=async(x,y)=>{await settled();const now=await box('#lab-grip');await page.mouse.move(now.left+now.width/2,now.top+now.height/2);await page.mouse.down();await page.mouse.move(x,y,{steps:4});return box('#lab-dock');};
+  const drop=async()=>{await page.mouse.up();return settled();};
+  const drag=async(x,y)=>{await hold(x,y);return drop();};
+  const held0=await hold(hand[0],80);
+  assert.ok(Math.abs(held0.left-home.left)<1&&Math.abs(held0.top-(home.top+80-hand[1]))<1,'the controls follow the pointer while they are held');
+  const up=await drop();
+  assert.ok(Math.abs(up.left-home.left)<1&&Math.abs(up.top-(roof+12))<1,'let go nearer the top, the controls rest under the banner');
+  const mid=await drag(hand[0],600);assert.ok(Math.abs(mid.bottom-(900-12))<1,'let go nearer the bottom, they rest at the bottom');
+  await drag(hand[0],80);
   assert.equal(await frameTop(),still,'moving the controls does not move the page');
   // The window keeps clear of the controls, above them or below.
   const clear=()=>page.evaluate(()=>{const pane=document.querySelector('#lab-dock').getBoundingClientRect(),frame=document.querySelector('#lab-frame'),at=frame.getBoundingClientRect(),w=frame.contentDocument.querySelector('[data-lab-popup]').getBoundingClientRect();return w.height>200&&w.top>=0&&at.top+w.bottom<=innerHeight&&(at.top+w.bottom<=pane.top||at.top+w.top>=pane.bottom||at.left+w.right<=pane.left||at.left+w.left>=pane.right);});
@@ -106,9 +114,12 @@ const server=http.createServer((req,res)=>{
   assert.equal(await clear(),true,'the window opens below the controls when they are at the top');
   await page.keyboard.press('Escape');
   await page.focus('#lab-grip');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowDown');
-  const stepped=await box('#lab-dock');assert.deepEqual([Math.round(stepped.left-up.left),Math.round(stepped.top-up.top)],[16,16],'the arrow keys move the controls');
-  const far=await drag(5000,-500);
+  const stepped=await settled();assert.deepEqual([Math.round(stepped.left-up.left),Math.round(stepped.bottom)],[16,900-12],'an arrow key along the edge moves the controls along it; one away from the edge sends them to the edge opposite');
+  await page.keyboard.press('ArrowDown');assert.deepEqual(await settled(),stepped,'on against its edge a flat pane stays');
+  await page.keyboard.press('ArrowUp');assert.ok(Math.abs((await settled()).top-(roof+12))<1,'and back to the top');
+  const far=await hold(5000,-500);
   assert.ok(Math.abs(far.right-(1440-8))<1&&Math.abs(far.top-8)<1,'the controls cannot be dragged off the screen');
+  const cornered=await drop();assert.ok(Math.abs(cornered.right-(1440-8))<1&&Math.abs(cornered.top-(roof+12))<1,'let go in a corner, the flat pane rests at the top');
   await page.click('#lab-mode');await page.waitForTimeout(700);
   const small=await box('#lab-dock');assert.ok(small.height<home.height&&small.width<=home.width&&Math.abs(small.right-(1440-8))<1,'without the tools the controls are smaller and stay by the edge they were put at');
   await page.click('#lab-mode');await page.waitForTimeout(700);
@@ -116,13 +127,14 @@ const server=http.createServer((req,res)=>{
   // 3c. By a side of the screen the pane stands upright. A side is where the left or right edge is nearer than the top or bottom; the grip is the point judged.
   const upright=()=>page.evaluate(()=>document.querySelector('#lab-dock').classList.contains('is-upright'));
   const moving=()=>page.evaluate(()=>document.querySelector('#lab-dock').getAnimations({subtree:true}).filter(a=>!(a instanceof CSSTransition)).length);
-  const settled=async()=>{await page.waitForFunction(()=>!document.querySelector('#lab-dock').getAnimations({subtree:true}).length);return box('#lab-dock');};
   await drag(720,300);assert.equal(await upright(),false,'in the middle of the screen the pane lies flat');
   await drag(300,280);assert.equal(await upright(),false,'nearer the top than the left, it lies flat');
-  await drag(1300,450);assert.equal(await upright(),true,'nearer the right than the top or bottom, it stands upright');
+  await hold(1300,450);assert.equal(await upright(),true,'nearer the right than the top or bottom, it stands upright');
   // The turn is drawn: the pane, its glass and each control are on their way, and they arrive.
   assert.ok(await moving()>=6,'the pane, its glass and its controls slide when it turns');
-  const stood=await settled(),held=await box('#lab-grip');
+  await page.waitForFunction(()=>!document.querySelector('#lab-dock').getAnimations({subtree:true}).length);const held=await box('#lab-grip');
+  const stood=await drop();
+  assert.ok(Math.abs(stood.right-(1440-12))<1,'let go, the upright pane rests at the right edge');
   assert.ok(stood.height>stood.width&&stood.right<=1440-8+1&&stood.top>=8&&stood.bottom<=900-8+1,'upright, the pane is inside the screen');
   assert.ok(stood.height<=330,'upright, the pane is low: '+stood.height);
   assert.ok(await page.evaluate(()=>{const tops=[...document.querySelectorAll('.lab-bar>:not(.lab-status),.lab-acts>*')].filter(node=>node.getClientRects().length).map(node=>Math.round(node.getBoundingClientRect().top));return new Set(tops).size===tops.length;}),'upright, there is one control to a row');
@@ -167,15 +179,19 @@ const server=http.createServer((req,res)=>{
   await page.keyboard.press('Escape');
   // The keys turn it too, and the double-click lays it flat at the foot again.
   await drag(720,300);await settled();await page.focus('#lab-grip');
-  for(let i=0;i<30&&!(await upright());i++)await page.keyboard.press('ArrowLeft');
-  assert.equal(await upright(),true,'the arrow keys carry the pane to the side, where it turns');await settled();
+  // Along the top edge to the corner and on: there it turns onto the left edge.
+  for(let i=0;i<60&&!(await upright());i++)await page.keyboard.press('ArrowLeft');
+  assert.equal(await upright(),true,'the arrow keys carry the pane along its edge to the corner, where it turns onto the side');
+  const turned=await settled();assert.ok(Math.abs(turned.left-12)<1,'and rests at that side');
+  // Away from its side, it goes to the side opposite.
+  await page.keyboard.press('ArrowRight');assert.ok(Math.abs((await settled()).right-(1440-12))<1&&await upright(),'an arrow key away from its side sends the upright pane to the other side');
   await page.dblclick('#lab-grip');assert.equal(await upright(),false);assert.deepEqual(await settled(),home,'a double-click lays the pane flat at the foot of the screen again');
   // 3d. Put away: an upright pane pushed out over its side slides off the screen and leaves a tab at the edge.
   const away=()=>page.evaluate(()=>{const pane=document.querySelector('#lab-dock'),tab=document.querySelector('#lab-tab'),t=tab.getBoundingClientRect();return {away:pane.classList.contains('is-away'),inert:pane.inert,seen:getComputedStyle(pane).visibility==='visible',tab:tab.hidden?null:tab.dataset.side,atEdge:tab.hidden?null:tab.dataset.side==='left'?t.left===0:t.right===innerWidth,known:!!window.AIWiseLab.hub.dock()};});
   await drag(1300,450);await settled();
   // Pushed a little way out, it comes back inside.
   await drag(1370,450);const back=await settled();
-  assert.deepEqual([(await away()).away,Math.round(back.right)],[false,1440-8],'a small push over the edge does not put the pane away');
+  assert.deepEqual([(await away()).away,Math.round(back.right)],[false,1440-12],'a small push over the edge does not put the pane away');
   // Pushed well out, it goes; the page is not moved by it.
   await drag(1436,450);await settled();await gone('#lab-dock');
   assert.deepEqual(await away(),{away:true,inert:true,seen:false,tab:'right',atEdge:true,known:false},'pushed out over the right side the pane is put away and a tab is left');
@@ -189,7 +205,7 @@ const server=http.createServer((req,res)=>{
   const tabNow=await box('#lab-tab');assert.deepEqual([Math.round(tabNow.top-tabAt.top),(await away()).away],[-200,true],'the tab is dragged along the edge without bringing the pane out');
   await page.waitForTimeout(50);await page.click('#lab-tab');const out=await settled();
   assert.deepEqual(await away(),{away:false,inert:false,seen:true,tab:null,atEdge:null,known:true},'the tab brings the pane back');
-  assert.ok(await gone('#lab-tab')&&Math.abs(out.right-(1440-8))<1&&Math.abs(out.top-(tabNow.top-16))<1&&await upright(),'it comes out upright by the edge, level with the tab');
+  assert.ok(await gone('#lab-tab')&&Math.abs(out.right-(1440-12))<1&&Math.abs(out.top-(tabNow.top-16))<1&&await upright(),'it comes out upright by the edge, level with the tab');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-grip');
   // The keys: pushing on against the side puts it away and the tab takes the focus; Enter on the tab brings it back.
   for(let i=0;i<12&&!(await away()).away;i++)await page.keyboard.press('ArrowRight');

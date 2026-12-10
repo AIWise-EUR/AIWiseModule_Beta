@@ -671,3 +671,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - **2026-12-10** (Codex) Added owner-requested deletion confirmation and control-panel
   Undo/Redo; grouped operation history stays in memory. Also corrected upright
   course/hint text centering. See `lab-build-plan.md`.
+
+- **2026-12-10** (Claude) Lab: the floating pane always rests at the nearest edge, at the
+  owner's word.

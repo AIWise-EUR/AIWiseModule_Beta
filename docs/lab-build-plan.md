@@ -553,10 +553,12 @@ glass over the page. The page now starts right under the banner in both modes.
 
 Builder's choices, all open:
 
-1. **It starts at the foot of the screen, in the middle**, 20px up.
+1. **It starts at the foot of the screen, in the middle**, 12px up (20px until it was
+   made to rest at an edge; see “Always at an edge”).
 2. **How it is moved**: by a grip (a short bar at its top, in the middle), by any empty
    part of the pane, with the arrow keys on the grip (16px a press); a double-click on
-   the grip puts it back. It cannot leave the screen.
+   the grip puts it back. It cannot leave the screen. Since “Always at an edge” it is
+   free only while held.
 3. **Its place is kept as the distance from the nearer side and the nearer of top and
    bottom**, so it grows away from the edge it was put at when the tools come in. Kept
    for the visit only; the lab stores nothing.
@@ -683,6 +685,32 @@ screenshots were looked at one by one (window, panel, side area, Map, bachelor c
 phone). The fades were measured in Chrome: each of the five panes and the page is part
 way at 50–100ms and settled at 400ms, both ways. Not checked: Safari and Firefox, Windows (another typeface), forced colours
 and reduced transparency in a real system, contrast with a measuring tool.
+
+### Always at an edge
+
+Owner, 2026-12-10: “아까 컨트롤 바 영역구획 가장 가까운 변 포맷으로 바꿔줘. 항상
+가장자리에 있도록” (use the nearest-edge division for where the controls are too, so
+that they are always at an edge). Until then the nearest edge decided only the pane's
+shape, and the pane stayed wherever it was let go.
+
+- Held, the pane follows the pointer freely and turns as before.
+- Let go, it slides (320ms) to the edge its grip is nearest to: lying flat to the top
+  or the bottom, upright to the left or the right. It keeps its place along that edge.
+- The gap to the edge is 12px on all four sides. The top edge is the foot of the
+  banner, so the banner is not covered. The starting place is the bottom, in the
+  middle, at the same 12px (it was 20px).
+- Arrow keys on the grip: along the edge, 16px a press, and on past a corner the pane
+  turns onto the next edge; away from its edge, it goes to the edge opposite; on
+  against a side, an upright pane is put away as before; on against the top or
+  bottom, a flat pane stays.
+- Put away, the tab, the double-click, the window keeping clear and the panel are as
+  they were.
+
+Claude's choices: the 12px, the banner as the top edge, that the pane is free while
+held instead of sliding along the edges, and what the arrow keys do across an edge.
+
+Checked in Chrome at 1440×900 (`lab-view.browser.cjs` 3b to 3d). Not checked: a real
+hand, touch, Safari, Firefox, a window so low that an upright pane does not fit.
 
 ### The map beside an upright pane
 
@@ -915,3 +943,9 @@ and, with their standing as decision or candidate, under
   event targets are now matched to the current model, and mark drawing ignores
   missing parts. Upright screenshots inspected. This update is being shipped to
   Beta for continued owner review; no real touch-device or Safari/Firefox check.
+
+- **2026-12-10** (Claude) The floating pane always rests at an edge, at the owner's
+  word (see “Always at an edge”). Built on Codex's `5e7c1e0` and joined with its
+  `7eb165a` (confirmed deletion, Undo and Redo, centred upright text); Codex's parts
+  are untouched. Includes: css `lab-29`, `group-view.js` `lab-30`. 69 test files and
+  both lab browser checks pass on the joined code.

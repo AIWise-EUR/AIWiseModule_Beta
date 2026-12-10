@@ -135,7 +135,9 @@ From the notes, in the owner's words where possible.
     The controls are not to take the top of the screen: “위에 상단에 하기엔 좀 아깝고,
     클로드 펫처럼 뭔가 떠다니고 위치를 자유롭게 둘 수 있도록”. Claude's reading, built in
     the lab and not yet confirmed by the owner: one floating pane that can be dragged
-    anywhere ([the controls float](lab-build-plan.md#the-controls-float)). By the side
+    anywhere and, since the owner's word the same day (“항상 가장자리에 있도록”), rests
+    at the nearest edge when let go ([the controls float](lab-build-plan.md#the-controls-float),
+    [always at an edge](lab-build-plan.md#always-at-an-edge)). By the side
     of the screen it stands upright (“옆쪽으로 가면 세로로 배치”); the side is where a
     side edge is the nearest edge, the owner's choice of three ways to divide the
     screen; the turn is to be smooth (“프레임수를 높여서 부드럽게”). Pushed over the
@@ -498,3 +500,6 @@ The author usually knows where new content belongs. Choose that position first, 
 - **2026-12-10** (Codex, owner follow-up) Delete must ask for confirmation. The
   floating controls must provide previous/next icons for Undo/Redo. Implemented
   alongside the correction to upright course and hint centering.
+
+- **2026-12-10** (Claude) Decision 24: the floating controls always rest at the nearest
+  edge, at the owner's word; see the lab build plan, “Always at an edge”.

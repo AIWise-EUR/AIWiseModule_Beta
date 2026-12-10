@@ -26,8 +26,9 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 - The lab's controls (Edit mode, Map, Side area, Course, and the tools) are not a bar
   across the top but one pane that floats over the page (owner, 2026-12-10). It starts
   at the foot of the screen, in the middle. Drag the grip at its top, or any empty part
-  of it, to put it anywhere; the arrow keys on the grip move it too; a double-click on
-  the grip puts it back. Where the left or right edge of the screen is nearer than the
+  of it, to move it; the arrow keys on the grip move it too; a double-click on
+  the grip puts it back. Let go, it rests at the nearest edge of the screen (owner,
+  2026-12-10): flat at the top or the bottom, upright at the left or the right. Where the left or right edge of the screen is nearer than the
   top or bottom, the pane stands upright as one column; the turn is drawn frame by
   frame. Pushed out over that side, the upright pane slides away and leaves a tab with
   an arrow at the edge; the tab brings it back. Its place is kept for the visit only. On a narrow screen the controls
