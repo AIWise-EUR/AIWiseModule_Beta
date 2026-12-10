@@ -71,8 +71,8 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 - What is hidden is listed under Tools in the side area. There it is shown again or
   deleted. Actions also offers Delete directly for the selected part, card or section.
 - In edit mode, hovering a part shows an × at the upper-right corner of its highlight.
-  Clicking it asks for confirmation, then deletes only that part; it uses the same
-  undoable operation as Actions. Cancelling changes nothing.
+  Clicking it opens a lilac confirmation dialog matching the controls, then deletes only that part; it uses the same
+  undoable operation as Actions. Cancel is focused first; Escape also cancels. Cancelling changes nothing.
   The selected part also offers the button, without requiring hover. Reading has no ×.
 - The control panel has Undo and Redo icons for chronological editing history. They
   are disabled when unavailable. New edits after Undo discard Redo; history lasts
@@ -88,6 +88,10 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 | `lab/group-view.html?pilot=c3-techniques` | The earlier address: C3 at the prompt techniques, edit mode on |
 
 `&course=<id>` chooses the course whose bachelor wording is shown.
+The course menu includes English (EN) and Nederlands (NL) choices; `&lang=nl`
+opens Dutch directly. It uses the module’s approved translations and existing
+English fallback for missing translations. Edits, bookmarks and Undo/Redo are
+kept separately for each language during the visit. The lab interface stays English.
 
 Files: `group-view.js` is the hub (frame, model, selection, editing window, mode, the
 list of what was done); `contents.js` is the map; `side-area.js`
@@ -135,7 +139,7 @@ and that this folder loads no editor script and uses no browser storage.
 drive the page in a real browser; they need Node, Playwright and Chrome and are not
 run by `checks/run-tests.sh`.
 
-Limits: English only; nothing is saved; the larger bachelor examples can be chosen
+Limits: nothing is saved; the larger bachelor examples can be chosen
 but not typed. What the page's own script counts when it loads (the stepper, the
 carousel), drawings and tables cannot be added to, moved or taken out. The
 default is worked out from one page, not across C1 to C3. Inside the lab the page's

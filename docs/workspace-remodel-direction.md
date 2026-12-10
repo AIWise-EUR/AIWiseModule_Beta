@@ -14,7 +14,7 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; reviewed by Codex, R12–R14 fixed and waiting for Codex to confirm. The contents bar above the page was taken out on 2026-12-10 (see decision 13). Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
+| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; reviewed by Codex, R12–R14 fixed and waiting for Codex to confirm. The contents bar above the page was taken out on 2026-12-10 (see decision 13). Owner follow-up adds themed deletion confirmation and EN/NL course choices. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
@@ -503,3 +503,7 @@ The author usually knows where new content belongs. Choose that position first, 
 
 - **2026-12-10** (Claude) Decision 24: the floating controls always rest at the nearest
   edge, at the owner's word; see the lab build plan, “Always at an edge”.
+
+- **2026-12-10** (Codex, owner follow-up) Delete confirmation uses the same lilac
+  design as the floating controls. Language selection is included in the course
+  list (English/Nederlands); language edits and history stay separate in memory.

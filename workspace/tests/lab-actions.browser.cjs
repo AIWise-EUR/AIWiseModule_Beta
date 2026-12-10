@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   let allowDeletion=true,confirmations=0;
-  page.on('dialog',async dialog=>{assert.equal(dialog.type(),'confirm');assert.match(dialog.message(),/Delete .*\?[\s\S]*Undo/);confirmations++;await (allowDeletion?dialog.accept():dialog.dismiss());});
+  page.on('dialog',async dialog=>{errors.push('Unexpected native dialog');await dialog.dismiss();});
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
   // A pane fades out before it is taken away, so its going is waited for.
   const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
@@ -33,7 +33,21 @@ const server=http.createServer((req,res)=>{
   const closeWindow=async()=>{if(await windowOpen())await inWindow(box=>box.querySelector('[data-close]').click());};
   const changes=()=>page.evaluate(()=>window.AIWiseLab.changes().map(line=>line.place.label+' ['+line.what.join(', ')+']'+(line.who?' '+line.who:'')));
   const ops=()=>page.evaluate(()=>window.AIWiseLab.state.ops.map(op=>op.type));
-  const act=(name,level,kind)=>page.click('#lab-actions [data-act="'+name+'"][data-level="'+level+'"]'+(kind?'[data-kind-id="'+kind+'"]':''));
+  const answerDelete=async()=>{
+    await page.waitForSelector('#lab-confirm-delete[open]');
+    assert.equal(await page.evaluate(()=>document.querySelector('#lab-confirm-delete').matches(':modal')),true);
+    assert.equal(await page.evaluate(()=>document.activeElement?.value),'cancel','Cancel receives initial focus');
+    assert.match(await page.textContent('#lab-confirm-note'),/Undo/);
+    if(!confirmations)await shot('lab-delete-confirm');
+    confirmations++;
+    await page.evaluate(()=>{window.deleteDialogClosed=false;document.querySelector('#lab-confirm-delete').addEventListener('close',()=>{window.deleteDialogClosed=true;},{once:true});});
+    if(allowDeletion==='escape')await page.keyboard.press('Escape');
+    else await page.click('#lab-confirm-delete [value="'+(allowDeletion?'delete':'cancel')+'"]');
+    await page.waitForFunction(()=>window.deleteDialogClosed);
+    await page.waitForSelector('#lab-confirm-delete',{state:'hidden'});
+  };
+  const deleteHovered=async()=>{await inner().click('[data-lab-delete]');await answerDelete();};
+  const act=async(name,level,kind)=>{await page.click('#lab-actions [data-act="'+name+'"][data-level="'+level+'"]'+(kind?'[data-kind-id="'+kind+'"]':''));if(name==='delete')await answerDelete();};
   const openPanel=async()=>{if(await page.getAttribute('.lab-tools [data-actions]','aria-expanded')!=='true')await page.click('.lab-tools [data-actions]');};
   const cards=()=>inner().evaluate(()=>[...document.querySelector('.comparison-col-body').children].filter(card=>getComputedStyle(card).display!=='none').map(card=>card.querySelector('.fn-card-title').textContent.trim()+(card.getAttribute('data-lab-off')?' ('+card.getAttribute('data-lab-off')+')':'')));
 
@@ -49,14 +63,15 @@ const server=http.createServer((req,res)=>{
   await shot('lab-hover-delete');
   assert.equal(await page.isDisabled('#lab-undo'),true);assert.equal(await page.isDisabled('#lab-redo'),true);
   allowDeletion=false;
-  await inner().click('[data-lab-delete]');
+  await deleteHovered();
   assert.deepEqual(await ops(),[],'cancel leaves content and history unchanged');
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true);
   assert.equal(await page.isDisabled('#lab-undo'),true);
   allowDeletion=true;await inner().hover('.fn-card-title');
-  await inner().click('[data-lab-delete]');
+  await deleteHovered();
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card').getAttribute('data-lab-off')),null,'only the highlighted part is deleted, not its card');
+  await page.hover('#lab-mode');
   assert.equal(await inner().isVisible('[data-lab-delete]'),false);
   assert.deepEqual(await ops(),['off']);
   assert.equal(confirmations,2,'one prompt for each attempt, including cancellation');
@@ -76,15 +91,15 @@ const server=http.createServer((req,res)=>{
   await page.click('#lab-mode');await inner().click('.fn-card-title');
   await inner().hover('.fn-card:nth-child(2) .fn-card-title');
   assert.match(await inner().getAttribute('[data-lab-delete]','aria-label'),/Emotional processing/);
-  await inner().focus('[data-lab-delete]');await page.keyboard.press('Enter');
+  await inner().focus('[data-lab-delete]');await page.keyboard.press('Enter');await answerDelete();
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true);
   assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card:nth-child(2) .fn-card-title').checkVisibility()),false);
   await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
   // A fresh action after Undo discards Redo, including across a page change.
-  await inner().hover('.fn-card-title');await inner().click('[data-lab-delete]');
+  await inner().hover('.fn-card-title');await deleteHovered();
   await goTo('c1');await ready('c1');await page.click('#lab-undo');await ready('c2');
   assert.equal(await page.isDisabled('#lab-redo'),false);
-  await inner().hover('.fn-card:nth-child(2) .fn-card-title');await inner().click('[data-lab-delete]');
+  await inner().hover('.fn-card:nth-child(2) .fn-card-title');await deleteHovered();
   assert.equal(await page.isDisabled('#lab-redo'),true);
   await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
   await inner().click('.fn-card-title');await openPanel();
@@ -151,7 +166,7 @@ const server=http.createServer((req,res)=>{
   await act('hide','unit');
   await page.click('#lab-side-open');await page.click('#lab-side [data-tab="tools"]');
   assert.deepEqual(await page.$$eval('#lab-side .lab-hidden strong',names=>names.map(name=>name.textContent)),['card “'+first[1]+'”','card “'+first[2]+'”']);
-  await page.click('#lab-side [data-hidden-delete="1"]');
+  await page.click('#lab-side [data-hidden-delete="1"]');await answerDelete();
   assert.deepEqual(await cards(),[first[0],first[1]+' (hidden)','Attention',first[3]]);
   assert.equal((await page.evaluate(()=>window.AIWiseLab.state.selected)),null,'what was chosen inside the deleted card is let go');
   assert.deepEqual(await page.$$eval('#lab-side .lab-hidden strong',names=>names.map(name=>name.textContent)),['card “'+first[1]+'”']);
@@ -358,6 +373,35 @@ const server=http.createServer((req,res)=>{
   await page.keyboard.press('Escape');
   assert.equal(await gone('#lab-actions'),true);
 
+  // The themed confirmation also fits a phone and Escape cancels without changing data.
+  await inner().click('.technique-pane.active .technique-pane-title');
+  const beforeCancel=await ops();
+  await inner().click('[data-lab-delete]');await page.waitForSelector('#lab-confirm-delete[open]');
+  await shot('lab-delete-confirm-phone');
+  assert.ok(await page.evaluate(()=>{const r=document.querySelector('#lab-confirm-delete').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}));
+  allowDeletion='escape';await answerDelete();allowDeletion=true;
+  assert.deepEqual(await ops(),beforeCancel);
+
+  // Course-language choices load the real translated page and isolate visit edits and history.
+  await page.setViewportSize({width:1440,height:900});
+  await goTo('c2','section-2');await ready('c2');
+  await inner().dblclick('.fn-card-title');await type('English-only edit');await closeWindow();
+  await page.selectOption('#lab-course','psychology.aws1|nl');await ready('c2','psychology');
+  assert.match(inner().url(),/lang=nl/);
+  assert.equal(await inner().evaluate(()=>document.documentElement.lang),'nl');
+  assert.deepEqual(await ops(),[]);
+  assert.equal(await page.isDisabled('#lab-undo'),true);
+  const dutchTitle=await inner().textContent('.fn-card-title');assert.notEqual(dutchTitle,'English-only edit');
+  await inner().dblclick('.fn-card-title');await type('Nederlandse bewerking');await closeWindow();
+  await page.click('#lab-undo');await ready('c2');assert.equal(await inner().textContent('.fn-card-title'),dutchTitle);
+  await page.click('#lab-redo');await ready('c2');assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse bewerking');
+  await page.selectOption('#lab-course','psychology.aws1');await ready('c2');
+  assert.equal(await inner().textContent('.fn-card-title'),'English-only edit');
+  await page.selectOption('#lab-course','psychology.aws1|nl');await ready('c2');
+  assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse bewerking');
+  await goTo('c1');await ready('c1');assert.match(inner().url(),/lang=nl/);
+  await goTo('c2','section-2');await ready('c2');assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse bewerking');
+  await shot('lab-dutch-language');
   assert.deepEqual(errors,[]);
   console.log('PASS lab actions: panel, add, move, hide, delete, undo one step, replay, kind, differ, emphasis and link, technique, part, section, phone.');
  }finally{await browser.close();server.close();}

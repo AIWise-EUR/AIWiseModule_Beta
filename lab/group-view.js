@@ -18,7 +18,7 @@
   // An address written for the earlier two-group view still opens: it lands on that group with edit mode on.
   const pilot = G.PILOTS[params.get('pilot')] || null;
   const state = {chapter: G.PAGES[params.get('page')] ? params.get('page') : pilot ? pilot.chapter : 'c1', course: params.get('course') || '',
-    mode: pilot || params.get('mode') === 'edit' ? 'edit' : 'read', editing: false, selected: null, hover: null, section: '', audience: false,
+    language: params.get('lang') === 'nl' ? 'nl' : 'en', mode: pilot || params.get('mode') === 'edit' ? 'edit' : 'read', editing: false, selected: null, hover: null, section: '', audience: false,
     bachelorChosen: false, choosing: false, target: pilot ? {selector: pilot.group} : null, ops: [], scopes: new Map(), made: 0, bookmarks: [], model: null, registry: null, schema: null};
   const json = url => fetch(url, {cache: 'no-store'}).then(response => { if (!response.ok) throw Error(url + ' could not be read.'); return response.json(); });
   // Element positions are the same in a document and its copy, so they carry a node across.
@@ -44,6 +44,19 @@
   // Several records made by one action (for example changing audience) form one step.
   // Snapshots contain only the replayable operations, never live DOM nodes.
   const history = {past: [], future: [], current: {ops: [], scopes: []}, pending: null, restoring: false};
+  // Language visits keep separate edits, bookmarks and chronological history.
+  const languageVisits = new Map();
+  const courseChoice = () => state.course + (state.language === 'nl' ? '|nl' : '');
+  function switchLanguage(language) {
+    const next = language === 'nl' ? 'nl' : 'en';
+    if (next === state.language) return;
+    flushHistory();
+    languageVisits.set(state.language, {ops: state.ops, scopes: state.scopes, bookmarks: state.bookmarks,
+      past: history.past, future: history.future, current: history.current});
+    const visit = languageVisits.get(next) || {ops: [], scopes: new Map(), bookmarks: [], past: [], future: [], current: {ops: [], scopes: []}};
+    state.language = next; state.ops = visit.ops; state.scopes = visit.scopes; state.bookmarks = visit.bookmarks;
+    history.past = visit.past; history.future = visit.future; history.current = visit.current;
+  }
   const undoButton = $('#lab-undo'), redoButton = $('#lab-redo');
   const snapshot = () => structuredClone({ops: state.ops, scopes: [...state.scopes]});
   function historyControls() {
@@ -76,7 +89,7 @@
     state.ops = restored.ops; state.scopes = new Map(restored.scopes);
     history.current = structuredClone(restored);
     history.restoring = true; emit('edits'); history.restoring = false;
-    state.chapter = step.place.chapter; state.course = step.place.course; courseSelect.value = state.course;
+    state.chapter = step.place.chapter; state.course = step.place.course; courseSelect.value = courseChoice();
     state.target = {...step.place}; load();
   }
   undoButton?.addEventListener('click', () => travelHistory(false));
@@ -110,13 +123,13 @@
     // The page fades out while another is read, and in again when it is ready (group-view.css).
     frame.setAttribute('data-loading', '');
     say('Loading the module page…'); render(); emit('loading');
-    frame.src = '../common/' + G.PAGES[state.chapter].file + '?course=' + encodeURIComponent(courseId(course())) + '&fixed=1&lang=en';
+    frame.src = '../common/' + G.PAGES[state.chapter].file + '?course=' + encodeURIComponent(courseId(course())) + '&fixed=1&lang=' + state.language;
   }
   // Goes to a place: a page, a section on it, or one part. Another page is loaded first and the place is reached when it is ready.
   function go(place) {
     // A change made for one bachelor is shown under that bachelor.
     const moved = place.course && place.course !== state.course;
-    if (moved) { state.course = place.course; courseSelect.value = state.course; }
+    if (moved) { state.course = place.course; courseSelect.value = courseChoice(); }
     // With no page read (the frame is still loading, or has left C1 to C3) the page is opened first.
     if (moved || !state.model || (place.chapter && place.chapter !== state.chapter)) { state.chapter = place.chapter || state.chapter; state.target = place; load(); return; }
     arrive(place);
@@ -582,7 +595,7 @@
         // The bachelor is asked once per visit; after that the window opens on the bachelor in use.
         state.bachelorChosen = true; state.choosing = false;
         if (chosen.dataset.bachelor === bachelor().id) { popup(); focusWindow(); return; }
-        state.course = courseId(state.registry.courses.find(c => c.bachelor === chosen.dataset.bachelor)); courseSelect.value = state.course;
+        state.course = courseId(state.registry.courses.find(c => c.bachelor === chosen.dataset.bachelor)); courseSelect.value = courseChoice();
         state.target = {item: key(item), edit: true}; load(); return;
       }
       if (item && event.target.closest('[data-rechoose]')) { state.choosing = true; popup(); focusWindow(); return; }
@@ -1128,7 +1141,7 @@
     catch { state.model = null; say('The frame left the module pages. Open the Map to choose a page.', true); render(); emit('page'); return; }
     const file = where.pathname.split('/').pop(), chapter = Object.keys(G.PAGES).find(id => G.PAGES[id].file === file), query = new URLSearchParams(where.search);
     if (!chapter) { state.model = null; say('This page is outside C1 to C3. Open the Map to choose a page.', true); render(); emit('page'); return; }
-    const pinned = query.get('fixed') === '1' && query.get('lang') === 'en' && query.get('course') === courseId(course());
+    const pinned = query.get('fixed') === '1' && query.get('lang') === state.language && query.get('course') === courseId(course());
     if (chapter !== state.chapter) { state.chapter = chapter; if (where.hash) state.target = {section: where.hash.slice(1)}; }
     if (!pinned && !state.repinned) { state.repinned = true; load(); return; }
     state.repinned = false; analyse();
@@ -1158,9 +1171,18 @@
     undoAll() { state.ops = []; state.scopes.clear(); state.target = picked() ? {item: key(picked())} : {section: state.section}; emit('edits'); load(); }};
   Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]).then(([registry, schema]) => {
     state.registry = registry; state.schema = schema;
-    courseSelect.innerHTML = registry.bachelors.map(b => '<optgroup label="' + escape(b.name) + '">' + registry.courses.filter(c => c.bachelor === b.id).map(c => '<option value="' + escape(courseId(c)) + '">' + escape(c.short_name) + '</option>').join('') + '</optgroup>').join('');
-    state.course = courseId(course()); courseSelect.value = state.course;
-    courseSelect.addEventListener('change', () => { state.course = courseSelect.value; state.target = picked() ? {item: key(picked())} : {section: state.section}; load(); });
+    courseSelect.innerHTML = registry.bachelors.map(b => [['en', 'English'], ['nl', 'Nederlands']].map(([locale, name]) => '<optgroup label="' + escape(b.name + ' · ' + name) + '">' + registry.courses.filter(c => c.bachelor === b.id).map(c => '<option value="' + escape(courseId(c) + (locale === 'nl' ? '|nl' : '')) + '">' + escape(c.short_name + ' · ' + locale.toUpperCase()) + '</option>').join('') + '</optgroup>').join('')).join('');
+    state.course = courseId(course()); courseSelect.value = courseChoice();
+    courseSelect.setAttribute('aria-label', 'Course and language');
+    courseSelect.addEventListener('change', () => {
+      const [chosen, locale = 'en'] = courseSelect.value.split('|');
+      const changed = locale !== state.language;
+      state.target = !changed && picked() ? {item: key(picked())} : {section: state.section};
+      switchLanguage(locale); state.course = chosen;
+      const address = new URL(location.href); address.searchParams.set('lang', state.language); address.searchParams.set('course', chosen);
+      window.history.replaceState(null, '', address);
+      load();
+    });
     setMode(state.mode); load();
   }).catch(error => say(error.message, true));
 })();

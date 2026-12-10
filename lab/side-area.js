@@ -64,7 +64,7 @@
     if (hit('go')) { const at = Number(hit('go').dataset.go); lab.go(tab === 'priority' ? state.bookmarks[at] : lab.changes()[at].place); }
   });
   side.addEventListener('change', event => { if (event.target.matches('[data-audience]')) lab.showAudience(event.target.checked); });
-  for (const type of ['bookmarks', 'page']) lab.on(type, render);
+  for (const type of ['bookmarks', 'page', 'loading']) lab.on(type, render);
   for (const type of ['edits', 'mode']) lab.on(type, () => { if (tab === 'tools') render(); });
   // The section being read changes while scrolling; only the one button that names it is rewritten, so focus stays where it is.
   lab.on('section', () => { const button = side.querySelector('[data-here]'); if (button) { button.textContent = hereLabel(); button.disabled = !lab.here(); } });

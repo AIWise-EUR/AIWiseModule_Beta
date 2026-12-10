@@ -202,6 +202,16 @@ body[data-mode=read] .lab-history{display:none}
 /* The map: an overview opened from anywhere. */
 .lab-map{width:min(900px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid transparent;border-radius:28px;color:var(--ink);background:rgba(239,236,249,.84);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
 .lab-map::backdrop{background:rgba(40,32,70,.2)}
+.lab-confirm{width:min(390px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border:1px solid rgba(255,255,255,.7);border-radius:26px;color:var(--ink);background:rgba(239,236,249,.9);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
+.lab-confirm::backdrop{background:rgba(40,32,70,.24)}
+.lab-confirm h2{margin:0 0 12px;font-size:21px;font-weight:500}
+.lab-confirm p{margin:0 0 12px;overflow-wrap:anywhere}
+#lab-confirm-note{font-size:13px;color:var(--soft)}
+.lab-confirm-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+.lab-confirm-buttons button{min-height:38px;padding:8px 16px;border:1px solid transparent;border-radius:999px;background:var(--pill);font-weight:600}
+.lab-confirm-buttons button:hover{background:#fff}
+.lab-confirm-buttons .lab-confirm-danger{background:var(--warn);color:#fff}
+.lab-confirm-buttons .lab-confirm-danger:hover{background:#911e18}
 .lab-map-head{display:flex;align-items:center;gap:8px;padding:16px 16px 4px 24px}
 .lab-map-head h2{flex:1;margin:0;font-size:24px;font-weight:300;letter-spacing:-.01em}
 .lab-map-note{margin:4px 24px 0;font-size:13px;color:#47425c}

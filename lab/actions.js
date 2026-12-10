@@ -383,13 +383,39 @@
     target.scrollIntoView({block: 'nearest', behavior: 'instant'});
   }
   const destination = (act, at) => act === 'copy' ? [at.unit, 'New ' + at.name + ' here'] : act === 'part' ? [at.part, 'New part here'] : [at.section, 'New section here'];
-  const confirmDelete = label => window.confirm('Delete ' + label + '?\n\nYou can restore it with Undo.');
-  function act(name, level, extra, confirmed = false) {
+  let pendingDelete = false;
+  const deleteDialog = document.createElement('dialog');
+  deleteDialog.className = 'lab-confirm'; deleteDialog.id = 'lab-confirm-delete';
+  deleteDialog.setAttribute('role', 'alertdialog');
+  deleteDialog.setAttribute('aria-labelledby', 'lab-confirm-title');
+  deleteDialog.setAttribute('aria-describedby', 'lab-confirm-target lab-confirm-note');
+  deleteDialog.innerHTML = '<form method="dialog"><h2 id="lab-confirm-title">Delete this item?</h2><p id="lab-confirm-target"></p><p id="lab-confirm-note">You can restore it with Undo.</p><div class="lab-confirm-buttons"><button value="cancel" autofocus>Cancel</button><button value="delete" class="lab-confirm-danger">Delete</button></div></form>';
+  document.body.append(deleteDialog);
+  function confirmDelete(label) {
+    if (pendingDelete) return Promise.resolve(false);
+    pendingDelete = true;
+    const active = document.activeElement;
+    const origin = active?.tagName === 'IFRAME' ? active.contentDocument?.activeElement : active;
+    deleteDialog.querySelector('#lab-confirm-target').textContent = label;
+    deleteDialog.returnValue = '';
+    return new Promise(resolve => {
+      deleteDialog.addEventListener('close', () => {
+        pendingDelete = false;
+        resolve(deleteDialog.returnValue === 'delete');
+        queueMicrotask(() => (origin?.isConnected && origin.checkVisibility() ? origin : document.querySelector('#lab-mode'))?.focus({preventScroll: true}));
+      }, {once: true});
+      deleteDialog.showModal();
+      deleteDialog.querySelector('[value="cancel"]').focus();
+    });
+  }
+  lab.on('loading', () => { if (deleteDialog.open) deleteDialog.close('cancel'); });
+  async function act(name, level, extra, confirmed = false) {
     const item = hub.picked(); if (!item) return;
     const at = levels(item), node = at[level], who = '', where = G.PAGES[state.chapter].label + (item.piece.section?.title ? ' · ' + item.piece.section.title : '');
     const what = level === 'part' ? item.kind.name.toLowerCase() : level === 'unit' ? at.name : 'section', title = level === 'part' ? clip(item.text, 32) : level === 'unit' ? titleOf(at.unit) : clip(sectionOf(at.section)?.title || '', 32);
     const about = verb => ({chapter: state.chapter, section: item.piece.section?.id ?? '', item: item.id, scope: 'common', label: verb + ': ' + what + (title ? ' “' + title + '”' : ''), where});
-    if (name === 'delete' && !confirmed && !confirmDelete(what + (title ? ' “' + title + '”' : ''))) return;
+    if (name === 'delete' && !confirmed && !(await confirmDelete(what + (title ? ' “' + title + '”' : '')))) return;
+    if (hub.picked() !== item || !item.node.isConnected) return;
     hint(null);
     if (name === 'differ') {
       const b = lab.bachelor().id, place = {...hub.placeOf(item), course: state.course};
@@ -437,11 +463,11 @@
     hub.emit('structure'); hub.refresh(); render();
   }
   function listen() {
-    panel.addEventListener('click', event => {
+    panel.addEventListener('click', async event => {
       if (event.target.closest('[data-close]')) { toggle(false); tools.querySelector('[data-actions]')?.focus(); return; }
       const hit = event.target.closest('[data-act]'); if (!hit || hit.disabled) return;
       const name = hit.dataset.act, level = hit.dataset.level;
-      act(name, level, hit.dataset.kindId);
+      await act(name, level, hit.dataset.kindId);
       // Focus stays on the action that was used, where it is still there.
       (panel.querySelector('[data-act="' + name + '"][data-level="' + level + '"]' + (hit.dataset.kindId ? '[data-kind-id="' + hit.dataset.kindId + '"]' : '') + ':not(:disabled)') || panel.querySelector('[data-close]'))?.focus();
     });
@@ -461,7 +487,7 @@
   }
   tools.addEventListener('click', event => { if (event.target.closest('[data-actions]')) toggle(!api.open); });
   // Escape closes the panel before it closes anything else.
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && api.open) { event.stopImmediatePropagation(); toggle(false); tools.querySelector('[data-actions]')?.focus(); } }, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && api.open && !deleteDialog.open) { event.stopImmediatePropagation(); toggle(false); tools.querySelector('[data-actions]')?.focus(); } }, true);
   addEventListener('resize', place);
   // The panel hangs from the controls: it goes when they are put away.
   lab.on('dock', () => { if (api.open && tools.closest('.is-away')) toggle(false); else place(); });
@@ -471,18 +497,20 @@
   // The hidden things of this visit, on every page, for the list in the side area.
   const hidden = () => state.ops.filter(op => op.type === 'off' && op.how === 'hidden');
   // From that list a hidden thing is shown again or deleted. On the page shown it happens at once; on another page when that page is read.
-  function decide(op, how) {
-    if (how === 'deleted' && !confirmDelete(op.places[op.targets[0]].label.replace(/^Hidden: /, ''))) return;
+  async function decide(op, how) {
+    if (how === 'deleted' && !(await confirmDelete(op.places[op.targets[0]].label.replace(/^Hidden: /, '')))) return;
+    if (!state.ops.includes(op)) return;
     const id = op.targets[0], node = op.chapter === state.chapter ? nodeAt(id) : null, place = op.places[id];
     if (node) off(node, how);
     if (how) { op.how = how; place.label = place.label.replace(/^Hidden/, 'Deleted'); if (node && hub.picked() && node.contains(hub.picked().node)) hub.close(false); }
     else state.ops.splice(state.ops.indexOf(op), 1);
     hub.emit('edits'); hub.emit('structure'); hub.refresh(); render();
   }
-  function deletePart(index) {
+  async function deletePart(index) {
     const item = hub.items()[index];
     if (state.mode !== 'edit' || !item?.node.isConnected || item.node.closest('[data-lab-off="deleted"]')) return;
-    if (!confirmDelete(item.kind.name.toLowerCase() + ' “' + clip(item.node.textContent.trim(), 60) + '”')) return;
+    if (!(await confirmDelete(item.kind.name.toLowerCase() + ' “' + clip(item.node.textContent.trim(), 60) + '”'))) return;
+    if (state.mode !== 'edit' || hub.items()[index] !== item || !item.node.isConnected) return;
     hub.select(index);
     act('delete', 'part', undefined, true);
   }
