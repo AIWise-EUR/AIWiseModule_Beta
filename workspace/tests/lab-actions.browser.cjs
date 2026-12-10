@@ -20,6 +20,8 @@ const server=http.createServer((req,res)=>{
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
+  // A pane fades out before it is taken away, so its going is waited for.
+  const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
   const goTo=(chapter,section='')=>page.evaluate(([chapter,section])=>window.AIWiseLab.go({chapter,section}),[chapter,section]);
   const ready=async(chapter,bachelor)=>{await page.waitForFunction(([c,b])=>{const lab=window.AIWiseLab;return lab?.state.model?.chapter===c&&(!b||lab.bachelor().id===b);},[chapter,bachelor]);await page.waitForTimeout(400);};
   const shot=async name=>{if(shots){await page.waitForTimeout(500);await page.screenshot({path:path.join(shots,name+'.png')});}};
@@ -37,6 +39,8 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/lab/group-view.html?page=c2&mode=edit');await ready('c2');
   const first=await cards();assert.equal(first.length,4);
   await inner().click('.fn-card-title');await openPanel();
+  // The panel hangs from the floating controls: next to them, not over them, and inside the screen.
+  assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:panel.bottom<=pane.top||panel.top>=pane.bottom,ends:Math.abs(panel.right-pane.right)<1};}),{inside:true,beside:true,ends:true});
   assert.deepEqual(await page.$$eval('#lab-actions h3',heads=>heads.map(head=>head.textContent.replace(/\s+/g,' ').trim())),['This part Title','This card '+first[0],'This section Human vs GenAI: a functional comparison']);
   assert.match(await page.textContent('.lab-actions-note'),/Candidates for discussion/);
   assert.equal(await page.isDisabled('#lab-actions [data-act="earlier"][data-level="unit"]'),true,'the first card has nothing before it');
@@ -269,14 +273,14 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual([(await techniques()).tabs.length,await inner().evaluate(()=>document.querySelectorAll('[data-lab-added],[data-lab-kind],[data-lab-off]').length),await ops()],[6,0,[]]);
 
   // 13. A narrow screen: the panel opens above the tools, inside the screen.
-  await page.click('#lab-actions [data-close]');assert.equal(await page.isHidden('#lab-actions'),true);
+  await page.click('#lab-actions [data-close]');assert.equal(await gone('#lab-actions'),true);
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);
   await page.selectOption('#lab-course','psychology.aws1');await ready('c3','psychology');
   await inner().click('.technique-pane.active .technique-pane-title');await openPanel();
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),bar=document.querySelector('.lab-tools').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0,above:panel.bottom<=bar.top+1,part:panel.height<=innerHeight*0.6+1,sideways:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};}),{inside:true,above:true,part:true,sideways:false});
   await shot('lab2-4-phone-panel');
   await page.keyboard.press('Escape');
-  assert.equal(await page.isHidden('#lab-actions'),true);
+  assert.equal(await gone('#lab-actions'),true);
 
   assert.deepEqual(errors,[]);
   console.log('PASS lab actions: panel, add, move, hide, delete, undo one step, replay, kind, differ, emphasis and link, technique, part, section, phone.');

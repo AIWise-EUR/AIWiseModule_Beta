@@ -1,164 +1,267 @@
-/* Prototype only. See lab/README.md. */
-:root{--ink:#1f2328;--soft:#59636e;--line:#d1d9e0;--bg:#f6f8fa;--teal:#23575b;--deep:#123e42;--mist:#e7f2ee;--edge:#9bb3b1;--bachelor:#9a6700;--bachelor-bg:#fff8c5;--warn:#cf222e}
+/* Prototype only. See lab/README.md.
+   The look of the editing layer (owner, 2026-12-10): not the module's own theme but
+   something modern and simple, in the manner of the Macintosh, with blur. Of seven
+   example looks the owner chose "E": frosted glass, pill controls, one dark accent,
+   the system typeface. Its ground was cream at first; the owner found that confusing
+   next to the pale page and chose lilac instead. The module page under it keeps its
+   own look, so what is the tool and what is the content can be told apart at a glance.
+   No lines: controls are filled shapes on a tinted ground. Their borders are
+   transparent and only show where a system forces colours.
+   Motion (owner: "전체적인 페이드 인아웃 효과 조정"): everything the lab brings in or
+   takes away fades the same way, quicker out than in, and not at all where the system
+   asks for less motion. The timings are --in and --out. */
+:root{--in:.2s cubic-bezier(.2,.8,.2,1);--out:.14s ease-in;--ink:#221f33;--soft:#565069;--line:rgba(34,31,51,.09);--bg:#e9e6f3;--surface:#f1eff8;--pill:rgba(255,255,255,.78);--dark:#221f33;--warm:#ee8c3c;--glass:rgba(239,236,249,.68);--blur:blur(30px) saturate(1.7);--float:0 30px 80px rgba(45,35,80,.24),inset 0 0 0 1px rgba(255,255,255,.6);--bachelor:#0b4a8f;--bachelor-bg:#dbe9fb;--warn:#b3261e}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+body{display:flex;flex-direction:column;font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
-:is(button,select,input):focus-visible{outline:2px solid #27746f;outline-offset:2px}
-.lab-banner{margin:0;padding:8px 16px;background:var(--bachelor-bg);border-bottom:1px solid var(--line);font-size:13px}
+:is(button,select,input):focus-visible{outline:2px solid var(--dark);outline-offset:2px}
+.lab-banner{margin:0;padding:7px 16px;background:#dedaec;font-size:13px;color:var(--soft)}
+.lab-banner strong{color:var(--ink)}
 
-/* The bar: the mode switch, the map, the side area, the course shown. */
-.lab-bar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
-.lab-button{padding:5px 12px;border:1px solid var(--edge);border-radius:8px;background:#fff;color:#184b4e}
-.lab-button:hover{border-color:var(--teal);background:#f2f7f5}
-.lab-button[aria-expanded=true]{border-color:var(--teal);background:var(--mist)}
-.lab-switch{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;border:1px solid var(--edge);border-radius:999px;background:#fff;color:#184b4e;font-weight:600}
-.lab-switch-track{position:relative;flex:none;width:36px;height:22px;border-radius:999px;background:#b9c8c6}
-.lab-switch-track::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}
-.lab-switch[aria-checked=true]{border-color:var(--teal);background:var(--mist)}
-.lab-switch[aria-checked=true] .lab-switch-track{background:var(--teal)}
+/* The controls: the mode switch, the map, the side area, the course shown, and in edit
+   mode the tools for the chosen part. Owner, 2026-12-10: a bar across the top is a
+   waste of the top ("위에 상단에 하기엔 좀 아깝고"); they should float and be put
+   anywhere, like a desktop pet. So they are one pane of glass over the page, dragged
+   by the grip at its top or by any empty part of it (group-view.js). Nothing of the page is
+   pushed down by it. On a narrow screen they stay as bars; see the end of this file.
+   Owner, same day: by the side of the screen the pane stands upright ("옆쪽으로 가면
+   세로로 배치"), and the side is wherever the left or right edge is nearer than the top
+   or bottom (the owner's choice "B" of three ways to divide the screen). The glass is
+   drawn by ::before, not by the pane, so that it can change size frame by frame while
+   the controls slide to their new places (group-view.js). */
+.lab-dock{position:fixed;z-index:30;left:8px;bottom:20px;display:flex;flex-direction:column;max-width:calc(100vw - 16px);padding:7px;cursor:grab}
+.lab-dock::before{content:'';box-sizing:border-box;position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;border:1px solid transparent;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
+.lab-dock.is-moving{cursor:grabbing;user-select:none;-webkit-user-select:none}
+/* With the tools in it the pane has one fixed size, so choosing a part cannot make it grow under the pointer. */
+body[data-mode=edit] .lab-dock{width:min(740px,calc(100vw - 16px))}
+.lab-bar{display:flex;align-items:center;gap:8px 10px;padding:2px 8px 4px 4px}
+/* The grip is a short bar at the top of the pane, in the middle, lying flat or upright: the pane is judged to be where its grip is. */
+.lab-grip{flex:none;align-self:center;width:64px;height:14px;padding:0;border:0;border-radius:7px;background:none;color:var(--soft);opacity:.5;cursor:inherit;touch-action:none}
+.lab-grip::before{content:'';display:block;width:36px;margin:0 auto;border-top:5px solid currentColor;border-radius:3px}
+.lab-grip:hover,.lab-grip:focus-visible{opacity:1}
+.lab-button{padding:5px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill)}
+.lab-button:hover{background:#fff}
+.lab-button[aria-expanded=true]{background:var(--dark);color:#fff}
+.lab-switch{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid transparent;border-radius:999px;background:none;font-weight:600}
+.lab-switch-track{position:relative;flex:none;width:36px;height:22px;border-radius:999px;background:rgba(34,31,51,.22)}
+.lab-switch-track::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.lab-switch[aria-checked=true] .lab-switch-track{background:var(--dark)}
 .lab-switch[aria-checked=true] .lab-switch-track::after{transform:translateX(14px)}
-.lab-bar label { display:flex; align-items:center; gap:8px; max-width:100%; color:#315456; font-weight:600; }
-.lab-bar select {
+.lab-bar label{display:flex;align-items:center;gap:8px;max-width:100%;color:var(--soft)}
+.lab-bar select{
   appearance:none;
   min-width:0;
   max-width:100%;
-  padding:6px 32px 6px 11px;
-  border:1px solid #9bb3b1;
-  border-radius:8px;
-  color:#184b4e;
+  padding:5px 32px 5px 14px;
+  border:1px solid transparent;
+  border-radius:999px;
+  color:var(--ink);
   background:
-    linear-gradient(45deg, transparent 50%, #23575b 50%) right 15px center / 5px 5px no-repeat,
-    linear-gradient(135deg, #23575b 50%, transparent 50%) right 10px center / 5px 5px no-repeat,
-    #f2f7f5;
+    linear-gradient(45deg, transparent 50%, #221f33 50%) right 16px center / 5px 5px no-repeat,
+    linear-gradient(135deg, #221f33 50%, transparent 50%) right 11px center / 5px 5px no-repeat,
+    var(--pill);
   cursor:pointer;
 }
-.lab-bar select:hover { border-color:#23575b; }
-.lab-status{margin-left:auto;font-size:13px;color:var(--soft)}
-.lab-status.is-warning{color:var(--warn)}
+.lab-bar select:hover{background-color:#fff}
+/* Put away (owner, 2026-12-10: like a mini player pushed off the side of a phone
+   screen): an upright pane pushed out over the side it stands by slides away and
+   leaves a tab at that edge. The tab brings it back. */
+.lab-dock.is-away{visibility:hidden;opacity:0;pointer-events:none}
+.lab-tab{position:fixed;z-index:30;width:30px;height:76px;padding:0;border:1px solid transparent;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 10px 30px rgba(45,35,80,.22),inset 0 0 0 1px rgba(255,255,255,.6);touch-action:none}
+.lab-tab[data-side=left]{left:0;border-radius:0 18px 18px 0}
+.lab-tab[data-side=right]{right:0;border-radius:18px 0 0 18px}
+.lab-tab:hover{background:rgba(255,255,255,.86)}
+/* An arrow pointing the way the controls come out. */
+.lab-tab::before{content:'';display:block;width:10px;height:10px;margin:auto;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor;border-radius:1px;transform:translateX(2px) rotate(45deg)}
+.lab-tab[data-side=left]::before{transform:translateX(-2px) rotate(225deg)}
+/* The status line is read out as it changes. In the floating pane it is shown only when something is wrong: the page itself fades while it loads. */
+.lab-status{font-size:13px;color:var(--soft)}
+.lab-status:not(.is-warning){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lab-status.is-warning{flex:1 1 100%;padding:0 10px 4px;color:var(--warn)}
+.lab-bar:has(.lab-status.is-warning){flex-wrap:wrap}
 
-
-/* The tools bar comes in above the page when edit mode is switched on. */
-/* Its height and place must not change when a part is chosen: the page would move under the pointer between the two clicks of a double-click. */
-.lab-tools{display:flex;align-items:center;gap:6px 12px;min-height:48px;padding:8px 16px;background:var(--deep);color:#fff}
+/* The tools come in under the controls when edit mode is switched on. */
+/* Their height must not change when a part is chosen: the pane would grow under the pointer between the two clicks of a double-click. */
+.lab-tools{display:flex;align-items:center;gap:6px 10px;min-height:46px;margin-top:4px;padding:6px 8px 4px 12px;border-top:1px solid var(--line)}
 .lab-tools>*{flex:none}
-.lab-part{display:flex;align-items:center;gap:8px;min-width:0}
-.lab-tag{padding:2px 8px;border-radius:6px;background:#daece7;color:#184f4b;font-size:12px;font-weight:600}
-.lab-tag.is-bachelor{background:#f6e7c8;color:#654c20}
-.lab-tools button{padding:4px 11px;border:1px solid #739292;border-radius:7px;background:transparent;color:#fff}
-.lab-tools button:hover{background:#31595c}
-.lab-tools button[aria-pressed=true]{border-color:#fff;background:#fff;color:var(--deep)}
-.lab-tools button:focus-visible{outline-color:#fff}
-.lab-tools .lab-where{flex:0 1 auto;min-width:0;overflow:hidden;font-size:13px;color:#dbe8e6;white-space:nowrap;text-overflow:ellipsis}
+.lab-part{display:flex;flex:0 1 auto;align-items:center;gap:8px;min-width:0}
+.lab-tag{min-width:0;overflow:hidden;padding:2px 10px;border-radius:999px;background:#fff;font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.lab-tag.is-bachelor{background:var(--bachelor-bg);color:var(--bachelor)}
+.lab-tools button{padding:5px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill)}
+.lab-tools button:hover{background:#fff}
+/* The one thing most often done next stands out; what is switched on is filled the same way. */
+.lab-tools button[data-edit],.lab-tools button[aria-pressed=true],.lab-tools button[aria-expanded=true]{background:var(--dark);color:#fff}
+.lab-tools .lab-where{flex:1 1 0;min-width:0;overflow:hidden;font-size:13px;color:var(--soft);white-space:nowrap;text-overflow:ellipsis}
 .lab-part~.lab-hint{display:none}
-.lab-hint{font-size:13px;color:#c9dcda}
-@media (prefers-reduced-motion:no-preference){
-  .lab-tools{animation:lab-tools-in .28s ease-out}
-  .lab-switch-track,.lab-switch-track::after{transition:background-color .2s,transform .2s}
+.lab-hint{font-size:13px;color:var(--soft)}
+/* Upright, by the side of the screen: one column. The controls keep their own widths, so they only slide when the pane turns. */
+@media (min-width:761px){
+  .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:206px}
+  .is-upright .lab-bar{flex-direction:column;align-items:flex-start;gap:6px;padding:4px}
+  .is-upright .lab-bar label{flex-direction:column;align-items:flex-start;gap:2px;padding-left:10px}
+  .is-upright .lab-bar label select{margin-left:-10px}
+  .is-upright .lab-status.is-warning{flex:none;padding:0 6px}
+  /* Here too the tools have one fixed height, whatever is chosen. */
+  .is-upright .lab-tools{flex-direction:column;align-items:flex-start;height:204px;min-height:0;padding:8px 4px 4px}
+  .is-upright .lab-part{flex-wrap:wrap;max-width:100%;padding-left:8px}
+  .is-upright .lab-tag{max-width:100%}
+  .is-upright .lab-tools .lab-where{flex:none;max-width:100%;padding-left:8px}
+  .is-upright .lab-hint{padding:0 8px}
 }
-@keyframes lab-tools-in{from{opacity:0;transform:translateY(-8px)}}
+
 
 .lab-main{position:relative;flex:1;min-height:0;display:flex}
-#lab-frame{flex:1;min-width:0;border:0}
+#lab-frame{flex:1;min-width:0;border:0;background:#fff}
 
 /* The side area: beside the page, never over it on a wide screen. */
-.lab-side{flex:none;display:flex;flex-direction:column;width:320px;border-right:1px solid var(--line);background:#fff}
-.lab-side-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.lab-tabs{display:flex;flex:1;gap:4px;min-width:0}
-.lab-tabs button{padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:13px}
-.lab-tabs button[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
+.lab-side{flex:none;display:flex;flex-direction:column;width:320px;border-right:1px solid var(--line);background:var(--surface)}
+.lab-side-head{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.lab-tabs{display:flex;flex:0 1 auto;gap:2px;min-width:0;margin-inline-end:auto;padding:3px;border-radius:999px;background:rgba(34,31,51,.06)}
+.lab-tabs button{padding:3px 12px;border:1px solid transparent;border-radius:999px;background:none;font-size:13px}
+.lab-tabs button[aria-pressed=true]{background:var(--dark);color:#fff}
 .lab-count{margin-left:2px;font-weight:700}
-.lab-close{flex:none;width:30px;height:30px;padding:0;border:1px solid var(--edge);border-radius:8px;background:#fff;font-size:20px;line-height:1}
-.lab-close:hover{background:#f2f7f5}
-.lab-side-body{flex:1;min-height:0;padding:12px;overflow:auto}
-.lab-side-body h3{margin:18px 0 6px;font-size:13px;color:var(--teal)}
-.lab-side-note,.lab-side-empty{margin:0 0 10px;font-size:13px;color:var(--soft)}
-.lab-side-action{display:block;width:100%;margin:0 0 12px;padding:6px 10px;border:1px solid var(--edge);border-radius:8px;background:#f2f7f5;color:#184b4e;text-align:start}
-.lab-side-action:hover:not(:disabled){border-color:var(--teal)}
+.lab-close{flex:none;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:50%;background:var(--pill);font-size:18px;line-height:1;color:var(--soft)}
+.lab-close:hover{background:#fff;color:var(--ink)}
+.lab-side-body{flex:1;min-height:0;padding:4px 12px 12px;overflow:auto}
+.lab-side-body h3{margin:18px 2px 6px;font-size:12px;font-weight:600;color:var(--soft)}
+.lab-side-note,.lab-side-empty{margin:0 2px 10px;font-size:13px;color:var(--soft)}
+.lab-side-action{display:block;width:100%;margin:0 0 12px;padding:7px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill);text-align:start}
+.lab-side-action:hover:not(:disabled){background:#fff}
 .lab-side-action:disabled{opacity:.55;cursor:default}
 .lab-places{margin:0 0 12px;padding:0;list-style:none}
 .lab-places li{display:flex;align-items:flex-start;gap:6px;margin-bottom:6px}
-.lab-place{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:start}
-.lab-place:hover{border-color:var(--teal)}
+.lab-place{flex:1;min-width:0;padding:8px 14px;border:1px solid transparent;border-radius:16px;background:var(--pill);text-align:start}
+.lab-place:hover{background:#fff}
 .lab-place strong,.lab-place span{display:block;overflow-wrap:anywhere}
 .lab-place strong{font-weight:600}
 .lab-place span{font-size:12px;color:var(--soft)}
-.lab-hidden-item{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+.lab-hidden-item{flex:1;min-width:0;padding:8px 14px 10px;border:1px solid transparent;border-radius:16px;background:var(--pill)}
 .lab-hidden-item strong,.lab-hidden-item span{display:block}
 .lab-hidden-item span{font-size:12px;color:var(--soft)}
-.lab-hidden-acts{display:flex;gap:6px;margin-top:6px}
-.lab-hidden-acts button{padding:3px 10px;border:1px solid var(--edge);border-radius:7px;background:#fff}
-.lab-hidden-acts button:hover{border-color:var(--teal);background:var(--mist)}
-.lab-hidden-acts [data-hidden-delete]:hover{border-color:var(--warn);color:var(--warn);background:#fff}
-.lab-remove{flex:none;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:18px;line-height:1}
-.lab-remove:hover{border-color:var(--warn);color:var(--warn)}
-.lab-check{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
-.lab-check input{margin-top:3px}
+.lab-hidden-acts{display:flex;gap:6px;margin-top:8px}
+.lab-hidden-acts button{padding:3px 12px;border:1px solid transparent;border-radius:999px;background:rgba(34,31,51,.07)}
+.lab-hidden-acts button:hover{background:var(--dark);color:#fff}
+.lab-hidden-acts [data-hidden-delete]:hover{background:var(--warn);color:#fff}
+.lab-remove{flex:none;width:30px;height:30px;margin-top:4px;padding:0;border:1px solid transparent;border-radius:50%;background:var(--pill);font-size:16px;line-height:1;color:var(--soft)}
+.lab-remove:hover{background:var(--dark);color:#fff}
+.lab-check{display:flex;align-items:flex-start;gap:8px;margin:8px 2px 6px}
+.lab-check input{margin-top:3px;accent-color:var(--dark)}
 .lab-check:has(input:disabled){color:var(--soft)}
-.lab-swatch{display:inline-block;width:12px;height:12px;margin-inline-end:6px;border-radius:3px;vertical-align:-1px;background:rgba(191,135,0,.3)}
+.lab-swatch{display:inline-block;width:12px;height:12px;margin-inline-end:6px;border-radius:50%;vertical-align:-1px;background:rgba(9,105,218,.4)}
 
-/* The actions panel (stage 2): what can be done to the chosen part, its repeated thing and its section. It hangs from the tools bar over the page. */
-.lab-actions{position:fixed;z-index:40;width:min(400px,calc(100vw - 16px));overflow:auto;border:1px solid var(--edge);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgb(13 48 51 / 16%),0 2px 5px rgb(13 48 51 / 9%)}
-.lab-actions-head{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;background:var(--deep);color:#fff}
-.lab-actions-head h2{flex:1;margin:0;font-size:15px}
-.lab-actions-head .lab-close{border-color:#739292;background:transparent;color:#fff}
-.lab-actions-note{margin:0;padding:8px 14px;background:var(--bachelor-bg);font-size:12px}
-.lab-actions section{padding:10px 14px 12px;border-top:1px solid var(--line)}
-.lab-actions h3{margin:0 0 6px;font-size:13px;color:var(--teal)}
-.lab-actions h3 span{font-weight:400;color:var(--soft)}
+/* The actions panel (stage 2): what can be done to the chosen part, its repeated thing and its section. It hangs from the tools bar over the page, as a pane of frosted glass. */
+.lab-actions{position:fixed;z-index:40;width:min(380px,calc(100vw - 16px));overflow:auto;border:1px solid transparent;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
+/* The head stays while the rest scrolls under it; it is opaque, so no wording shows through it. */
+.lab-actions-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:14px 14px 10px 20px;background:var(--surface)}
+.lab-actions-head h2{flex:1;margin:0;font-size:19px;font-weight:300;letter-spacing:-.01em}
+.lab-actions-note{margin:0 14px 4px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.5);font-size:12px;color:#47425c}
+.lab-actions section{padding:10px 14px 8px}
+.lab-actions section:last-child{padding-bottom:16px}
+.lab-actions h3{margin:0 6px 6px;font-size:12px;font-weight:600;color:#47425c}
+.lab-actions h3 span{font-weight:400}
 .lab-actions-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.lab-actions-row button{padding:5px 10px;border:1px solid var(--edge);border-radius:8px;background:#fff}
-.lab-actions-row button:hover:not(:disabled){border-color:var(--teal);background:var(--mist)}
+.lab-actions-row button{padding:5px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill)}
+.lab-actions-row button:hover:not(:disabled){background:#fff}
 .lab-actions-row button:disabled{opacity:.5;cursor:default}
-.lab-actions-row button[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
-.lab-actions-field{display:flex;align-items:center;gap:8px;font-size:13px}
-.lab-actions-field select{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--edge);border-radius:8px;background:#fff}
-.lab-actions-sub{margin:10px 0 0;font-size:12px;font-weight:600;color:var(--soft)}
-.lab-actions-why{margin:6px 0 0;font-size:12px;color:var(--soft)}
+.lab-actions-row button[aria-pressed=true]{background:var(--dark);color:#fff}
+.lab-actions-field{display:flex;align-items:center;gap:8px;margin-inline-start:6px;font-size:13px}
+.lab-actions-field select{flex:1;min-width:0;padding:5px 12px;border:1px solid transparent;border-radius:999px;background:var(--pill)}
+.lab-actions-sub{margin:10px 6px 0;font-size:12px;font-weight:600;color:#47425c}
+.lab-actions-why{margin:6px 6px 0;font-size:12px;color:#47425c}
 
 /* The map: an overview opened from anywhere. */
-.lab-map{width:min(900px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--edge);border-radius:14px;color:var(--ink)}
-.lab-map::backdrop{background:rgb(13 48 51 / 35%)}
-.lab-map-head{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 18px;background:var(--deep);color:#fff}
-.lab-map-head h2{flex:1;margin:0;font-size:18px}
-.lab-map-head .lab-close{border-color:#739292;background:transparent;color:#fff}
-.lab-map-head .lab-close:hover{background:#31595c}
-.lab-map-head .lab-close:focus-visible{outline-color:#fff}
-.lab-map-note{margin:14px 18px 0;font-size:13px;color:var(--soft)}
-.lab-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:14px 18px 18px}
-.lab-map-grid section{min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.lab-map-grid h3{margin:0 0 8px;font-size:14px;color:#184b4e}
+.lab-map{width:min(900px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid transparent;border-radius:28px;color:var(--ink);background:rgba(239,236,249,.84);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
+.lab-map::backdrop{background:rgba(40,32,70,.2)}
+.lab-map-head{display:flex;align-items:center;gap:8px;padding:16px 16px 4px 24px}
+.lab-map-head h2{flex:1;margin:0;font-size:24px;font-weight:300;letter-spacing:-.01em}
+.lab-map-note{margin:4px 24px 0;font-size:13px;color:#47425c}
+.lab-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:16px 18px 20px}
+.lab-map-grid section{min-width:0;padding:14px 12px 12px;border:1px solid transparent;border-radius:20px;background:rgba(255,255,255,.5)}
+.lab-map-grid h3{margin:0 8px 10px;font-size:14px;font-weight:600}
 .lab-map-grid ul{margin:0;padding:0;list-style:none}
 .lab-map-grid li+li{margin-top:5px}
-.lab-map-grid button{display:flex;align-items:baseline;gap:8px;width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:start}
+.lab-map-grid button{display:flex;align-items:baseline;gap:8px;width:100%;padding:6px 14px;border:1px solid transparent;border-radius:16px;background:var(--pill);text-align:start}
 .lab-map-grid button span{flex:1;min-width:0;overflow-wrap:anywhere}
 .lab-map-grid button em{flex:none;font-style:normal;font-size:12px;font-weight:600}
-.lab-map-grid button:hover{border-color:var(--teal)}
-.lab-map-grid button[aria-current=location]{border-color:var(--deep);background:var(--mist)}
+.lab-map-grid button:hover{background:#fff}
+.lab-map-grid button[aria-current=location]{background:var(--dark);color:#fff}
+
+/* Coming and going. A pane is taken away with the hidden attribute; here it fades out
+   first and is only then taken out of the layout. Each comes from where it belongs:
+   the side area from its edge, the panel from the controls, the map from the middle; the
+   tools fade in inside the floating pane. While it goes it no longer takes clicks. */
+#lab-frame{transition:opacity var(--in)}
+#lab-frame[data-loading]{opacity:0;transition:opacity var(--out)}
+@media (prefers-reduced-motion:no-preference){
+  .lab-tools,.lab-side,.lab-actions,.lab-tab{transition:opacity var(--in),transform var(--in),display var(--in) allow-discrete}
+  .lab-tools[hidden],.lab-side[hidden],.lab-actions[hidden],.lab-tab[hidden]{opacity:0;pointer-events:none;transition:opacity var(--out),transform var(--out),display var(--out) allow-discrete}
+  .lab-tab[hidden][data-side=left]{transform:translateX(-12px)}
+  .lab-tab[hidden][data-side=right]{transform:translateX(12px)}
+  .lab-side[hidden]{transform:translateX(-10px)}
+  .lab-actions[hidden]{transform:translateY(-6px) scale(.985)}
+  .lab-actions{transform-origin:top right}
+  @starting-style{
+    .lab-tools:not([hidden]){opacity:0}
+    .lab-tab:not([hidden])[data-side=left]{opacity:0;transform:translateX(-12px)}
+    .lab-tab:not([hidden])[data-side=right]{opacity:0;transform:translateX(12px)}
+    .lab-side:not([hidden]){opacity:0;transform:translateX(-10px)}
+    .lab-actions:not([hidden]){opacity:0;transform:translateY(-6px) scale(.985)}
+  }
+  .lab-map{opacity:0;transform:scale(.98);pointer-events:none;transition:opacity var(--out),transform var(--out),overlay var(--out) allow-discrete,display var(--out) allow-discrete}
+  .lab-map[open]{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--in),transform var(--in),overlay var(--in) allow-discrete,display var(--in) allow-discrete}
+  .lab-map::backdrop{background:transparent;transition:background-color var(--out),overlay var(--out) allow-discrete,display var(--out) allow-discrete}
+  .lab-map[open]::backdrop{background:rgba(40,32,70,.2);transition:background-color var(--in),overlay var(--in) allow-discrete,display var(--in) allow-discrete}
+  @starting-style{
+    .lab-map[open]{opacity:0;transform:scale(.98)}
+    .lab-map[open]::backdrop{background:transparent}
+  }
+  .lab-switch-track,.lab-switch-track::after{transition:background-color .2s,transform .2s}
+  :is(.lab-button,.lab-tools button,.lab-tabs button,.lab-close,.lab-remove,.lab-place,.lab-side-action,.lab-actions-row button,.lab-hidden-acts button,.lab-map-grid button,.lab-bar select){transition:background-color .12s,color .12s}
+}
+@media (prefers-reduced-motion:reduce){
+  #lab-frame,#lab-frame[data-loading]{transition:none}
+}
+
+/* Where glass is not drawn, or not wanted, the panes are plain. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .lab-actions,.lab-map,.lab-dock::before,.lab-tab{background:var(--surface)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .lab-actions,.lab-map,.lab-dock::before,.lab-tab{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 
 @media (max-width:760px){
   /* On a narrow screen the side area covers the page while it is open. */
   .lab-side{position:absolute;inset:0;z-index:2;width:auto;border-right:0}
+  .lab-side-head{padding-top:12px}
   /* Less of the screen goes to the lab itself: the status line shows only when something is wrong, the hint only until a part is chosen. */
   .lab-banner{padding:6px 12px;font-size:12px}
-  .lab-bar,.lab-tools{padding-inline:12px}
-  .lab-status{margin-left:0;flex-basis:100%}
-  .lab-status:not(.is-warning){display:none}
+  /* There is no room for a floating pane: the controls are a bar above the page again, the tools a bar under it. */
+  .lab-dock{display:contents;position:static}
+  .lab-dock::before{content:none}
+  .lab-dock.is-away{visibility:visible;opacity:1;pointer-events:auto}
+  .lab-tab{display:none}
+  .lab-grip{display:none}
+  .lab-bar{flex-wrap:wrap;gap:10px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .lab-status.is-warning{padding:0}
   /* On a narrow screen the tools sit under the page, so choosing a part cannot push the page down. */
-  .lab-tools{order:1;flex-wrap:wrap;min-height:0}
-  .lab-tools .lab-where{flex-basis:100%;order:1}
+  .lab-tools{order:1;flex-wrap:wrap;min-height:0;margin-top:0;padding:8px 12px;background:var(--surface)}
+  .lab-tools .lab-where{flex:1 1 100%;order:1}
 }
 @media (pointer:coarse){
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
   .lab-tools{min-height:60px}
+  .lab-grip{width:88px;height:24px}
+  .lab-tab{width:38px;height:92px}
   .lab-bar select{font-size:16px}
   .lab-tabs button{min-height:36px}
   .lab-close,.lab-remove{width:44px;height:44px}
 }
 @media (forced-colors:active){
   .lab-bar select{appearance:auto;background:Canvas;color:CanvasText}
-  .lab-tabs button[aria-pressed=true],.lab-tools button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+  .lab-tabs button[aria-pressed=true],.lab-tools button[aria-pressed=true],.lab-tools button[aria-expanded=true],.lab-button[aria-expanded=true],.lab-actions-row button[aria-pressed=true],.lab-map-grid button[aria-current=location]{outline:2px solid Highlight;outline-offset:-3px}
   .lab-switch[aria-checked=true] .lab-switch-track{background:Highlight}
 }

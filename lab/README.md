@@ -21,8 +21,17 @@ Shows how a team member would read a module page, switch to editing on it, and c
 reword and style a part; and, since stage 2, add, move, hide or delete parts, give a
 part another kind, let it differ for one bachelor, and emphasise or link words.
 
-- The page opens for reading and is left as it is. The "Edit mode" switch brings a
-  tools bar in above the page; from then every part of the page can be chosen.
+- The page opens for reading and is left as it is. The "Edit mode" switch brings the
+  tools in; from then every part of the page can be chosen.
+- The lab's controls (Edit mode, Map, Side area, Course, and the tools) are not a bar
+  across the top but one pane that floats over the page (owner, 2026-12-10). It starts
+  at the foot of the screen, in the middle. Drag the grip at its top, or any empty part
+  of it, to put it anywhere; the arrow keys on the grip move it too; a double-click on
+  the grip puts it back. Where the left or right edge of the screen is nearer than the
+  top or bottom, the pane stands upright as one column; the turn is drawn frame by
+  frame. Pushed out over that side, the upright pane slides away and leaves a tab with
+  an arrow at the edge; the tab brings it back. Its place is kept for the visit only. On a narrow screen the controls
+  are bars as before: one above the page, the tools under it.
 - Getting around is the page's own list on the right, as a student has it; the lab
   follows its links to the other pages. "Map" shows C1 to C3 with all their sections
   at once, marks where you are and goes there. Until 2026-12-10 the same list also
@@ -121,9 +130,15 @@ default is worked out from one page, not across C1 to C3. Inside the lab the pag
 floating feedback button and course switch are hidden, so they do not cover the
 marks and nothing is sent from here by accident.
 
-Marks are tints without lines: one under the pointer, one on the chosen part with a
-fainter one on the whole block it belongs to, and an amber one on each part that
-differs by bachelor when that switch is on. The earlier
+The lab has a look of its own, not the module's (owner, 2026-12-10): a lilac ground,
+pill controls, one dark accent, the system typeface, and frosted glass for the editing
+window, the actions panel and the Map. The module page under it is left as it is.
+Everything the lab brings in or takes away fades the same way, and not at all where
+the system asks for less motion.
+
+Marks are tints without lines: a warm one under the pointer, one on the chosen part
+with a fainter one on the whole block it belongs to, a blue one on each part that
+differs by bachelor when that switch is on, and a green one on what was added. The earlier
 view drew frame lines around the pilot group and its parts; with the whole page
 selectable no line is drawn, so none can touch another or cross wording. A part cut
 off by a scrolling container gets no mark.

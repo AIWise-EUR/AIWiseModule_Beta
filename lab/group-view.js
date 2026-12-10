@@ -29,7 +29,7 @@
   const say = (message, warning = false) => { status.textContent = message; status.classList.toggle('is-warning', warning); };
   // Other files of the lab follow what happens here by name: loading, page, select, mode, section, edits, bookmarks.
   const listeners = {};
-  const emit = type => (listeners[type] || []).forEach(listener => listener(state));
+  const emit = type => { if (type === 'page') frame.removeAttribute('data-loading'); (listeners[type] || []).forEach(listener => listener(state)); };
   /* Every part has a lab identity, given when the page is read: for a part the page
      has, its storage name (kept out of sight, used only to find the part again); for
      a part added in this visit, a name made here. What the author does is kept as a
@@ -56,6 +56,8 @@
   function bachelor() { return state.registry.bachelors.find(b => b.id === course().bachelor); }
   function load() {
     state.editing = false; state.selected = null; state.hover = null; state.model = null; state.section = '';
+    // The page fades out while another is read, and in again when it is ready (group-view.css).
+    frame.setAttribute('data-loading', '');
     say('Loading the module page…'); render(); emit('loading');
     frame.src = '../common/' + G.PAGES[state.chapter].file + '?course=' + encodeURIComponent(courseId(course())) + '&fixed=1&lang=en';
   }
@@ -251,113 +253,117 @@
      by bachelor when that view is on. With no lines
      drawn, none can touch another or cross wording. */
   // The popup can be made larger or smaller by dragging its lower right corner, as a window can. The size is kept for the next part, in memory only.
+  /* The look of the window is the lab's own, not the module's (owner, 2026-12-10, look
+     "E", on a lilac ground): a pane of frosted glass over the page, pill controls, one dark accent,
+     the system typeface. See group-view.css for the same look outside the page. */
   const POPUP = `
     :host {
       all: initial;
       position: fixed;
       z-index: 1000;
-      font: 15px/1.45 'DM Sans', system-ui, sans-serif;
-      color: #16363a;
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+      color: #221f33;
+      -webkit-font-smoothing: antialiased;
     }
     *, *::before, *::after { box-sizing: border-box; }
     .box {
-      --teal: #23575b;
-      --muted: #50666a;
-      --line: #cddbd9;
+      --dark: #221f33;
+      --muted: #47425c;
+      --line: rgba(34, 31, 51, .09);
+      --pill: rgba(255, 255, 255, .78);
       width: 560px;
       min-width: min(280px, calc(100vw - 16px));
       max-width: calc(100vw - 16px);
       min-height: min(230px, calc(100dvh - 16px));
       max-height: calc(100dvh - 16px);
-      padding: 0 16px;
-      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       resize: both;
-      border: 1px solid #9bb3b1;
-      border-radius: 14px;
-      background: #fff;
-      box-shadow: 0 12px 32px rgb(13 48 51 / 16%), 0 2px 5px rgb(13 48 51 / 9%);
+      border: 1px solid transparent;
+      border-radius: 26px;
+      background: rgba(239, 236, 249, .68);
+      -webkit-backdrop-filter: blur(30px) saturate(1.7);
+      backdrop-filter: blur(30px) saturate(1.7);
+      box-shadow: 0 30px 80px rgba(45, 35, 80, .24), inset 0 0 0 1px rgba(255, 255, 255, .6);
     }
     @media (prefers-reduced-motion: no-preference) {
-      .box { transition: transform; transition-duration: inherit; transition-timing-function: inherit; }
-      :host([hidden]) .box { transform: scale(.97); }
-      @starting-style { .box { transform: scale(.97); } }
+      .box { transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+      :host([hidden]) .box { transform: scale(.975); transition: transform .14s ease-in; }
+      @starting-style { .box { transform: scale(.975); } }
+      button, textarea, .part { transition: background-color .12s, color .12s; }
     }
+    /* The head and the styles stay in place; the parts scroll between them in a pane of their own, so no wording passes under the glass of either. */
     .head {
-      position: sticky;
-      top: 0;
-      z-index: 1;
+      flex: none;
       cursor: grab;
       touch-action: none;
       user-select: none;
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin: 0 -16px;
-      padding: 9px 12px 9px 16px;
-      background: #123e42;
-      color: #fff;
+      gap: 10px;
+      padding: 14px 16px 10px 22px;
     }
+    .body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 20px 6px; }
     .head:active { cursor: grabbing; }
-    .head:focus-visible { outline: 2px solid white; outline-offset: -4px; }
-    .kind { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 23px/1.15 'Instrument Serif', Georgia, serif; }
-    .tag { flex: none; padding: 3px 8px; border-radius: 6px; background: #daece7; color: #184f4b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-    .tag.is-bachelor { background: #f6e7c8; color: #654c20; }
+    .head:focus-visible { outline: 2px solid var(--dark); outline-offset: -4px; }
+    .kind { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 22px; font-weight: 300; line-height: 1.2; letter-spacing: -.01em; }
+    .tag { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--pill); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+    .tag.is-bachelor { background: #dbe9fb; color: #0b4a8f; }
     button, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    .close { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid #739292; border-radius: 8px; background: transparent; color: white; font-size: 22px; line-height: 1; }
-    .close:hover { background: #31595c; }
-    .label { display: block; margin: 12px 0 5px; color: var(--teal); font-size: 13px; font-weight: 700; }
+    .close { flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: var(--pill); color: var(--muted); font-size: 18px; line-height: 1; }
+    .close:hover { background: #fff; color: var(--dark); }
+    .label { display: block; margin: 12px 0 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
     .label .tag { margin-inline-start: 4px; }
-    .label .of { font-weight: 400; color: var(--muted); }
+    .label .of { font-weight: 400; }
     .sub, .ask { display: block; margin: 6px 0 4px; color: var(--muted); font-size: 13px; }
     .ask { color: inherit; font-weight: 600; }
-    /* Each part of the block is a band of its own; the one the cursor is in carries a tint. */
-    .part { margin: 4px -10px 0; padding: 0 10px 6px; border-radius: 9px; }
+    /* Each part of the block is a band of its own; the one the cursor is in is lighter. */
+    .part { margin: 4px -12px 0; padding: 0 12px 8px; border-radius: 20px; }
     .part .label { margin-top: 8px; }
-    .part[data-current] { background: #edf4f2; }
+    .part[data-current] { background: rgba(255, 255, 255, .46); }
     /* The styles of the chosen part stay in view at the foot of the window while its parts scroll. */
-    .styles { position: sticky; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; margin: 10px -16px 0; padding: 10px 16px 12px; border-top: 1px solid var(--line); background: #fff; }
-    .styles .label { margin: 0; }
+    .styles { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+    .styles .label { margin: 0; color: var(--dark); font-size: 13px; }
     .styles .note, .styles .reset { grid-column: 1 / -1; margin: 0; justify-self: start; }
-    @media (max-height: 480px) { .styles { position: static; } }
+    @media (max-height: 480px) { .box { display: block; overflow: auto; } .body { overflow: visible; } }
     @media (max-width: 480px) { .tag.has-more { display: none; } }
-    textarea { display: block; width: 100%; margin: 0 0 5px; padding: 7px 10px; resize: none; border: 1px solid #a9bfbd; border-radius: 7px; background: #fbfdfc; font-size: 15px; }
+    textarea { display: block; width: 100%; margin: 0 0 5px; padding: 8px 14px; resize: none; border: 1px solid transparent; border-radius: 18px; background: var(--pill); font-size: 15px; }
     textarea.is-bold { font-weight: 700; }
     textarea.is-link { color: #0b57a4; text-decoration: underline; }
-    .tag.is-off { background: #e7eaec; color: #3f4a52; }
+    .tag.is-off { background: rgba(34, 31, 51, .1); }
     .linkrow { grid-column: 1 / -1; display: flex; gap: 6px; }
     .linkrow[hidden] { display: none; }
-    .linkrow input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #9bb3b1; border-radius: 8px; font: inherit; color: inherit; }
-    .linkrow button { padding: 7px 12px; border: 1px solid #23575b; border-radius: 8px; background: #23575b; color: #fff; font: inherit; cursor: pointer; }
-    .choices button:disabled { opacity: .5; cursor: default; }
-    .choices { display: flex; flex-wrap: wrap; gap: 4px; }
-    .choices button { flex: 1 1 auto; min-height: 34px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 13px; }
-    .choices button:hover { border-color: var(--teal); background: #edf4f2; }
-    .choices button[aria-pressed=true] { border-color: var(--teal); background: var(--teal); color: #fff; }
+    .linkrow input { flex: 1; min-width: 0; padding: 7px 14px; border: 1px solid transparent; border-radius: 999px; background: var(--pill); font: inherit; color: inherit; }
+    .linkrow button { padding: 7px 16px; border: 1px solid transparent; border-radius: 999px; background: var(--dark); color: #fff; font: inherit; cursor: pointer; }
+    .choices button:disabled { opacity: .45; cursor: default; }
+    /* A row of choices is one track with the chosen one filled. */
+    .choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 20px; background: rgba(255, 255, 255, .5); }
+    .choices button { flex: 1 1 auto; min-height: 32px; padding: 4px 12px; border: 1px solid transparent; border-radius: 17px; background: none; font-size: 13px; }
+    .choices button:hover:not(:disabled, [aria-pressed=true]) { background: rgba(255, 255, 255, .8); }
+    .choices button[aria-pressed=true] { background: var(--dark); color: #fff; }
     [data-look=emphasis] { font-weight: 700; }
-    [data-look=subtle] { color: var(--muted); }
+    [data-look=subtle]:not([aria-pressed=true]) { color: var(--muted); }
     .scope button { flex: 0 1 auto; text-align: start; }
     .scope button::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border: 1px solid currentColor; border-radius: 50%; }
-    .scope button[aria-pressed=true] { background: #e7f2ee; color: #174f4b; }
-    .scope button[aria-pressed=true]::before { background: currentColor; box-shadow: inset 0 0 0 2px #e7f2ee; }
+    .scope button[aria-pressed=true]::before { background: currentColor; box-shadow: inset 0 0 0 2px var(--dark); }
     .note, .wording, .foot { color: var(--muted); }
     .note { margin: 6px 0 0; font-size: 12px; }
     .wording { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 12px 0 0; font-size: 14px; }
-    .reset { margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+    .reset { margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--dark); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
     .reset[hidden] { display: none; }
     .who { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
     .who .reset { margin: 0 0 0 4px; }
     .bachelors button { flex: 1 1 100%; text-align: start; }
     .foot { margin: 10px 0 0; font-size: 12px; }
-    :is(button, textarea):focus-visible { outline: 2px solid #27746f; outline-offset: 2px; }
-    .close:focus-visible { outline-color: white; }
+    :is(button, textarea, input):focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
+    /* Where glass is not drawn, or not wanted, the window is plain. */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .box { background: #f1eff8; } }
+    @media (prefers-reduced-transparency: reduce) { .box { background: #f1eff8; -webkit-backdrop-filter: none; backdrop-filter: none; } }
     @media (pointer: coarse) {
       .choices button, .close { min-height: 44px; }
       .close { width: 44px; }
-      textarea { font-size: 16px; }
-    }
-    @media (forced-colors: active) {
-      .choices button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px; }
     }
   `;
   // Reuse the loaded rows when unchanged. Edited text and line breaks are DOM nodes,
@@ -381,17 +387,18 @@
   }
   function decorate(doc) {
     // The layer sits above the page content and below the page's own sticky header (z-index 30).
+    // The marks are the lab's colours, not the page's: warm for what is chosen, blue for what differs by bachelor, green for what was added.
     const style = doc.createElement('style');
     style.textContent = '[data-lab-layer]{position:absolute;top:0;left:0;width:0;height:0;z-index:25;pointer-events:none}'
-      + '[data-lab-frame]{position:absolute;box-sizing:border-box;border-radius:3px;background:rgba(9,105,218,.14)}'
-      + '[data-lab-frame][data-lab-tone=bachelor]{background:rgba(191,135,0,.16)}'
-      + '[data-lab-frame=hover]{background:rgba(9,105,218,.07)}'
-      + '[data-lab-frame=whole]{border-radius:6px;background:rgba(9,105,218,.06)}'
-      + '[data-lab-frame=added]{border-radius:6px;background:rgba(26,127,55,.09)}'
+      + '[data-lab-frame]{position:absolute;box-sizing:border-box;border-radius:5px;background:rgba(238,140,60,.24)}'
+      + '[data-lab-frame][data-lab-tone=bachelor]{background:rgba(9,105,218,.2)}'
+      + '[data-lab-frame=hover]{background:rgba(238,140,60,.11)}'
+      + '[data-lab-frame=whole]{border-radius:8px;background:rgba(238,140,60,.08)}'
+      + '[data-lab-frame=added]{border-radius:8px;background:rgba(26,127,55,.09)}'
       // Taken out: a deleted part is gone; a hidden one is gone for a reader and dimmed for an author.
       + '[data-lab-off=deleted],html:not([data-lab-edit]) [data-lab-off=hidden]{display:none!important}'
       + '[data-lab-edit] [data-lab-off=hidden]{opacity:.35}'
-      + '[data-lab-frame=hover][data-lab-tone=bachelor],[data-lab-frame=audience][data-lab-tone=bachelor]{background:rgba(191,135,0,.09)}'
+      + '[data-lab-frame=hover][data-lab-tone=bachelor],[data-lab-frame=audience][data-lab-tone=bachelor]{background:rgba(9,105,218,.11)}'
       + '[data-lab-edit] [data-slot-type="prompt-example"]:empty::before{content:"Add an example";display:block;padding:8px 12px;color:#59636e}'
       // While editing, a double-click opens the window; it should not also select a word on the page.
       + '[data-lab-edit] [data-lab-item]{cursor:pointer;user-select:none;-webkit-user-select:none}'
@@ -399,14 +406,18 @@
       + 'section.section{scroll-margin-top:64px}'
       // The page's floating feedback button and course switch would sit on top of the marks; the lab has its own course control.
       + '.fb-widget,.aiwise-course-switch{display:none!important}';
-    // The module supplies the opacity timing. A discrete display transition keeps
-    // the window painted until fade-out finishes, even when close is interrupted.
+    // The window fades with the lab's own timing, the same as every other pane of the
+    // lab (group-view.css), and no longer with the module's. A discrete display
+    // transition keeps it painted until the fade-out finishes, even when close is interrupted.
     style.textContent += `
       [data-lab-popup][hidden] { display: none; opacity: 0; }
       [data-lab-popup][inert] { pointer-events: none; }
       @media (prefers-reduced-motion: no-preference) {
-        [data-lab-popup] { transition-property: opacity, display; transition-behavior: allow-discrete; }
+        [data-lab-popup] { transition: opacity .2s cubic-bezier(.2,.8,.2,1), display .2s allow-discrete; }
+        [data-lab-popup][hidden] { transition: opacity .14s ease-in, display .14s allow-discrete; }
         @starting-style { [data-lab-popup]:not([hidden]) { opacity: 0; } }
+        [data-lab-insert] { animation: lab-insert-in .14s ease-out; }
+        @keyframes lab-insert-in { from { opacity: 0; transform: translateY(3px); } }
       }
       @media (prefers-reduced-motion: reduce) { [data-lab-popup] { transition: none; } }
     `;
@@ -416,7 +427,6 @@
     // Use the module viewport for the floating window and isolate its controls from page styles.
     const host = doc.createElement('div');
     host.setAttribute('data-lab-popup', '');
-    host.className = 'ui-transition-target';
     host.hidden = host.inert = true;
     doc.body.append(host);
     const shadow = host.attachShadow({mode: 'open'});
@@ -647,6 +657,8 @@
     return differing.length < parts.length ? 'Common wording is shown to every bachelor; the part that differs by bachelor to ' + only : 'Shown to ' + only;
   }
   // A wording box is as tall as its wording, up to a few lines.
+  /* The parts scroll between the head and the styles, in a pane of their own, so nothing passes under either (the glass would let it show through). On a very low screen the whole window scrolls instead. */
+  const scroller = box => { const body = box.querySelector('.body'); return body && getComputedStyle(body).overflowY !== 'visible' ? body : box; };
   const fit = box => { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight + 2, 132) + 'px'; };
   const originalWords = item => item.example ? item.example.map(field => field.value) : (item.values || []).map(value => value.trim());
   const changed = item => !!item.look || reworded(item) || !!item.marked || item.kind !== item.base.kind;
@@ -705,12 +717,12 @@
     const box = state.box, block = wholeOf(item), parts = partsOf(block), differing = parts.filter(part => part.scope === 'bachelor').length, common = parts.length - differing;
     state.range = null;
     // Redrawn for the same block, the window stays where the author has scrolled it.
-    const stay = state.shown === block && !state.jump ? box.scrollTop : null;
+    const stay = state.shown === block && !state.jump ? scroller(box).scrollTop : null;
     box.innerHTML = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(block.role === 'Block' ? clip(block.name, 44) : item.kind.name) + '</span>'
       + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
-      + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + ' Preview only: nothing is saved.</p>'
+      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + ' Preview only: nothing is saved.</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
     box.querySelectorAll('textarea').forEach(field => {
       const part = items()[field.dataset.item];
@@ -722,7 +734,8 @@
     state.shown = block; state.jump = false;
     place();
     // The window starts at the part that was opened, just below its own title bar.
-    box.scrollTop = stay ?? box.scrollTop + section.getBoundingClientRect().top - box.querySelector('.head').getBoundingClientRect().bottom - 6;
+    const pane = scroller(box);
+    pane.scrollTop = stay ?? pane.scrollTop + section.getBoundingClientRect().top - box.querySelector('.head').getBoundingClientRect().bottom - 6;
   }
   // The cursor has moved to another part of the block: that part is now the chosen one.
   function current(index) {
@@ -739,10 +752,24 @@
     const margin = 8;
     box.style.maxWidth = Math.max(0, viewport.clientWidth - 2 * margin) + 'px';
     const freeX = viewport.clientWidth - box.offsetWidth;
-    const freeY = viewport.clientHeight - box.offsetHeight;
     const clamp = (value, free) => Math.max(margin, Math.min(value, free - margin));
-    const x = clamp(windowPosition?.x ?? freeX / 2, freeX);
-    const y = clamp(windowPosition?.y ?? freeY / 2, freeY);
+    const centred = clamp(windowPosition?.x ?? freeX / 2, freeX);
+    // The lab's floating controls lie over the page. Until the author moves the window
+    // it keeps clear of them: it takes the room above or below them, whichever they leave.
+    let top = 0, bottom = viewport.clientHeight, left = 0, right = viewport.clientWidth;
+    const pane = !windowPosition && docked();
+    box.style.maxHeight = '';
+    if (pane && pane.right > centred && pane.left < centred + box.offsetWidth) {
+      // Lying flat it leaves room above or below; standing upright, to one side.
+      if (pane.bottom - pane.top > pane.right - pane.left) { if (pane.left + pane.right > viewport.clientWidth) right = pane.left; else left = pane.right; }
+      else if (pane.top + pane.bottom > viewport.clientHeight) bottom = pane.top; else top = pane.bottom;
+      if (right - left < 340) { left = 0; right = viewport.clientWidth; }
+      if (bottom - top >= 260) box.style.maxHeight = bottom - top - 2 * margin + 'px'; else { top = 0; bottom = viewport.clientHeight; }
+      box.style.maxWidth = Math.max(0, right - left - 2 * margin) + 'px';
+    }
+    const x = windowPosition ? centred : left + clamp((right - left - box.offsetWidth) / 2, right - left - box.offsetWidth);
+    const freeY = bottom - top - box.offsetHeight;
+    const y = top + clamp(windowPosition?.y ?? freeY / 2, freeY);
     host.style.left = x + 'px';
     host.style.top = y + 'px';
   }
@@ -810,6 +837,172 @@
     else if (event.target.closest('[data-bookmark]')) { bookmark(placeOf(item)); tools.querySelector('[data-bookmark]')?.focus(); }
   });
   modeSwitch.addEventListener('click', () => setMode(state.mode === 'edit' ? 'read' : 'edit'));
+  /* The floating controls (owner, 2026-12-10: not a bar across the top but something
+     that floats and can be put anywhere). They start at the foot of the screen, in the
+     middle. Dragging the grip, or any empty part of the pane, moves them; so do the
+     arrow keys on the grip; a double-click on the grip puts them back. Where they are
+     is kept as the distance from the nearer side and from the nearer of top and bottom,
+     so the pane grows away from those edges when the tools come in. Kept for this visit
+     only: the lab stores nothing. On a narrow screen there is no pane (group-view.css). */
+  const dock = $('#lab-dock'), grip = $('#lab-grip'), floating = () => !!dock && getComputedStyle(dock).position === 'fixed';
+  const tab = $('#lab-tab');
+  let docking = null, hold = null, upright = false, size = null, glass = null, slide = null, away = null;
+  /* By the side of the screen the pane stands upright (owner: "옆쪽으로 가면 세로로
+     배치"). The side is where the left or right edge is nearer than the top or bottom:
+     the screen divided by its nearest edge, which the owner chose of three ways to
+     divide it. The point judged is the grip, at the top of the pane in the middle, so a
+     pane whose middle is in the middle of the screen lies flat wherever it is held.
+     It has to be 24px nearer before the pane turns, so it does not flicker on the line.
+     The turn is drawn frame by frame at the screen's own rate (owner: "프레임수를
+     높여서 부드럽게"): every control slides from its old place to its new one, the pane
+     slides to where it now belongs, and the glass changes size under them, all over
+     the same time and with the same easing. Nothing moves where the system asks for
+     less motion. */
+  const TURN = {duration: 380, easing: 'cubic-bezier(.3,.7,.1,1)'}, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sideways = (x, y) => {
+    x = Math.max(0, Math.min(x, innerWidth)); y = Math.max(0, Math.min(y, innerHeight));
+    return Math.min(x, innerWidth - x) < Math.min(y, innerHeight - y) + (upright ? 24 : -24);
+  };
+  // Where the pane is, in the page's own frame of reference, for the window to keep clear of it.
+  function docked() {
+    if (!floating() || away) return null;
+    const pane = size?.at || dock.getBoundingClientRect(), page = frame.getBoundingClientRect();
+    return {left: pane.left - page.left, right: pane.right - page.left, top: pane.top - page.top, bottom: pane.bottom - page.top};
+  }
+  function moor() {
+    if (!dock) return;
+    if (!floating()) { dock.style.left = dock.style.top = dock.style.bottom = ''; size = null; if (away) { away = null; dock.classList.remove('is-away'); dock.inert = false; tab.hidden = true; } return; }
+    const width = dock.offsetWidth, height = dock.offsetHeight, edge = 8, within = (value, most) => Math.max(edge, Math.min(value, most - edge));
+    // Has the pane changed size (it turned, or the tools came or went)? Then it and its glass are drawn from where they are now to where they belong.
+    const grew = size && !away && (Math.abs(width - size.width) > 1 || Math.abs(height - size.height) > 1) && !calm();
+    let was, glassWas;
+    if (grew) {
+      was = dock.getBoundingClientRect();
+      const now = glass?.playState === 'running' && getComputedStyle(dock, '::before');
+      glassWas = now ? [parseFloat(now.width), parseFloat(now.height)] : [size.width, size.height];
+      slide?.cancel(); glass?.cancel();
+    }
+    const top = docking?.top ?? innerHeight - (docking?.bottom ?? 20) - height;
+    const across = !docking ? (innerWidth - width) / 2 : docking.left ?? innerWidth - docking.right - width;
+    // Held upright, it can be pushed out over a side until only a strip of it is left on the screen.
+    const left = loose() ? Math.max(40 - width, Math.min(across, innerWidth - 40)) : within(across, innerWidth - width), down = within(top, innerHeight - height);
+    dock.style.left = left + 'px'; dock.style.top = down + 'px'; dock.style.bottom = 'auto';
+    // Where it belongs, not where it is drawn on the way there: the window and the panel are placed by this.
+    size = {width, height, at: {left, top: down, right: left + width, bottom: down + height}};
+    place(); emit('dock');
+    if (grew) {
+      slide = dock.animate([{transform: 'translate(' + (was.left - left) + 'px,' + (was.top - down) + 'px)'}, {transform: 'none'}], TURN);
+      glass = dock.animate([{width: glassWas[0] + 'px', height: glassWas[1] + 'px'}, {width: width + 'px', height: height + 'px'}], {...TURN, pseudoElement: '::before'});
+    }
+  }
+  /* Put away (owner: like the mini player of a phone that slips off the side of the
+     screen and hides). An upright pane held by the pointer can be pushed out over the
+     side it stands by. Let go with more than a third of it off the screen, it slides
+     away and a tab is left at that edge, at its height; with less, it comes back. The
+     tab brings it out again: a click, or a pull inwards; dragged up or down it moves
+     along the edge and the pane will come out there. With the keys: pushing on against
+     the side puts it away, and the tab takes the focus. Away, the controls cannot be
+     used and the window and panel no longer make room for them. */
+  const loose = () => !!hold && upright && !!tab;
+  const beyond = side => side === 'left' ? -size.at.right - 24 : innerWidth - size.at.left + 24;
+  function tuck(side, from = size.at.left) {
+    const focused = dock.contains(document.activeElement);
+    settle(Math.max(8, Math.min(from, innerWidth - size.width - 8)), size.at.top);
+    away = side; dock.classList.add('is-away'); dock.inert = true;
+    tab.dataset.side = side; tab.hidden = false;
+    tab.style.top = Math.max(8, Math.min(size.at.top + 16, innerHeight - tab.offsetHeight - 8)) + 'px';
+    if (focused) tab.focus({preventScroll: true});
+    if (!calm()) dock.animate([{visibility: 'visible', opacity: 1, transform: 'translateX(' + (from - size.at.left) + 'px)'}, {visibility: 'visible', opacity: 0, transform: 'translateX(' + beyond(side) + 'px)'}], {duration: 300, easing: 'cubic-bezier(.4,0,.9,.5)'});
+    place(); emit('dock');
+  }
+  function untuck() {
+    if (!away) return;
+    const from = beyond(away);
+    away = null; dock.classList.remove('is-away'); dock.inert = false; tab.hidden = true;
+    if (!calm()) dock.animate([{opacity: 0, transform: 'translateX(' + from + 'px)'}, {opacity: 1, transform: 'none'}], TURN);
+    place(); emit('dock');
+  }
+  // Left where it is put: the nearer edge is the one it keeps its distance from.
+  function settle(left, top) {
+    const width = dock.offsetWidth, height = dock.offsetHeight;
+    left = loose() ? Math.max(40 - width, Math.min(left, innerWidth - 40)) : Math.max(8, Math.min(left, innerWidth - width - 8)); top = Math.max(8, Math.min(top, innerHeight - height - 8));
+    docking = {...(left + width / 2 > innerWidth / 2 ? {right: innerWidth - left - width} : {left}), ...(top + height / 2 > innerHeight / 2 ? {bottom: innerHeight - top - height} : {top})};
+    moor();
+  }
+  // The pane lies flat or stands upright. Each control is measured before and after, against the pane, and slides the difference.
+  function turn(stand, put) {
+    if (stand === upright || !floating()) { put(); return; }
+    const parts = [...dock.querySelectorAll('.lab-grip, .lab-bar > *, .lab-tools > *')], against = node => { const a = node.getBoundingClientRect(), b = dock.getBoundingClientRect(); return a.width ? [a.left - b.left, a.top - b.top] : null; };
+    const from = parts.map(against);
+    for (const part of parts) part.getAnimations().forEach(running => running.cancel());
+    upright = stand; dock.classList.toggle('is-upright', stand);
+    put();
+    if (calm()) return;
+    parts.forEach((part, index) => {
+      const to = against(part);
+      if (from[index] && to) part.animate([{transform: 'translate(' + (from[index][0] - to[0]) + 'px,' + (from[index][1] - to[1]) + 'px)'}, {transform: 'none'}], TURN);
+    });
+  }
+  // Where the grip is in the pane as it is laid out now, whatever is still sliding.
+  const handle = () => [grip.offsetLeft + grip.offsetWidth / 2, grip.offsetTop + grip.offsetHeight / 2];
+  // The grip is to be at this point of the screen: the pane turns if that is by a side, and goes there.
+  // The point asked for is remembered even where the flat pane is too wide to reach it, so the arrow keys can push on to the side.
+  let aim = null;
+  function carry(x, y) { aim = [Math.max(0, Math.min(x, innerWidth)), Math.max(0, Math.min(y, innerHeight))]; turn(sideways(x, y), () => { const [dx, dy] = handle(); settle(x - dx, y - dy); }); }
+  if (dock) {
+    dock.addEventListener('pointerdown', event => {
+      if (!floating() || !event.isPrimary || event.button !== 0) return;
+      if (event.target !== grip && event.target.closest('button, select, label, input, a')) return;
+      const [dx, dy] = handle();
+      hold = {id: event.pointerId, dx: event.clientX - size.at.left - dx, dy: event.clientY - size.at.top - dy};
+      dock.setPointerCapture(event.pointerId); dock.classList.add('is-moving');
+    });
+    dock.addEventListener('pointermove', event => { if (hold?.id === event.pointerId) carry(event.clientX - hold.dx, event.clientY - hold.dy); });
+    dock.addEventListener('lostpointercapture', event => {
+      if (hold?.id !== event.pointerId) return;
+      const pushed = loose() && size.at; hold = null; aim = null; dock.classList.remove('is-moving');
+      // Let go over a side: away if more than a third of it is off the screen, back inside if less.
+      const out = pushed ? Math.max(8 - pushed.left, pushed.right - innerWidth + 8) : 0;
+      if (out > size.width / 3) tuck(pushed.left < 8 ? 'left' : 'right', pushed.left);
+      else if (out > 0) { settle(pushed.left, pushed.top); if (!calm()) { slide?.cancel(); slide = dock.animate([{transform: 'translateX(' + (pushed.left - size.at.left) + 'px)'}, {transform: 'none'}], {duration: 260, easing: TURN.easing}); } }
+    });
+    // While the pane holds the pointer the double-click is reported on the pane, so the grip is found by where the pointer is.
+    dock.addEventListener('dblclick', event => { if (document.elementFromPoint(event.clientX, event.clientY) === grip) { aim = null; turn(false, () => { docking = null; moor(); }); } });
+    grip.addEventListener('keydown', event => {
+      const step = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key];
+      if (!step || !floating()) return;
+      event.preventDefault();
+      // Pushing on against an edge goes on from the point asked for; any other way, from where the grip is.
+      const [dx, dy] = handle(), from = [size.at.left + dx, size.at.top + dy].map((now, axis) => aim && step[axis] && Math.sign(aim[axis] - now) === Math.sign(step[axis]) ? aim[axis] : now);
+      carry(from[0] + step[0], from[1] + step[1]);
+      if (tab && upright && step[0] && (aim[0] <= 16 || aim[0] >= innerWidth - 16)) tuck(aim[0] <= 16 ? 'left' : 'right');
+    });
+    if (tab) {
+      let pull = null;
+      tab.addEventListener('click', () => { if (pull?.moved) return; untuck(); grip.focus({preventScroll: true}); });
+      tab.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        pull = {id: event.pointerId, x: event.clientX, y: event.clientY, top: tab.offsetTop, moved: false};
+        tab.setPointerCapture(event.pointerId);
+      });
+      tab.addEventListener('pointermove', event => {
+        if (pull?.id !== event.pointerId || !away) return;
+        const inwards = (away === 'left' ? 1 : -1) * (event.clientX - pull.x), down = event.clientY - pull.y;
+        if (inwards > 32) { pull = null; tab.releasePointerCapture(event.pointerId); untuck(); return; }
+        if (Math.abs(down) > 4) pull.moved = true;
+        if (!pull.moved) return;
+        const top = Math.max(8, Math.min(pull.top + down, innerHeight - tab.offsetHeight - 8));
+        tab.style.top = top + 'px';
+        // The pane will come out level with the tab.
+        docking = {[away]: 8, top: top - 16}; moor();
+      });
+      // The click that ends a drag comes right after the pointer is let go; only then is the drag forgotten.
+      tab.addEventListener('lostpointercapture', () => setTimeout(() => { pull = null; }));
+    }
+    new ResizeObserver(moor).observe(dock);
+    addEventListener('resize', () => { aim = null; moor(); });
+    moor();
+  }
   // Escape closes the window from the lab's own controls too, not only from inside the page.
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.editing && !document.querySelector('dialog[open]')) close(); });
   // The frame can also move by itself: a reader may follow the page's own links. The lab follows, and keeps the course fixed.
@@ -835,7 +1028,7 @@
   }
   function adoptPiece(piece) { piece.section = state.model.sections.find(section => section.node.contains(piece.node)) || null; state.model.pieces.push(piece); return piece; }
   // What actions.js needs from the hub.
-  const hub = {items, picked, words, edge, record, adopt, adoptPiece, wholeOf, whoOf, placeOf, select, close, preview, say, emit,
+  const hub = {dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, whoOf, placeOf, select, close, preview, say, emit,
     format: node => format(node, frame.contentWindow), refresh() { render(); state.later?.(); },
     // Lets a click the lab makes on the page's own tabs pass without choosing a part.
     quietly(run) { state.revealing = true; try { run(); } finally { state.revealing = false; } }};

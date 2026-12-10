@@ -19,6 +19,8 @@ const server=http.createServer((req,res)=>{
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
+  // A pane fades out before it is taken away, so its going is waited for.
+  const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
   const goTo=(chapter,section='')=>page.evaluate(([chapter,section])=>window.AIWiseLab.go({chapter,section}),[chapter,section]);
   const ready=async(chapter,bachelor)=>{await page.waitForFunction(([c,b])=>{const lab=window.AIWiseLab;return lab?.state.model?.chapter===c&&(!b||lab.bachelor().id===b);},[chapter,bachelor]);await page.waitForTimeout(400);};
   const state=()=>page.evaluate(()=>{const s=window.AIWiseLab.state;return {chapter:s.chapter,mode:s.mode,section:s.section,selected:s.selected,editing:s.editing,bookmarks:s.bookmarks.length,edits:window.AIWiseLab.changes().length,course:s.course};});
@@ -37,7 +39,7 @@ const server=http.createServer((req,res)=>{
   // 1. Reading: the page is left as it is.
   await page.goto(origin+'/lab/group-view.html');await ready('c1');
   assert.equal(await page.getAttribute('#lab-mode','aria-checked'),'false');
-  assert.equal(await page.isHidden('.lab-tools'),true);
+  assert.equal(await gone('.lab-tools'),true);
   assert.deepEqual(await inner().evaluate(()=>({edit:document.documentElement.hasAttribute('data-lab-edit'),tabbed:document.querySelectorAll('[data-lab-item][tabindex]').length})),{edit:false,tabbed:0});
   await inner().click('[data-lab-item]');await inner().dblclick('[data-lab-item]');
   assert.deepEqual([(await state()).selected,await windowOpen(),await marks()],[null,false,[]]);
@@ -68,6 +70,12 @@ const server=http.createServer((req,res)=>{
   // Choosing a part must not move the page: a double-click is two clicks in the same place.
   const frameTop=()=>page.evaluate(()=>Math.round(document.querySelector('#lab-frame').getBoundingClientRect().top));
   const still=await frameTop();
+  // The controls float over the page: they take no room from it, in either mode.
+  const box=selector=>page.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};},selector);
+  assert.equal(still,Math.round((await box('.lab-banner')).bottom),'the page starts right under the banner');
+  await page.waitForTimeout(700); // the tools fade in, and the pane grows round them
+  const home=await box('#lab-dock');
+  assert.ok(Math.abs((home.left+home.right)/2-720)<1&&Math.abs(900-home.bottom-20)<1,'the controls start at the foot of the screen, in the middle');
   await inner().hover('.fn-card-title');assert.deepEqual(await marks(),['hover:common']);
   await inner().click('.fn-card-title');
   // The chosen part is marked, and more faintly the whole card it belongs to.
@@ -76,8 +84,101 @@ const server=http.createServer((req,res)=>{
   assert.ok(await inner().evaluate(()=>{const whole=document.querySelector('[data-lab-frame=whole]').getBoundingClientRect(),card=document.querySelector('.fn-card').getBoundingClientRect();return Math.abs(whole.left-card.left)<1&&Math.abs(whole.width-card.width)<1&&Math.abs(whole.height-card.height)<1;}),'the whole mark covers the card');
   assert.match(await page.textContent('.lab-part'),/^Title\s*Common$/);
   assert.equal(await frameTop(),still,'the page stays where it was when a part is chosen');
+  assert.deepEqual(await box('#lab-dock'),home,'the controls keep their size and place when a part is chosen');
+  // 3b. They can be put anywhere: by dragging the grip, or with the arrow keys on it. They stay inside the screen.
+  const grip=await box('#lab-grip'),hand=[grip.left+grip.width/2,grip.top+grip.height/2];
+  const drag=async(x,y)=>{const now=await box('#lab-grip');await page.mouse.move(now.left+now.width/2,now.top+now.height/2);await page.mouse.down();await page.mouse.move(x,y,{steps:4});await page.mouse.up();return box('#lab-dock');};
+  const up=await drag(hand[0],80);
+  assert.ok(Math.abs(up.left-home.left)<1&&Math.abs(up.top-(home.top+80-hand[1]))<1,'the controls follow the pointer');
+  assert.equal(await frameTop(),still,'moving the controls does not move the page');
+  // The window keeps clear of the controls, above them or below.
+  const clear=()=>page.evaluate(()=>{const pane=document.querySelector('#lab-dock').getBoundingClientRect(),frame=document.querySelector('#lab-frame'),at=frame.getBoundingClientRect(),w=frame.contentDocument.querySelector('[data-lab-popup]').getBoundingClientRect();return w.height>200&&w.top>=0&&at.top+w.bottom<=innerHeight&&(at.top+w.bottom<=pane.top||at.top+w.top>=pane.bottom||at.left+w.right<=pane.left||at.left+w.left>=pane.right);});
+  await inner().focus('.fn-card-title');await page.keyboard.press('Enter');assert.equal(await windowOpen(),true);
+  assert.equal(await clear(),true,'the window opens below the controls when they are at the top');
+  await page.keyboard.press('Escape');
+  await page.focus('#lab-grip');await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowDown');
+  const stepped=await box('#lab-dock');assert.deepEqual([Math.round(stepped.left-up.left),Math.round(stepped.top-up.top)],[16,16],'the arrow keys move the controls');
+  const far=await drag(5000,-500);
+  assert.ok(Math.abs(far.right-(1440-8))<1&&Math.abs(far.top-8)<1,'the controls cannot be dragged off the screen');
+  await page.click('#lab-mode');await page.waitForTimeout(700);
+  const small=await box('#lab-dock');assert.ok(small.width<home.width&&Math.abs(small.right-(1440-8))<1,'without the tools the controls are smaller and stay by the edge they were put at');
+  await page.click('#lab-mode');await page.waitForTimeout(700);
+  await page.dblclick('#lab-grip');assert.deepEqual(await box('#lab-dock'),home,'a double-click on the grip puts the controls back');
+  // 3c. By a side of the screen the pane stands upright. A side is where the left or right edge is nearer than the top or bottom; the grip is the point judged.
+  const upright=()=>page.evaluate(()=>document.querySelector('#lab-dock').classList.contains('is-upright'));
+  const moving=()=>page.evaluate(()=>document.querySelector('#lab-dock').getAnimations({subtree:true}).filter(a=>!(a instanceof CSSTransition)).length);
+  const settled=async()=>{await page.waitForFunction(()=>!document.querySelector('#lab-dock').getAnimations({subtree:true}).length);return box('#lab-dock');};
+  await drag(720,300);assert.equal(await upright(),false,'in the middle of the screen the pane lies flat');
+  await drag(300,280);assert.equal(await upright(),false,'nearer the top than the left, it lies flat');
+  await drag(1300,450);assert.equal(await upright(),true,'nearer the right than the top or bottom, it stands upright');
+  // The turn is drawn: the pane, its glass and each control are on their way, and they arrive.
+  assert.ok(await moving()>=6,'the pane, its glass and its controls slide when it turns');
+  const stood=await settled(),held=await box('#lab-grip');
+  assert.ok(stood.height>stood.width&&stood.right<=1440-8+1&&stood.top>=8&&stood.bottom<=900-8+1,'upright, the pane is inside the screen');
+  assert.ok(Math.abs(held.left+held.width/2-1300)<2&&Math.abs(held.top+held.height/2-450)<2,'the grip is where the pointer put it');
+  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.lab-bar>*,.lab-tools>*')].filter(node=>node.getClientRects().length).every(node=>{const r=node.getBoundingClientRect(),p=document.querySelector('#lab-dock').getBoundingClientRect();return r.left>=p.left&&r.right<=p.right+1&&r.top>=p.top&&r.bottom<=p.bottom+1;})),true,'every control is inside the upright pane');
+  assert.deepEqual(await layout(),{hits:[],sideways:false});
+  await inner().click('.fn-card-title');
+  assert.deepEqual(await box('#lab-dock'),stood,'upright too, the pane keeps its size and place when a part is chosen');
+  await page.click('.lab-tools [data-actions]');await page.waitForTimeout(400);
+  assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:Math.abs(panel.right-(pane.left-6))<1};}),{inside:true,beside:true},'the panel stands beside the upright pane');
+  await page.click('#lab-actions [data-close]');
+  // It does not turn back on the line itself, only 24px past it.
+  await drag(1300,130);assert.equal(await upright(),true,'just over the line it stays upright');
+  await drag(1300,100);assert.equal(await upright(),false,'well over the line it lies flat again');await settled();
+  // Upright in the way of the window, the window opens beside it.
+  await drag(420,450);assert.equal(await upright(),true);await settled();
+  await inner().focus('.fn-card-title');await page.keyboard.press('Enter');assert.equal(await windowOpen(),true);
+  assert.equal(await clear(),true,'the window opens beside the controls when they stand upright in its way');
+  await page.keyboard.press('Escape');
+  // The keys turn it too, and the double-click lays it flat at the foot again.
+  await drag(720,300);await settled();await page.focus('#lab-grip');
+  for(let i=0;i<30&&!(await upright());i++)await page.keyboard.press('ArrowLeft');
+  assert.equal(await upright(),true,'the arrow keys carry the pane to the side, where it turns');await settled();
+  await page.dblclick('#lab-grip');assert.equal(await upright(),false);assert.deepEqual(await settled(),home,'a double-click lays the pane flat at the foot of the screen again');
+  // 3d. Put away: an upright pane pushed out over its side slides off the screen and leaves a tab at the edge.
+  const away=()=>page.evaluate(()=>{const pane=document.querySelector('#lab-dock'),tab=document.querySelector('#lab-tab'),t=tab.getBoundingClientRect();return {away:pane.classList.contains('is-away'),inert:pane.inert,seen:getComputedStyle(pane).visibility==='visible',tab:tab.hidden?null:tab.dataset.side,atEdge:tab.hidden?null:tab.dataset.side==='left'?t.left===0:t.right===innerWidth,known:!!window.AIWiseLab.hub.dock()};});
+  await drag(1300,450);await settled();
+  // Pushed a little way out, it comes back inside.
+  await drag(1370,450);const back=await settled();
+  assert.deepEqual([(await away()).away,Math.round(back.right)],[false,1440-8],'a small push over the edge does not put the pane away');
+  // Pushed well out, it goes; the page is not moved by it.
+  await drag(1436,450);await settled();await gone('#lab-dock');
+  assert.deepEqual(await away(),{away:true,inert:true,seen:false,tab:'right',atEdge:true,known:false},'pushed out over the right side the pane is put away and a tab is left');
+  assert.equal(await frameTop(),still);
+  // Away, parts can still be chosen and edited; the pane stays away.
+  await inner().click('.fn-card-title');await inner().focus('.fn-card-title');await page.keyboard.press('Enter');assert.equal(await windowOpen(),true);
+  await page.keyboard.press('Escape');assert.equal((await away()).away,true,'the pane stays away while parts are edited');
+  // The tab moves along the edge, and the pane comes out where the tab is.
+  const tabAt=await box('#lab-tab');
+  await page.mouse.move(tabAt.left+15,tabAt.top+38);await page.mouse.down();await page.mouse.move(tabAt.left+15,tabAt.top+38-200,{steps:4});await page.mouse.up();
+  const tabNow=await box('#lab-tab');assert.deepEqual([Math.round(tabNow.top-tabAt.top),(await away()).away],[-200,true],'the tab is dragged along the edge without bringing the pane out');
+  await page.waitForTimeout(50);await page.click('#lab-tab');const out=await settled();
+  assert.deepEqual(await away(),{away:false,inert:false,seen:true,tab:null,atEdge:null,known:true},'the tab brings the pane back');
+  assert.ok(await gone('#lab-tab')&&Math.abs(out.right-(1440-8))<1&&Math.abs(out.top-(tabNow.top-16))<1&&await upright(),'it comes out upright by the edge, level with the tab');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-grip');
+  // The keys: pushing on against the side puts it away and the tab takes the focus; Enter on the tab brings it back.
+  for(let i=0;i<12&&!(await away()).away;i++)await page.keyboard.press('ArrowRight');
+  assert.deepEqual([(await away()).away,await page.evaluate(()=>document.activeElement.id)],[true,'lab-tab'],'the arrow keys put the pane away');
+  await settled();await page.keyboard.press('Enter');await settled();
+  assert.deepEqual([(await away()).away,await page.evaluate(()=>document.activeElement.id)],[false,'lab-grip'],'Enter on the tab brings it back');
+  // The left side does the same, and a pull inwards on the tab brings the pane out.
+  await drag(100,450);await settled();await drag(4,450);await settled();
+  assert.deepEqual([(await away()).tab,(await away()).atEdge],['left',true],'on the left the tab is at the left edge');
+  const leftTab=await box('#lab-tab');
+  await page.mouse.move(leftTab.left+15,leftTab.top+38);await page.mouse.down();await page.mouse.move(leftTab.left+80,leftTab.top+38,{steps:4});await page.mouse.up();
+  assert.equal((await away()).away,false,'pulled inwards, the tab brings the pane out');await settled();
+  // The panel goes with the pane.
+  await inner().click('.fn-card-title');await page.click('.lab-tools [data-actions]');await page.waitForTimeout(300);
+  await drag(4,450);await settled();
+  assert.deepEqual([(await away()).away,await gone('#lab-actions')],[true,true],'the panel closes when the pane is put away');
+  await page.click('#lab-tab');await settled();
+  await page.dblclick('#lab-grip');assert.deepEqual(await settled(),home);
+  await inner().focus('.fn-card-title');await page.keyboard.press('Escape');
+  await inner().click('.fn-card-title');
   // The keyboard does the same: Enter on a part opens the window, Escape closes it and lets go of the part.
   await inner().focus('.fn-card-title');await page.keyboard.press('Enter');assert.equal(await windowOpen(),true);
+  assert.equal(await clear(),true,'the window opens above the controls when they are at the foot');
   await page.keyboard.press('Escape');assert.deepEqual([await windowOpen(),(await state()).selected],[false,null]);
   await inner().dblclick('.fn-card-title');assert.equal(await windowOpen(),true);
   const before=await inner().textContent('.fn-card-title');
@@ -164,7 +265,7 @@ const server=http.createServer((req,res)=>{
   // 8. Back to reading: nothing stays chosen and the page is left alone again.
   await inner().click('#section-3 h3');assert.notEqual((await state()).selected,null);
   await page.click('#lab-mode');
-  assert.deepEqual([(await state()).selected,await page.isHidden('.lab-tools'),await inner().evaluate(()=>document.querySelectorAll('[data-lab-item][tabindex]').length)],[null,true,0]);
+  assert.deepEqual([(await state()).selected,await gone('.lab-tools'),await inner().evaluate(()=>document.querySelectorAll('[data-lab-item][tabindex]').length)],[null,true,0]);
   assert.equal(before.trim(),'Perception');
   // A reader may follow the page's own links. The lab follows and keeps the course fixed.
   await inner().click('#coreNavDesktop a[href*="aiwise-c3-final"]');await ready('c3','pedagogical-sciences');
@@ -184,6 +285,8 @@ const server=http.createServer((req,res)=>{
   // 10. A phone: the contents scroll sideways in one row and the side area covers the page.
   await page.setViewportSize({width:390,height:844});await page.goto(origin+'/lab/group-view.html?page=c2&mode=edit');await ready('c2');
   const phoneTop=await frameTop();
+  assert.deepEqual(await page.evaluate(()=>[getComputedStyle(document.querySelector('#lab-dock')).position,document.querySelector('#lab-grip').getClientRects().length,document.querySelector('#lab-frame').getBoundingClientRect().top>=document.querySelector('.lab-bar').getBoundingClientRect().bottom-1]),['static',0,true],'on a phone the controls are a bar above the page, not a floating pane');
+  assert.equal(await page.isHidden('#lab-tab'),true);
   await inner().click('.fn-card-title');
   assert.equal(await frameTop(),phoneTop,'on a phone too, choosing a part does not move the page');
   assert.deepEqual(await layout(),{hits:[],sideways:false});

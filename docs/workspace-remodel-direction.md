@@ -123,6 +123,24 @@ From the notes, in the owner's words where possible.
 
 23. **Double-click a part to edit it.** (2026-12-06) A single click selects it. The
     centred editing window also opens with Enter on a focused part or the Edit selected part button.
+24. **The editing layer has a look of its own.** (2026-12-10) Not the module's theme:
+    “모던하고 심플하게 … 맥킨토쉬감성으로다가”, and blur is welcome (“이런 블러를 활용하는
+    것도 좋고”). Of seven example looks the owner chose “E”: frosted glass, pill
+    controls, one dark accent, the system typeface; then, finding its cream ground
+    confusing (“크림색은 헷갈리긴 하네”), a lilac ground. Fading in and out is to be the
+    same throughout (“전체적인 페이드 인아웃 효과 조정”). Built in the `lab/` preview. The
+    module page keeps its own look, so tool and content can be told apart. What Claude
+    chose in building it (the colours of the marks among them) is in
+    [lab-build-plan.md](lab-build-plan.md#the-look-of-the-editing-layer).
+    The controls are not to take the top of the screen: “위에 상단에 하기엔 좀 아깝고,
+    클로드 펫처럼 뭔가 떠다니고 위치를 자유롭게 둘 수 있도록”. Claude's reading, built in
+    the lab and not yet confirmed by the owner: one floating pane that can be dragged
+    anywhere ([the controls float](lab-build-plan.md#the-controls-float)). By the side
+    of the screen it stands upright (“옆쪽으로 가면 세로로 배치”); the side is where a
+    side edge is the nearest edge, the owner's choice of three ways to divide the
+    screen; the turn is to be smooth (“프레임수를 높여서 부드럽게”). Pushed over the
+    side it hides, like a phone's mini player, and leaves a tab (“미니 플레이어 사이드로
+    빠지면서 숨겨지는”).
 
 ## Decisions: module framework
 
@@ -449,4 +467,21 @@ The author usually knows where new content belongs. Choose that position first, 
 - **2026-12-10** (Claude) Decision 13 amended by the owner's remark on the lab: no
   contents bar above the page where the page's own list already stands on the right.
   Stage 2 review findings R12–R14 fixed.
+
+- **2026-12-10** (Claude) Decision 24 added: the editing layer has its own look; the
+  owner chose example “E” and it is built in the lab.
+
+- **2026-12-10** (Claude) Decision 24 extended: lilac ground instead of cream, one fade
+  for everything the editing layer shows and hides. A preview pane beside the page was
+  raised by the owner and dropped (“오케이 빼고”).
+
+- **2026-12-10** (Claude) Decision 24 extended again: the controls float instead of
+  lying across the top. Built in the lab as Claude's reading of the owner's remark;
+  the owner went on from it the same day.
+
+- **2026-12-10** (Claude) Decision 24: the floating controls stand upright by the side;
+  the owner chose division by the nearest edge. Built in the lab.
+
+- **2026-12-10** (Claude) Decision 24: the floating controls can be put away over the
+  side, at the owner's word. Built in the lab and pushed.
 

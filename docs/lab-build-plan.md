@@ -51,7 +51,7 @@ such on screen), new definitions of Core and Bridge, search, real saving and Pub
 
 | File | Holds |
 | --- | --- |
-| `lab/group-view.html` | The page: banner, bar, tools bar, side area, frame, map dialog |
+| `lab/group-view.html` | The page: banner, the floating controls (bar and tools), side area, frame, map dialog |
 | `lab/group-model.js` | Kinds of information, the two pilot groups, and since stage 1 `PAGES` and `page()`: a whole page as pieces |
 | `lab/group-view.js` | The hub: the frame, the page model, selection, marks, the editing window, the mode, what was changed, bookmarks |
 | `lab/contents.js` | The map (until 2026-12-10 also the contents bar) |
@@ -141,7 +141,8 @@ These were needed to build the stage and nobody has agreed to them. Each can cha
    parts with lines. With the whole page selectable there are no lines at all: one
    tint under the pointer, one on the chosen part, a fainter one on the whole block
    that part belongs to (added after the review, see R6), an amber tint on bachelor
-   parts when that switch is on. Reason: the owner's rule that lines must not touch each
+   parts when that switch is on (since 2026-12-10 the chosen part is warm orange and
+   bachelor parts are blue; see [the look](#the-look-of-the-editing-layer)). Reason: the owner's rule that lines must not touch each
    other or cross wording cannot fail if no line is drawn. Lost with it: the dashed
    outline that showed a group as one thing. Whether a group needs to show as a unit
    is the open point "what counts as one component", and returns with presence in
@@ -412,6 +413,217 @@ Checks: `lab-view.browser.cjs` now asserts there is no contents bar, reads the t
 sections from the Map, and goes around by the page's own list and the Map.
 `lab-actions.browser.cjs` reads the new section from the Map.
 
+### The look of the editing layer
+
+Owner, 2026-12-10: “이 편집부분의 테마를 너무 기본의 모듈과 맞추지 않았으면 좋겠는데. 오히려
+모던하고 심플하게 가는게 좋아. 맥킨토쉬감성으로다가.” (the editing part should not
+follow the module's theme; modern and simple, in the manner of the Macintosh). Then,
+with a picture of frosted-glass cards on a warm ground: “이런 블러를 활용하는 것도 좋고”
+(using blur like this is good too).
+
+Claude drew seven example looks as pictures, each on the same scene with the module
+page left as it is:
+
+| | Look | In short |
+| --- | --- | --- |
+| A | Light | A present-day macOS window: light grey bars, white window, one blue |
+| B | Mono | White and black only; no button borders |
+| C | Dark inspector | Dark panes over the light page; one blue |
+| D | Classic Macintosh | Black hairlines, striped title bar, hard shadow |
+| E | Glass, warm | Cream frosted glass, pill controls, one dark accent, thin title |
+| F | Glass, floating tools | White glass; the tools as a capsule over the foot of the page |
+| G | Smoked glass | C with blur |
+
+**The owner chose E**, and after seeing it built said of its cream ground “크림색은
+헷갈리긴 하네” (cream is confusing). Claude read that as: too close to the pale module
+page to tell tool from content. Four other grounds were drawn (Stone, Graphite bars,
+Mist, Lilac); **the owner chose Lilac**. Built the same day:
+
+- Everything the lab draws: the banner, the bar, the tools bar, the side area, the
+  “Add, move, hide” panel, the Map, the editing window, the marks on the page and the
+  label that shows where something will be added. The module page is not touched.
+- Ground: lilac (a pale violet grey), with ink of a dark violet. Controls: filled pills without border lines; what is switched on, and
+  “Edit selected part”, are filled dark. Typeface: the system's own (San Francisco on
+  a Mac, Segoe UI on Windows); no font is loaded.
+- Glass (a translucent lilac pane that blurs what is behind it): the editing window,
+  the actions panel and the Map. The bars and the side area are not glass, because
+  nothing is behind them.
+
+Builder's choices, not decisions:
+
+1. **The chosen part is marked warm orange** (the examples had it), a fainter one under
+   the pointer and on the whole block. **Bachelor parts moved from amber to blue**, on
+   the page and in every tag: amber next to orange could not be told apart, and violet
+   (tried first, with the cream ground) cannot stand on a lilac ground. The owner was
+   asked about this colour and has not answered. Added parts stay green.
+2. **In the editing window the parts now scroll in a pane of their own**, between the
+   title and the styles. Before, they scrolled under both; through glass the wording
+   showed, which breaks the rule that nothing crosses wording. The first try, letting
+   the title blur what passes under it, did not blur in Chrome.
+3. **The head of the actions panel is not glass** for the same reason: the panel
+   scrolls as one piece under it.
+4. **How much glass**: 68% lilac over a 30px blur. Over the pale module page little
+   shows through, which the owner was told with the examples; over the coloured
+   column heads it glows. Labels on the glass are darker than elsewhere so that they
+   stay readable over the darkest part of the page (worked out, not measured).
+5. **Where glass is not drawn or not wanted** (a browser without it, or the system
+   setting for less transparency) the panes are plain lilac. Where the system forces
+   colours, controls get their outlines back.
+6. **The tools bar is 4px taller** (52px): with pill buttons it changed height when a
+   part was chosen, which the stage 1 check for R11 caught.
+
+7. **Motion** (owner: “전체적인 페이드 인아웃 효과 조정”, adjust the fading in and out
+   overall). Before, only the window faded, on the module's own timing (0.38s), and
+   the tools bar slid in but went at once. Now everything the lab brings in or takes
+   away fades the same way: in over 0.2s, out over 0.14s. Each comes from where it
+   belongs: the tools from above, the side area from its edge, the panel from the
+   tools bar, the Map and the window from a slightly smaller size. The page itself
+   fades out while another page is read and in when it is ready. Buttons change colour
+   over 0.12s. The marks on the page do not fade; they move with the pointer. Where
+   the system asks for less motion, nothing moves. The numbers are Claude's.
+8. **A pane going away is still in the layout for 0.14s.** The browser checks now wait
+   for it to be gone instead of asking at once.
+
+### The controls float
+
+Owner, 2026-12-10: “edit mode map 이렇게 있는거 위에 상단에 하기엔 좀 아깝고, 클로드
+펫처럼 뭔가 떠다니고 위치를 자유롭게 둘 수 있도록 해보면 좋을 것 같은데” (the top is
+too good a place to spend on Edit mode, Map and the rest; better something that floats,
+like the Claude pet, and can be put anywhere). Claude built its reading of that the same
+day. The owner looked at it and went on from it (upright by the side, put away), which
+Claude takes as the reading being right; the owner has not said so in words.
+
+Built: the bar (Edit mode, Map, Side area, Course) and the tools bar are one pane of
+glass over the page. The page now starts right under the banner in both modes.
+
+Builder's choices, all open:
+
+1. **It starts at the foot of the screen, in the middle**, 20px up.
+2. **How it is moved**: by a grip (a short bar at its top, in the middle), by any empty
+   part of the pane, with the arrow keys on the grip (16px a press); a double-click on
+   the grip puts it back. It cannot leave the screen.
+3. **Its place is kept as the distance from the nearer side and the nearer of top and
+   bottom**, so it grows away from the edge it was put at when the tools come in. Kept
+   for the visit only; the lab stores nothing.
+4. **With the tools in it the pane has one fixed size** (740px wide, two rows). The
+   name of the place and a long bachelor tag are cut with “…” instead. This is the R11
+   guard in its new form: a pane that grew when a part was chosen could come under the
+   pointer between the two clicks of a double-click.
+5. **The editing window keeps clear of the pane** until the author moves the window: it
+   takes the room above the pane or below it. Before, it was centred in the page.
+6. **The “Add, move, hide” panel hangs from the pane**, below it or above it,
+   whichever has more room, ending at the pane's right edge, and moves with it.
+7. **The status line** (“Loading the module page…”) is no longer shown in the pane,
+   only read out; the page itself fades while it loads. A warning is still shown.
+8. **The banner stays** as a line across the top.
+9. **On a narrow screen (760px and under) nothing floats**: the controls are a bar
+   above the page and the tools a bar under it, as before.
+
+What it costs: the pane lies over the page wherever it is, so it covers some wording or
+some part until it is moved.
+
+Checked in Chrome at 1440×900 and 390×844 (`lab-view.browser.cjs` step 3b,
+`lab-actions.browser.cjs`): the page starts under the banner; the pane keeps its size
+and place when a part is chosen; drag, arrow keys, the edge of the screen and the
+double-click; the window above and below the pane; the panel beside it; no pane on a
+phone. Not checked: touch dragging on a real tablet, Safari, Firefox.
+
+### Upright by the side
+
+Owner, 2026-12-10, after seeing the floating pane: “옆쪽으로 가면 세로로 배치되게
+해줄래? … 그 전환 애니메이션 프레임수를 높여서 부드럽게 갈 수 있도록 해야돼. 먼저
+그 옆쪽의 영역적 정의를 내려야 되는데” (by the side it should be laid out upright; the
+turn must be smooth, with more frames; first the side has to be defined). Claude drew
+three ways to divide the screen: A, a band of fixed width along each side; B, by the
+nearest edge; C, a share of the width. Claude recommended A. **The owner chose B.**
+
+Built:
+
+- **The side** is wherever the left or right edge of the screen is nearer than the top
+  or bottom. There is no free zone: every place is either flat or upright.
+- **Upright**, the pane is one column 206px wide: grip, Edit mode, Map, Side area,
+  Course, then the tools. The controls keep their own widths.
+- **The turn** takes 0.38s and is drawn at the screen's own rate (60 or 120 frames a
+  second): each control slides from its old place to its new one, the pane slides to
+  where it belongs, and the glass changes size under them, all with one timing. The
+  same drawing is used when the tools come in or go. No motion where the system asks
+  for less.
+
+Builder's choices, all open:
+
+1. **The point judged is the grip**, and the grip moved from the left end of the pane
+   to its top, in the middle. With the grip at the left end, dragging the flat pane
+   straight up from its starting place turned it upright half way: the pointer was
+   370px left of the pane's middle, inside the left zone. Found by the browser check.
+2. **24px of slack**: the pane turns only when it is 24px past the line, either way,
+   so it does not flicker on the line.
+3. **Corners of the screen** leave the pane as it is.
+4. **Upright, the tools have one fixed height** (204px), for the reason given under
+   “The controls float”, 4.
+5. **The panel stands beside an upright pane**, on the side with more room, level with
+   its top. **The window opens beside an upright pane** that is in its way.
+6. **The arrow keys** can push a flat pane on against the side until it turns, though
+   the flat pane itself cannot go further.
+7. **The glass is drawn by `::before`**, so its size can be drawn frame by frame
+   without the controls being stretched.
+
+Checked in Chrome (`lab-view.browser.cjs` step 3c): flat in the middle and near the
+top; upright near the right; the pane, its glass and every control are in motion after
+a turn and arrive; every control inside the upright pane; size and place kept when a
+part is chosen; the panel beside it; no turning back within the slack; the window
+beside it; the keys; the double-click. Sampled frame by frame once by hand: 44 frames
+in 0.71s in headless Chrome, values moving steadily. Not checked: a 120Hz screen, a
+real hand on the pointer (the check jumps the pointer in steps), a window too low for
+the upright pane (about 440px in edit mode), touch, Safari, Firefox.
+
+### Put away at the side
+
+Owner, 2026-12-10, with two pictures of a phone's mini player: “그 유튜브 프리미엄할때
+화면에 미니 플레이어 사이드로 빠지면서 숨겨지는 그런 기능도 가능한가” (can it also slip
+off the side and hide, like that mini player), then “지금 만들고”.
+
+Built:
+
+- An upright pane held by the pointer can be pushed out over the side it stands by,
+  until only a strip of it is on the screen.
+- Let go with more than a third of it off the screen, it slides away (0.3s) and a
+  **tab with an arrow** is left at that edge, at the pane's height. With less, it comes
+  back inside.
+- The tab brings it back: a click, Enter, or a pull inwards. Dragged up or down, the
+  tab moves along the edge and the pane comes out level with it.
+- With the keys: pushing on against the side with the arrow keys puts the pane away;
+  the focus goes to the tab, and back to the grip when it returns.
+- Away, the controls cannot be used, the “Add, move, hide” panel closes, and the
+  window no longer makes room for the pane.
+
+Builder's choices, all open:
+
+1. **Only an upright pane can be put away**, so only at the left and right. A flat
+   pane at the top or foot cannot.
+2. **A third of the pane** off the screen is the line between going and coming back.
+3. **The pane stays away when a part is chosen.** Claude asked the owner whether it
+   should come out by itself then; the owner did not answer that and said to build.
+   Parts can still be chosen, and edited in the window, with the pane away; Map, Side
+   area, Course, Bookmark and “Add, move, hide” need it brought back.
+4. **It is not remembered**: after a reload the pane is at its starting place.
+5. **On a narrow screen** there is no pane and so no tab.
+
+Checked in Chrome (`lab-view.browser.cjs` step 3d): a small push comes back; a long
+one puts it away on the right and on the left, tab at the edge; the page is not moved;
+a part is chosen and edited with the pane away; the tab dragged along the edge; click,
+Enter and the pull inwards bring it back, upright, level with the tab; focus; the
+panel closes; no tab on a phone. Not checked: touch, Safari, Firefox.
+
+Raised and dropped the same day: a preview pane beside the page, opened like a tab.
+Owner: “오케이 빼고” after Claude's answer that the page being edited is already the
+preview and that a third column would push the page into its narrow layout.
+
+Checked: both lab browser checks pass at 1440×900 and 390×844 with the new look; the
+screenshots were looked at one by one (window, panel, side area, Map, bachelor choice,
+phone). The fades were measured in Chrome: each of the five panes and the page is part
+way at 50–100ms and settled at 400ms, both ways. Not checked: Safari and Firefox, Windows (another typeface), forced colours
+and reduced transparency in a real system, contrast with a measuring tool.
+
 ## Stage 3 and 4
 
 To be filled in when each starts. The lists of items are in the Status table above
@@ -487,4 +699,34 @@ and, with their standing as decision or candidate, under
   remark the contents bar above the page was taken out; the page's own list and the
   Map remain. Includes: css `lab-17`, `group-view.js` `lab-18`, `actions.js` `lab-3`,
   `contents.js` `lab-14`. 69 test files and three browser checks pass.
+
+- **2026-12-10** (Claude) The owner asked for a look of its own for the editing
+  layer, chose “E” (warm frosted glass) from seven examples, and it is built:
+  `group-view.css` rewritten, the window's styles and the page marks in
+  `group-view.js`, the insertion label in `actions.js`. The window's parts scroll in
+  their own pane. Includes: css `lab-18`, `group-view.js` `lab-19`, `actions.js`
+  `lab-4`. 69 test files and both lab browser checks pass.
+
+- **2026-12-10** (Claude) The ground changed from cream to lilac at the owner's choice;
+  bachelor marks are blue. One fade for every pane and for the page (0.2s in, 0.14s
+  out), the window no longer on the module's timing. A side preview pane was raised
+  and dropped. Includes: css `lab-19`, `group-view.js` `lab-20`, `actions.js` `lab-5`.
+  69 test files and three browser checks pass.
+
+- **2026-12-10** (Claude) The controls float: bar and tools are one movable pane of
+  glass over the page, at the owner's remark; the window and the panel keep clear of
+  it. New checks in both lab browser checks. Includes: css `lab-20`, `group-view.js`
+  `lab-21`, `actions.js` `lab-6`.
+
+- **2026-12-10** (Claude) The floating pane stands upright by the side of the screen,
+  the side being where a side edge is the nearest edge (owner's choice B of three). The
+  turn is drawn frame by frame; the grip moved to the top middle. Checks in
+  `lab-view.browser.cjs` 3c.
+
+- **2026-12-10** (Claude) The upright pane can be put away over its side, leaving a tab
+  at the edge that brings it back, at the owner's word. Checks in
+  `lab-view.browser.cjs` 3d. Includes: css `lab-21`, `group-view.js` `lab-22`,
+  `actions.js` `lab-7`. 69 test files and three browser checks pass. Committed and
+  pushed with everything since `a46ba31` (the look, lilac, the fades, the floating
+  controls) at the owner's “다 푸쉬해”.
 

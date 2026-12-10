@@ -341,13 +341,24 @@
       + (isSection ? '<div class="lab-actions-row">' + moving('section', section) + taking('section', section) + '</div>' : '<p class="lab-actions-why">The opening of the page stays first and is not hidden or deleted here.</p>') + '</section>';
     panel.innerHTML = html;
   }
-  /* The panel hangs below the tools bar, or above it where the bar sits under the page.
-     It keeps to the right, over the page's own side navigation, so that it covers
-     neither the side area on the left nor, on a wide screen, the wording in the middle. */
+  /* The panel hangs below the floating controls, or above them where they sit low on
+     the screen, or beside them where they stand upright, and moves with them. On a narrow screen, where the controls are bars,
+     it hangs above the tools bar under the page and keeps to the right. */
   function place() {
     if (!panel || panel.hidden) return;
-    const bar = tools.getBoundingClientRect(), below = innerHeight - bar.bottom > bar.top;
-    panel.style.right = '8px';
+    // Where the controls float, the panel hangs from that pane; where they are bars, from the tools bar.
+    const pane = tools.closest('.lab-dock'), float = pane && getComputedStyle(pane).position === 'fixed';
+    const bar = float ? hub.dock?.() || pane.getBoundingClientRect() : tools.getBoundingClientRect(), wide = panel.offsetWidth;
+    if (float && bar.bottom - bar.top > bar.right - bar.left) {
+      // Beside an upright pane, on the side with more room, starting level with its top.
+      const after = innerWidth - bar.right > bar.left;
+      panel.style.maxHeight = innerHeight - 16 + 'px';
+      panel.style.right = Math.max(8, after ? innerWidth - bar.right - 6 - wide : innerWidth - bar.left + 6) + 'px';
+      panel.style.top = Math.max(8, Math.min(bar.top, innerHeight - panel.offsetHeight - 8)) + 'px'; panel.style.bottom = '';
+      return;
+    }
+    const below = innerHeight - bar.bottom > bar.top;
+    panel.style.right = (float ? Math.max(8, Math.min(innerWidth - bar.right, innerWidth - wide - 8)) : 8) + 'px';
     panel.style.top = below ? bar.bottom + 6 + 'px' : ''; panel.style.bottom = below ? '' : innerHeight - bar.top + 6 + 'px';
     // Above the bar it takes at most the lower part of the screen, so the page stays in view over it.
     panel.style.maxHeight = (below ? innerHeight - bar.bottom - 14 : Math.min(bar.top - 14, innerHeight * 0.6)) + 'px';
@@ -368,7 +379,7 @@
     const win = doc().defaultView, rect = target.getBoundingClientRect();
     chip = doc().body.appendChild(Object.assign(doc().createElement('div'), {textContent: '↓ ' + text}));
     chip.setAttribute('data-lab-insert', ''); chip.setAttribute('aria-hidden', 'true');
-    chip.style.cssText = 'position:absolute;z-index:26;pointer-events:none;left:' + (rect.left + win.scrollX + 8) + 'px;top:' + (rect.bottom + win.scrollY - 13) + 'px;padding:4px 10px;border-radius:999px;background:#1a7f37;color:#fff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 1px 4px rgb(0 0 0 / 25%)';
+    chip.style.cssText = 'position:absolute;z-index:26;pointer-events:none;left:' + (rect.left + win.scrollX + 8) + 'px;top:' + (rect.bottom + win.scrollY - 13) + 'px;padding:4px 10px;border-radius:999px;background:#221f33;color:#fff;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 6px 18px rgba(45,35,80,.3)';
     target.scrollIntoView({block: 'nearest', behavior: 'instant'});
   }
   const destination = (act, at) => act === 'copy' ? [at.unit, 'New ' + at.name + ' here'] : act === 'part' ? [at.part, 'New part here'] : [at.section, 'New section here'];
@@ -449,6 +460,8 @@
   // Escape closes the panel before it closes anything else.
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && api.open) { event.stopImmediatePropagation(); toggle(false); tools.querySelector('[data-actions]')?.focus(); } }, true);
   addEventListener('resize', place);
+  // The panel hangs from the controls: it goes when they are put away.
+  lab.on('dock', () => { if (api.open && tools.closest('.is-away')) toggle(false); else place(); });
   lab.on('select', () => { render(); place(); });
   lab.on('page', () => { chip = null; render(); place(); });
   lab.on('mode', () => { if (api.open && state.mode !== 'edit') toggle(false); });

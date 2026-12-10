@@ -633,3 +633,9 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   above the page taken out at the owner's remark (the page's own list and the Map
   remain). 69 test files and three browser checks pass.
 
+- **2026-12-10** (Claude) Lab: the editing layer restyled in the look the owner chose
+  (“E”, frosted glass; ground changed from cream to lilac the same day); one fade in
+  and out for every pane; the controls float as one movable pane instead of bars
+  across the top, upright by the side of the screen and put away over it; the module page is untouched. 69 test files and three browser
+  checks pass.
+
