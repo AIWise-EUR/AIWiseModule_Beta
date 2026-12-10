@@ -485,3 +485,12 @@ The author usually knows where new content belongs. Choose that position first, 
 - **2026-12-10** (Claude) Decision 24: the floating controls can be put away over the
   side, at the owner's word. Built in the lab and pushed.
 
+
+- **2026-12-10** (Codex, owner clarification) The floating control panel's cells
+  should align in width and position. Deletion should be available directly on the
+  page (“페이지에서 바로 삭제할 수 있게 변경”), replacing the Lab's earlier
+  hidden-list-only rule. Implemented locally; see `lab-build-plan.md`.
+
+- **2026-12-10** (Codex, owner follow-up) The hover highlight should carry a corner
+  × for immediate deletion. Implemented for the highlighted part in edit mode with
+  existing undo; the Actions panel still handles explicit card/section deletion.

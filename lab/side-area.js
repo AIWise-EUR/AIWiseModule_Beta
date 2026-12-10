@@ -28,7 +28,7 @@
     const reading = state.mode !== 'edit';
     return '<label class="lab-check"><input type="checkbox" data-audience' + (state.audience ? ' checked' : '') + (reading ? ' disabled' : '') + '> Mark the parts that differ by bachelor</label>'
       + '<p class="lab-side-note"><span class="lab-swatch is-bachelor"></span>Differs by bachelor. Every other part is Common and is shown to every bachelor.' + (reading ? ' Marks are shown while Edit mode is on.' : '') + '</p>'
-      // On the page a part is only hidden. Deleting is done here, from what is hidden (owner, 2026-12-10).
+      // Hidden items can also be deleted here; direct deletion is available in Actions.
       + (hiddenNow().length ? '<h3>Hidden</h3><p class="lab-side-note">Hidden parts stay for authors and are not shown to readers. Show one again, or delete it here.</p><ol class="lab-places lab-hidden">'
         + hiddenNow().map((op, index) => { const place = op.places[op.targets[0]], name = place.label.replace(/^Hidden: /, '');
           return '<li><div class="lab-hidden-item"><strong>' + escape(name) + '</strong><span>' + escape(place.where) + '</span><div class="lab-hidden-acts"><button type="button" data-hidden-show="' + index + '" aria-label="Show again: ' + escape(name) + '">Show again</button>'

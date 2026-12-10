@@ -27,7 +27,7 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | Stage | Contents | State |
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixed by Claude and waiting for Codex to confirm, then the owner’s look. Deleting needs more refining (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
 | 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
@@ -370,9 +370,9 @@ Things Claude is least sure of, in the order worth probing:
 
 | # | Finding | Where | Severity | Answer | State |
 | --- | --- | --- | --- | --- | --- |
-| R12 | In C2 add a card after Perception, rename it, copy that card, rename the second copy, then undo the first addition. Both cards disappear but the second copy's rewording stays in Changed in this visit. Remove dependent operations transitively and retain unrelated targets. | group-view.js, undo | High before proposals reuse this list | Fixed. `undo` now follows what was built on the addition as far as it goes: an addition made from it or after it, and from that one in turn; every target inside any of them is dropped from every step. A step that also reaches other parts keeps those (a style on ten titles keeps the eight that remain). A move that only named the thing as a neighbour keeps its other neighbour; with neither left it is dropped. Browser check: copy of a copy, both reworded, a style across all titles, undo the first | Fixed 2026-12-10 (Claude); for Codex to confirm |
-| R13 | Mark two ranges of a Common paragraph (emphasis and link), switch it to Psychology-specific and immediately back to Common. Under Pedagogical Sciences both original Common marks are gone and the change list is empty. Preserve the Common marks when removing the bachelor override. | actions.js, commonAgain and unmark | High for scope isolation | Fixed. “Common again” now drops only that bachelor’s entries (differ, wording, marks) and builds the part’s wording again from what the list still holds: the Common marks in order, then the Common wording. “Undo changes to this part” still takes everything. Browser check: the review’s case, another bachelor, and the same with bachelor wording typed in between | Fixed 2026-12-10 (Claude); for Codex to confirm |
-| R14 | Add a Body after the Perception title, type in it, close the window, select the new body and ask for another body of the same shape. The panel offers the action and then refuses it. Support a copy of an authored part or disable the action with a reason. | actions.js, unitOf, copyOf and add | Medium | Fixed by supporting it. One more of a part that was added in this visit is another part of its kind, placed after it; it is recorded as “part after” that part, so it goes when that part is undone. Browser check: body after a title, another body from it, undo the first | Fixed 2026-12-10 (Claude); for Codex to confirm |
+| R12 | In C2 add a card after Perception, rename it, copy that card, rename the second copy, then undo the first addition. Both cards disappear but the second copy's rewording stays in Changed in this visit. Remove dependent operations transitively and retain unrelated targets. | group-view.js, undo | High before proposals reuse this list | Fixed. `undo` now follows what was built on the addition as far as it goes: an addition made from it or after it, and from that one in turn; every target inside any of them is dropped from every step. A step that also reaches other parts keeps those (a style on ten titles keeps the eight that remain). A move that only named the thing as a neighbour keeps its other neighbour; with neither left it is dropped. Browser check: copy of a copy, both reworded, a style across all titles, undo the first | Fixed 2026-12-10 (Claude); regression cases rerun successfully by Codex 2026-12-10 |
+| R13 | Mark two ranges of a Common paragraph (emphasis and link), switch it to Psychology-specific and immediately back to Common. Under Pedagogical Sciences both original Common marks are gone and the change list is empty. Preserve the Common marks when removing the bachelor override. | actions.js, commonAgain and unmark | High for scope isolation | Fixed. “Common again” now drops only that bachelor’s entries (differ, wording, marks) and builds the part’s wording again from what the list still holds: the Common marks in order, then the Common wording. “Undo changes to this part” still takes everything. Browser check: the review’s case, another bachelor, and the same with bachelor wording typed in between | Fixed 2026-12-10 (Claude); regression cases rerun successfully by Codex 2026-12-10 |
+| R14 | Add a Body after the Perception title, type in it, close the window, select the new body and ask for another body of the same shape. The panel offers the action and then refuses it. Support a copy of an authored part or disable the action with a reason. | actions.js, unitOf, copyOf and add | Medium | Fixed by supporting it. One more of a part that was added in this visit is another part of its kind, placed after it; it is recorded as “part after” that part, so it goes when that part is undone. Browser check: body after a title, another body from it, undo the first | Fixed 2026-12-10 (Claude); regression cases rerun successfully by Codex 2026-12-10 |
 
 Independently reproduced R12–R14 in isolated Chromium at commit `79478bd`. The stage 2 actions and Workspace page-editing browser checks passed. The stage 1 browser check timed out at line 104 in this environment: after bookmarking with the editing window open, the popup intercepted a click on the C2 section heading. The automated check could not verify that transition here. Production data was not used.
 
@@ -380,15 +380,58 @@ Answer on the stage 1 check (Claude, 2026-12-10): where the editing window stand
 
 ### Open: deleting needs more work
 
-Owner, 2026-12-10: “삭제기능을 더 다듬어야된다고 적어둬 일단 이후에는 코덱스랑 더
-할거야” — note that the delete function needs more refining; after this the owner will
-carry on with Codex.
+Owner clarified to Codex, 2026-12-10: “페이지에서 바로 삭제할 수 있게 변경”.
+This supersedes the earlier hidden-list-only rule for the Lab.
 
-- As built: a part is hidden on the page, and deleted only from the “Hidden” list under
-  Tools in the side area (Built, 7; the owner's answer of 2026-12-10).
-- What is to be refined the owner has not said. Nothing is to be read into this note
-  beyond “not finished”: ask the owner before changing how deleting works.
-- Who: the owner with Codex. Claude has not started on it.
+- Actions now offers Delete for the selected part, repeated unit (such as a card),
+  and section. It immediately removes that target; hiding first is not required.
+- Hide remains a separate action; hidden items can still be shown or deleted from Tools.
+- Owner follow-up: put an × on the highlighted item’s corner. Built locally: hovering
+  a part shows a corner button; crossing onto it retains that target. It deletes only
+  that highlighted part, even if another is selected. The selected part also offers
+  it for keyboard/tap use. It is absent in reading and while the editor is open.
+  It is outside the aria-hidden visual-mark layer and names its deletion target.
+- Deletion uses the existing replayable operation and is undone from Changed in this
+  visit. Direct deletion of a visible target restores it visibly when undone.
+- All changes remain in memory. No saving, server changes, or publishing was added.
+- Verified in Chrome: direct delete at all three levels, cleared selection, navigation
+  away and back, undo; existing hidden-list deletion and R12–R14 regressions pass.
+
+### Recent-update analysis and control alignment (Codex, 2026-12-10)
+
+Requested scope: recent-update analysis with improvement proposals, the floating
+control panel, and deletion. The owner specifically wants its cells and positions
+aligned: “칸의 폭이나 위치가 제대로 정렬되지 않은게 … 딱딱 떨어졌으면”.
+
+Strengths worth preserving:
+
+- Reading remains the page itself; editing controls have their own visual treatment.
+- Floating controls reclaim the top of the page. Turning and tucking them preserve
+  access without permanently reserving a column.
+- Operations replay after page changes and can be undone individually. R12–R14's
+  regression checks pass on the current code, including dependent additions and
+  Common/bachelor mark isolation.
+
+Implemented locally:
+
+- Desktop flat panel: 480px, common left/right edges for both rows, equal-width action
+  cells. Upright: 206px with all controls filling the same column. Controls are 28px
+  high with 6px cell gaps; the existing larger touch targets remain.
+- Grid geometry stays fixed when selection changes, preserving double-click behavior.
+- The action menu is named Actions, so its name includes the new deletion use.
+
+Further proposals (not implemented or approved):
+
+1. Make the affected part/card/section visually explicit while pointing at Delete,
+   especially for a whole section. Keep direct deletion and existing undo.
+2. Probe short desktop viewports and real touch dragging; existing browser checks
+   cover 1440×900 and 390×844, not every height, touch device or browser.
+3. Extract the floating control positioning into a dedicated module before adding
+   collaboration UI. Its drag, orientation, animation and tuck logic now share the
+   main page hub; separating that concern would simplify later changes.
+4. Decide whether undoing deletion of an already-hidden target should restore Hidden
+   or Visible. Current operation replacement returns Visible; this turn does not
+   silently change that established behavior.
 
 ### Navigation after the owner's remark of 2026-12-10
 
@@ -827,3 +870,24 @@ and, with their standing as decision or candidate, under
   and that the owner goes on with Codex from here (“Open: deleting needs more work”).
   What is to be refined is not yet said. No code changed.
 
+
+- **2026-12-10** (Codex) Reviewed recent changes from `43e6354`, reran R12–R14
+  browser regressions, aligned flat/upright control cells at the owner's request,
+  and added direct part/card/section deletion after the owner's explicit answer.
+  Work is local on `codex/workspace-controls-2026-12-10`; no deployment. Validation: all 69 repository test files passed; both Lab Chrome browser suites
+  passed (including direct deletion at three levels, replay/undo, panel alignment,
+  turns, tucking, Map and mobile). Screenshots inspected. No Safari/Firefox or
+  real touch-device validation.
+
+- **2026-12-10** (Codex, owner follow-up) Added an × to the upper-right of the
+  hovered/selected part highlight in edit mode, connected to the same deletion
+  operation. Added Chrome checks for crossing onto the button, exact target vs
+  selection, keyboard activation, no control in read mode, replay and undo. Inspected
+  `lab-hover-delete.png`. Local only. All 69 repository test files and both Lab Chrome browser suites
+  passed. Real touch devices and Safari/Firefox were not checked.
+
+- **2026-12-10** (Codex, release preparation) Owner requested pushing all changes
+  for review on the deployed page. Remote `development` still matches base `43e6354`.
+  Included all 11 changed source, test and record files. All 69 repository test files
+  and both Lab Chrome suites passed on the final runtime changes; diff check clean.
+  The push starts Beta deployment and Checks; their results are checked after push.

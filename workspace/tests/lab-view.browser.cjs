@@ -90,6 +90,8 @@ const server=http.createServer((req,res)=>{
   // The course menu shows the whole name of its course: the name, drawn in the menu's own type, fits between its paddings.
   const menuFits=()=>page.evaluate(()=>{const menu=document.querySelector('#lab-course'),look=getComputedStyle(menu),copy=document.body.appendChild(document.createElement('span'));copy.textContent=menu.selectedOptions[0].textContent;copy.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:'+look.font;const need=copy.getBoundingClientRect().width;copy.remove();const room=menu.getBoundingClientRect().width-parseFloat(look.paddingLeft)-parseFloat(look.paddingRight);return need>0&&room>=need&&room<need+16;});
   assert.equal(await menuFits(),true,'the course menu shows the whole name and is no wider than that');
+  const aligned=()=>page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect(),bar=rect('.lab-bar'),acts=rect('.lab-acts');const close=(a,b)=>Math.abs(a-b)<1;const buttons=[...document.querySelectorAll('.lab-acts button')].map(n=>n.getBoundingClientRect());const vertical=document.querySelector('#lab-dock').classList.contains('is-upright');return close(bar.left,acts.left)&&close(bar.right,acts.right)&&buttons.every(r=>close(r.width,buttons[0].width)&&close(r.height,28))&&(!vertical||[...document.querySelectorAll('.lab-bar>button,#lab-course,.lab-acts button')].every(n=>{const r=n.getBoundingClientRect();return close(r.left,bar.left)&&close(r.right,bar.right);}));});
+  assert.ok(await aligned(),'flat rows share their edges and action buttons have equal widths');
   assert.ok(home.width<=520&&home.height<=124,'the flat pane is short and low: '+home.width+'×'+home.height);assert.equal(await within(),true,'every control is inside the flat pane');
   assert.ok(await page.evaluate(()=>{const menu=document.querySelector('#lab-course').getBoundingClientRect(),side=document.querySelector('#lab-side-open').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return menu.width<120&&pane.right-menu.right<24&&menu.left>side.right;}),'the course menu is as wide as the course it shows, and the pane ends after it');
   // 3b. They can be put anywhere: by dragging the grip, or with the arrow keys on it. They stay inside the screen.
@@ -123,12 +125,14 @@ const server=http.createServer((req,res)=>{
   const stood=await settled(),held=await box('#lab-grip');
   assert.ok(stood.height>stood.width&&stood.right<=1440-8+1&&stood.top>=8&&stood.bottom<=900-8+1,'upright, the pane is inside the screen');
   assert.ok(stood.height<=330,'upright, the pane is low: '+stood.height);
-  assert.ok(await page.evaluate(()=>{const tops=[...document.querySelectorAll('.lab-bar>:not(.lab-status),.lab-acts>*')].filter(node=>node.getClientRects().length).map(node=>Math.round(node.getBoundingClientRect().top));return new Set(tops).size===tops.length;}),'upright, there is one control to a row');assert.equal(await menuFits(),true,'upright too, the course menu shows the whole name');
+  assert.ok(await page.evaluate(()=>{const tops=[...document.querySelectorAll('.lab-bar>:not(.lab-status),.lab-acts>*')].filter(node=>node.getClientRects().length).map(node=>Math.round(node.getBoundingClientRect().top));return new Set(tops).size===tops.length;}),'upright, there is one control to a row');
   assert.ok(Math.abs(held.left+held.width/2-1300)<2&&Math.abs(held.top+held.height/2-450)<2,'the grip is where the pointer put it');
   assert.equal(await within(),true,'every control is inside the upright pane');
   assert.deepEqual(await layout(),{hits:[],sideways:false});
   await inner().click('.fn-card-title');
   assert.deepEqual(await box('#lab-dock'),stood,'upright too, the pane keeps its size and place when a part is chosen');
+  assert.ok(await aligned(),'upright controls all share the same left and right edges');
+  await shot('lab-controls-upright');
   await page.click('.lab-tools [data-actions]');await page.waitForTimeout(400);
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:Math.abs(panel.right-(pane.left-6))<1};}),{inside:true,beside:true},'the panel stands beside the upright pane');
   // 3e. Upright, the Map is not a dialog over the page: its titles are shown in a small pane beside the controls, which grows out of the Map button and goes back into it.

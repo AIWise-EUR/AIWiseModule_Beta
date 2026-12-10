@@ -38,13 +38,54 @@ const server=http.createServer((req,res)=>{
   // 1. The panel says what can be done to the chosen part, its card and its section.
   await page.goto(origin+'/lab/group-view.html?page=c2&mode=edit');await ready('c2');
   const first=await cards();assert.equal(first.length,4);
+  // Hover-to-delete: crossing onto the corner button keeps the exact hovered part.
+  await inner().hover('.fn-card-title');
+  await inner().waitForSelector('[data-lab-delete]:not([hidden])');
+  assert.match(await inner().getAttribute('[data-lab-delete]','aria-label'),/Delete title: Perception/);
+  await inner().hover('[data-lab-delete]');
+  assert.equal(await inner().isVisible('[data-lab-delete]'),true);
+  await shot('lab-hover-delete');
+  await inner().click('[data-lab-delete]');
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card').getAttribute('data-lab-off')),null,'only the highlighted part is deleted, not its card');
+  assert.equal(await inner().isVisible('[data-lab-delete]'),false);
+  assert.deepEqual(await ops(),['off']);
+  await goTo('c1');await ready('c1');await goTo('c2','section-2');await ready('c2');
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
+  await page.evaluate(()=>window.AIWiseLab.undo(window.AIWiseLab.changes()[0].key));await ready('c2');
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true);
+  // Reading offers no delete control, and hovering another part overrides selection.
+  await page.click('#lab-mode');await inner().hover('.fn-card-title');
+  assert.equal(await inner().isVisible('[data-lab-delete]'),false);
+  await page.click('#lab-mode');await inner().click('.fn-card-title');
+  await inner().hover('.fn-card:nth-child(2) .fn-card-title');
+  assert.match(await inner().getAttribute('[data-lab-delete]','aria-label'),/Emotional processing/);
+  await inner().focus('[data-lab-delete]');await page.keyboard.press('Enter');
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true);
+  assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card:nth-child(2) .fn-card-title').checkVisibility()),false);
+  await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
   await inner().click('.fn-card-title');await openPanel();
   // The panel hangs from the floating controls: next to them, not over them, and inside the screen.
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:panel.bottom<=pane.top||panel.top>=pane.bottom,ends:Math.abs(panel.right-pane.right)<1};}),{inside:true,beside:true,ends:true});
   assert.deepEqual(await page.$$eval('#lab-actions h3',heads=>heads.map(head=>head.textContent.replace(/\s+/g,' ').trim())),['This part Title','This card '+first[0],'This section Human vs GenAI: a functional comparison']);
-  assert.match(await page.textContent('.lab-actions-note'),/Candidates for discussion/);
+  assert.match(await page.textContent('.lab-actions-note'),/Undo it under Tools/);
   assert.equal(await page.isDisabled('#lab-actions [data-act="earlier"][data-level="unit"]'),true,'the first card has nothing before it');
   await shot('lab2-1-panel');
+
+  // Direct deletion needs no preliminary hide. Undo restores the affected level.
+  for (const level of ['part','unit','section']) {
+    await inner().click('.fn-card-title');await openPanel();
+    await act('delete',level);
+    assert.equal(await page.evaluate(()=>window.AIWiseLab.state.selected),null);
+    assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false);
+    assert.deepEqual(await page.evaluate(()=>window.AIWiseLab.state.ops.map(op=>op.how)),['deleted']);
+    await goTo('c1');await ready('c1');await goTo('c2','section-2');await ready('c2');
+    assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),false,'deletion survives navigating away and back');
+    await page.evaluate(()=>window.AIWiseLab.undo(window.AIWiseLab.changes()[0].key));await ready('c2');
+    assert.equal(await inner().evaluate(()=>document.querySelector('.fn-card-title').checkVisibility()),true,'undo restores the deleted target');
+    assert.deepEqual(await ops(),[]);
+  }
+  await inner().click('.fn-card-title');await openPanel();
 
   // 2. One more of the same: another card after the chosen one, opened so it can be typed.
   await page.hover('#lab-actions [data-act="copy"]');
@@ -69,14 +110,14 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await cards(),[first[0],first[1],'Attention',first[2],first[3]]);
   assert.deepEqual(await ops(),['add','words','move']);
 
-  // 4. On the page a card can only be hidden: kept for authors, taken from readers. Deleting is done from the list of hidden things.
+  // 4. Hiding stays separate from direct deletion; the hidden list still supports deletion.
   await inner().click('.fn-card:nth-child(2) .fn-card-title');await act('hide','unit');
   assert.equal((await cards())[1],first[1]+' (hidden)');
   assert.equal(await page.getAttribute('#lab-actions [data-act="hide"][data-level="unit"]','aria-pressed'),'true');
   await page.click('#lab-mode');assert.deepEqual(await cards(),[first[0],'Attention',first[2],first[3]]);
   await page.click('#lab-mode');assert.equal((await cards()).length,5);
   await inner().click('.fn-card:nth-child(4) .fn-card-title');await openPanel();
-  assert.equal(await page.locator('#lab-actions [data-act="delete"]').count(),0,'the panel offers no delete');
+  assert.equal(await page.locator('#lab-actions [data-act="delete"]').count(),3,'the panel offers direct deletion at each level');
   await act('hide','unit');
   await page.click('#lab-side-open');await page.click('#lab-side [data-tab="tools"]');
   assert.deepEqual(await page.$$eval('#lab-side .lab-hidden strong',names=>names.map(name=>name.textContent)),['card “'+first[1]+'”','card “'+first[2]+'”']);

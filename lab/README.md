@@ -59,16 +59,19 @@ part another kind, let it differ for one bachelor, and emphasise or link words.
 - Until 2026-12-10 the tools named the kind of the chosen part, who sees it and where
   it is; the owner took those lines out. The page marks the part and the block it
   belongs to, and the editing window says who sees it. The tools are buttons only.
-- "Add, move, hide" in the tools bar opens a panel for the chosen part. It lists what
+- "Actions" in the tools bar opens a panel for the chosen part. It lists what
   can be done to the part, to the repeated thing it belongs to (a card, a technique, a
-  paragraph) and to its section: add one after it, move it earlier or later, hide it,
+  paragraph) and to its section: add one after it, move it earlier or later, hide or delete it,
   give the part another kind, or make it different for the bachelor shown.
   What is not possible is shown with the reason. Hovering an add button shows on the
-  page where the new thing will go. Every one of these actions is a candidate for
-  discussion, and the panel says so.
+  page where the new thing will go. Direct deletion was requested by the owner on 2026-12-10; other actions remain
+  candidates for discussion.
 - In the window, select words in a wording box and press Emphasis or Link.
 - What is hidden is listed under Tools in the side area. There it is shown again or
-  deleted; on the page itself nothing is deleted.
+  deleted. Actions also offers Delete directly for the selected part, card or section.
+- In edit mode, hovering a part shows an × at the upper-right corner of its highlight.
+  Clicking it deletes only that part; it uses the same undoable operation as Actions.
+  The selected part also offers the button, without requiring hover. Reading has no ×.
 - Each step is listed under Tools in the side area and can be undone there by itself.
 - Nothing technical is shown: no block paths, no field names, no font or pixel values.
 

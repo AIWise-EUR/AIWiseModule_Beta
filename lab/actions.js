@@ -158,11 +158,10 @@
     tidy();
     return model.items[first] || null;
   }
-  /* Taking out (owner, 2026-12-10): on the page a part can only be hidden. Hidden
-     means kept for authors, shown dimmed while editing, absent for a reader. Deleting
-     comes afterwards, from the list of hidden things in the side area: there a hidden
-     thing is shown again or deleted. Deleted means gone from the page; it stays in
-     the list of changes, where it can still be taken back in this visit. */
+  /* Hidden parts remain dimmed for authors and are absent for readers. The owner
+     now permits direct deletion from the page's Actions panel (2026-12-10).
+     Hidden items can also be deleted from Tools. Both paths use the same operation
+     and can be undone from the change list during this visit. */
   function off(node, how) {
     for (const each of [node, partner(node)].filter(Boolean)) { if (how) each.setAttribute('data-lab-off', how); else each.removeAttribute('data-lab-off'); }
     // With the showing tab taken out, the first one still there is shown.
@@ -313,13 +312,14 @@
   function render() {
     const item = hub.picked();
     if (!panel || panel.hidden) return;
-    if (!item) { panel.innerHTML = '<div class="lab-actions-head"><h2>Add, move, hide</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div><p class="lab-actions-note">Select a part on the page first.</p>'; return; }
+    if (!item) { panel.innerHTML = '<div class="lab-actions-head"><h2>Actions</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div><p class="lab-actions-note">Select a part on the page first.</p>'; return; }
     const at = levels(item), unit = at.unit, section = at.section, typeable = !!item.live && !item.example, b = lab.bachelor();
-    const taking = (level, node) => button('hide', level, offNow(node) === 'hidden' ? 'Show again' : 'Hide', true, ' aria-pressed="' + (offNow(node) === 'hidden') + '"');
+    const taking = (level, node) => button('hide', level, offNow(node) === 'hidden' ? 'Show again' : 'Hide', true, ' aria-pressed="' + (offNow(node) === 'hidden') + '"')
+      + button('delete', level, 'Delete', true, ' title="Delete this item. Undo is available under Tools."');
     const moving = (level, node) => { const row = alike(node), i = row.indexOf(node); return button('earlier', level, 'Move earlier', i > 0) + button('later', level, 'Move later', i >= 0 && i < row.length - 1); };
     const kinds = OFFERED.map(kindOf).filter(kind => state.model.all.some(other => other.base.kind === kind && !other.added));
-    let html = '<div class="lab-actions-head"><h2>Add, move, hide</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
-      + '<p class="lab-actions-note">Candidates for discussion: none of these actions is decided. Each is a preview and is listed under Tools in the side area, where it can be undone.</p>';
+    let html = '<div class="lab-actions-head"><h2>Actions</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
+      + '<p class="lab-actions-note">Delete removes the chosen part, card or section immediately. Undo it under Tools in the side area. Other actions remain candidates for discussion. Nothing is saved in this prototype.</p>';
     // The part itself.
     html += '<section><h3>This part <span>' + escape(item.kind.name) + '</span></h3>';
     if (item.slot) html += '<p class="lab-actions-why">This part differs by bachelor already. Its kind stays as it is in this prototype.</p>';
@@ -364,7 +364,7 @@
     panel.style.maxHeight = (below ? innerHeight - bar.bottom - 14 : Math.min(bar.top - 14, innerHeight * 0.6)) + 'px';
   }
   function toggle(open) {
-    if (!panel) { panel = document.body.appendChild(Object.assign(document.createElement('div'), {id: 'lab-actions', className: 'lab-actions', hidden: true})); panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', 'Add, move, hide'); listen(); }
+    if (!panel) { panel = document.body.appendChild(Object.assign(document.createElement('div'), {id: 'lab-actions', className: 'lab-actions', hidden: true})); panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', 'Actions'); listen(); }
     panel.hidden = !open; api.open = open; hint(null);
     tools.querySelector('[data-actions]')?.setAttribute('aria-expanded', String(open));
     render(); place();
@@ -398,10 +398,11 @@
         hub.record('differ', b, [{id: item.id, place}], {});
         if (item.words) hub.record('words', b, [{id: item.id, place}], {words: [...item.words]});
       }
-    } else if (name === 'hide') {
-      const how = offNow(node) === 'hidden' ? '' : 'hidden';
+    } else if (name === 'hide' || name === 'delete') {
+      const how = name === 'delete' ? 'deleted' : offNow(node) === 'hidden' ? '' : 'hidden';
       off(node, how);
-      hub.record('off', who, [{id: refOf(node), place: about('Hidden')}], how ? {how} : null);
+      hub.record('off', who, [{id: refOf(node), place: about(name === 'delete' ? 'Deleted' : 'Hidden')}], how ? {how} : null);
+      if (name === 'delete') hub.close(false);
     } else if (name === 'earlier' || name === 'later') {
       const row = alike(node), other = row[row.indexOf(node) + (name === 'later' ? 1 : -1)]; if (!other) return;
       const before = measure(node);
@@ -475,5 +476,11 @@
     else state.ops.splice(state.ops.indexOf(op), 1);
     hub.emit('edits'); hub.emit('structure'); hub.refresh(); render();
   }
-  const api = lab.actions = {open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide};
+  function deletePart(index) {
+    const item = hub.items()[index];
+    if (state.mode !== 'edit' || !item?.node.isConnected || item.node.closest('[data-lab-off="deleted"]')) return;
+    hub.select(index);
+    act('delete', 'part');
+  }
+  const api = lab.actions = {open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart};
 })();

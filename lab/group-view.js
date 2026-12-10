@@ -434,6 +434,13 @@
     doc.head.append(style);
     const layer = doc.createElement('div'); layer.setAttribute('data-lab-layer', ''); layer.setAttribute('aria-hidden', 'true'); doc.body.append(layer);
     state.layer = layer;
+    // Keep the interactive control outside the aria-hidden mark layer.
+    const remove = doc.createElement('button');
+    remove.type = 'button'; remove.textContent = '×'; remove.hidden = true;
+    remove.setAttribute('data-lab-delete', '');
+    remove.style.cssText = 'position:absolute;z-index:26;box-sizing:border-box;width:26px;height:26px;padding:0;border:1px solid rgba(179,38,30,.2);border-radius:50%;background:#fff4f2;color:#b3261e;font:20px/1 system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(45,35,80,.16)';
+    doc.body.append(remove); state.removeButton = remove;
+    style.textContent += '[data-lab-delete][hidden]{display:none!important}[data-lab-delete]:hover{background:#b3261e!important;color:white!important}[data-lab-delete]:focus-visible{outline:2px solid #b3261e;outline-offset:2px}@media(pointer:coarse){[data-lab-delete]{min-width:44px;min-height:44px}}';
     // Use the module viewport for the floating window and isolate its controls from page styles.
     const host = doc.createElement('div');
     host.setAttribute('data-lab-popup', '');
@@ -576,6 +583,16 @@
     };
     // While reading, the page is left alone: its tabs, cards and links work as they do for a student.
     doc.addEventListener('click', event => {
+      if (event.target.closest('[data-lab-delete]')) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (state.mode === 'edit' && !remove.hidden) {
+          const index = Number(remove.dataset.index);
+          state.hover = null;
+          more()?.deletePart(index);
+          paint();
+        }
+        return;
+      }
       const held = state.held; state.held = false;
       if (state.mode !== 'edit' || state.revealing || held || host.contains(event.target)) return;
       const at = itemAt(event.target);
@@ -601,6 +618,8 @@
       if (at !== null) { event.preventDefault(); select(at, true); }
     });
     const point = event => {
+      // Crossing from the item onto its corner control must keep the target alive.
+      if (event.target.closest('[data-lab-delete]')) return;
       const at = state.mode === 'edit' && !host.contains(event.target) ? itemAt(event.target) : null;
       if (at !== state.hover) { state.hover = at; paint(); }
     };
@@ -650,6 +669,21 @@
       el.setAttribute('data-lab-frame', f.kind); el.setAttribute('data-lab-tone', f.tone);
       el.style.cssText = 'left:' + (f.left + win.scrollX) + 'px;top:' + (f.top + win.scrollY) + 'px;width:' + (f.right - f.left) + 'px;height:' + (f.bottom - f.top) + 'px';
     });
+    const remove = state.removeButton;
+    if (remove) {
+      const target = state.mode === 'edit' && !state.editing && more()?.deletePart
+        ? items()[state.hover ?? state.selected] : null;
+      const rect = target && visible(target.node, win);
+      remove.hidden = !rect || rect.bottom <= 0 || rect.top >= win.innerHeight || rect.right <= 0 || rect.left >= win.innerWidth;
+      if (!remove.hidden) {
+        const size = remove.offsetWidth;
+        remove.dataset.index = target.index;
+        const label = 'Delete ' + target.kind.name.toLowerCase() + ': ' + clip(target.node.textContent.trim(), 60);
+        remove.setAttribute('aria-label', label); remove.title = label;
+        remove.style.left = (win.scrollX + Math.max(2, Math.min(rect.right - size / 2, win.innerWidth - size - 2))) + 'px';
+        remove.style.top = (win.scrollY + Math.max(2, rect.top - size / 2)) + 'px';
+      }
+    }
   }
   // The section being read: the last one whose top has passed the upper third of the view.
   function track() {
@@ -837,7 +871,7 @@
     tools.setAttribute('aria-label', item ? 'Selected part: ' + item.kind.name + ', ' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + bachelor().name) : 'Editing tools');
     tools.innerHTML = (item ? '<span class="lab-acts"><button type="button" data-edit>Edit selected part</button>'
       // Adding, moving and taking out are in a panel of their own (actions.js), opened from here.
-      + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Add, move, hide</button>' : '')
+      + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Actions</button>' : '')
       + '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button></span>'
       : '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>');
     fitCourse();

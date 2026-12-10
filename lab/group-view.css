@@ -35,11 +35,8 @@ button{cursor:pointer}
 .lab-dock{position:fixed;z-index:30;left:8px;bottom:20px;display:flex;flex-direction:column;max-width:calc(100vw - 16px);padding:13px 7px 6px;cursor:grab}
 .lab-dock::before{content:'';box-sizing:border-box;position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;border:1px solid transparent;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
 .lab-dock.is-moving{cursor:grabbing;user-select:none;-webkit-user-select:none}
-/* Owner, 2026-12-10: lying flat the pane was needlessly long. It is now as wide as its
-   first row needs and no wider: the tools are two short rows under it (what is chosen
-   and where; what to do with it) instead of one long one, and the course menu is as
-   wide as the course it shows. With the tools in it the pane still has one fixed size,
-   so choosing a part cannot make it grow under the pointer. */
+/* Compact desktop grids below keep shared edges, equal action widths and a stable
+   size when selection changes. Mobile controls remain in the page flow. */
 body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 .lab-bar{display:flex;align-items:center;gap:6px 8px;padding:0 6px 2px 2px}
 /* The grip is a short bar in the top edge of the pane, in the middle, lying flat or upright: the pane is judged to be where its grip is. */
@@ -103,19 +100,30 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
    the top edge instead of taking a row, and the gaps are smaller. Upright, the course
    menu stands without its label. */
 @media (min-width:761px){
+  /* Shared edges and a single spacing scale for both orientations. */
+  .lab-dock,body[data-mode=edit] .lab-dock{width:480px;min-width:0;padding:14px 8px 8px}
+  .lab-bar{display:grid;grid-template-columns:124px 1fr 1fr auto;gap:6px;padding:0;align-items:stretch}
+  .lab-bar label{font-size:0;gap:0}
+  .lab-dock .lab-bar select{font-size:14px}
+  .lab-dock .lab-bar>button,.lab-dock .lab-bar select,.lab-dock .lab-tools button{height:28px;white-space:nowrap}
+  .lab-dock .lab-switch{justify-content:center}
+  .lab-tools{height:37px;padding:8px 0 0;margin-top:8px;justify-content:flex-start}
+  .lab-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+  .lab-status.is-warning{grid-column:1/-1}
   .lab-dock .lab-button,.lab-dock .lab-tools button{padding:3px 12px}
   .lab-dock .lab-bar select{padding:3px 30px 3px 12px}
   .lab-dock .lab-switch{padding:2px 8px 2px 2px}
-  /* Upright, by the side of the screen. The controls keep their own widths, so they only slide when the pane turns. */
+  /* Upright, every control fills the same column. */
   .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:206px;min-width:0}
   /* One thing to a row, from top to bottom (owner: "세로로 할때는 세로로 쭉 나열해야지"). Map and Side area shared a row for a moment; no longer. */
-  .is-upright .lab-bar{flex-direction:column;align-items:flex-start;gap:5px;padding:0 0 2px}
-  .is-upright .lab-bar label{gap:0;font-size:0}
+  .is-upright .lab-bar{grid-template-columns:minmax(0,1fr);gap:6px;padding:0}
+  .is-upright .lab-bar label{gap:0;font-size:0;width:100%}
+  .is-upright .lab-bar label select{width:100%!important}
   .is-upright .lab-bar label select{font-size:14px}
   .is-upright .lab-status.is-warning{flex:none;padding:0 6px}
   /* Here too the tools have one fixed height, whatever is chosen. */
-  .is-upright .lab-tools{height:102px;padding:6px 0 2px}
-  .is-upright .lab-acts{flex-direction:column;align-items:flex-start;gap:4px}
+  .is-upright .lab-tools{height:105px;padding:8px 0 0}
+  .is-upright .lab-acts{grid-template-columns:minmax(0,1fr);gap:6px}
   .is-upright .lab-hint{padding:0 6px}
 }
 
@@ -172,6 +180,8 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 .lab-actions-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .lab-actions-row button{padding:5px 14px;border:1px solid transparent;border-radius:999px;background:var(--pill)}
 .lab-actions-row button:hover:not(:disabled){background:#fff}
+.lab-actions-row button[data-act=delete]{color:var(--warn)}
+.lab-actions-row button[data-act=delete]:hover{background:var(--warn);color:#fff}
 .lab-actions-row button:disabled{opacity:.5;cursor:default}
 .lab-actions-row button[aria-pressed=true]{background:var(--dark);color:#fff}
 .lab-actions-field{display:flex;align-items:center;gap:8px;margin-inline-start:6px;font-size:13px}
@@ -275,7 +285,7 @@ body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
   .lab-dock{padding-top:20px}
   .lab-tools{height:54px}
-  .is-upright .lab-tools{height:150px}
+  .is-upright .lab-tools{height:153px}
   .is-upright .lab-bar label select{font-size:16px}
   .lab-grip{left:calc(50% - 44px);width:88px;height:20px}
   .lab-tab{width:38px;height:92px}
