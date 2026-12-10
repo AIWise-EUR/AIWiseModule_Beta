@@ -105,6 +105,8 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>window.AIWiseLab.undoAll());await ready('c2');
   await inner().click('.fn-card-title');await openPanel();
   // The panel hangs from the floating controls: next to them, not over them, and inside the screen.
+  // The panel grows a little as it comes; it is measured once it has arrived.
+  await page.waitForFunction(()=>!document.querySelector('#lab-actions').getAnimations().length);
   assert.deepEqual(await page.evaluate(()=>{const panel=document.querySelector('#lab-actions').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return {inside:panel.left>=0&&panel.right<=innerWidth&&panel.top>=0&&panel.bottom<=innerHeight,beside:panel.bottom<=pane.top||panel.top>=pane.bottom,ends:Math.abs(panel.right-pane.right)<1};}),{inside:true,beside:true,ends:true});
   assert.deepEqual(await page.$$eval('#lab-actions h3',heads=>heads.map(head=>head.textContent.replace(/\s+/g,' ').trim())),['This part Title','This card '+first[0],'This section Human vs GenAI: a functional comparison']);
   assert.match(await page.textContent('.lab-actions-note'),/Undo it under Tools/);

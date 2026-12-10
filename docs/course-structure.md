@@ -687,3 +687,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - **2026-12-10** (Codex) Matched the course/language dropdown to the Lab controls;
   viewport-aware popover and keyboard navigation. See `lab-build-plan.md`.
+
+- **2026-12-10** (Claude) Lab: the Side menu and the Actions panel come and go like the
+  map (fade and slight growth), and the menu's tabs change with the same fade.

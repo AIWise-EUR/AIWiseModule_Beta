@@ -66,7 +66,8 @@
   side.addEventListener('click', event => {
     const hit = name => event.target.closest('[data-' + name + ']');
     if (hit('close')) return toggle(false);
-    if (hit('tab')) { tab = hit('tab').dataset.tab; render(); side.querySelector('[data-tab="' + tab + '"]')?.focus(); return; }
+    // Another tab: its contents come in with the lab's fade (group-view.css). The list is rewritten at other times too; only this is drawn.
+    if (hit('tab')) { const changed = hit('tab').dataset.tab !== tab; tab = hit('tab').dataset.tab; render(); if (changed) side.querySelector('.lab-side-body')?.classList.add('is-fresh'); side.querySelector('[data-tab="' + tab + '"]')?.focus(); return; }
     if (hit('here')) { const here = lab.here(); if (here) lab.bookmark(here); side.querySelector('[data-here]')?.focus(); return; }
     if (hit('remove')) { lab.bookmark(state.bookmarks[Number(hit('remove').dataset.remove)]); (side.querySelector('.lab-remove') || side.querySelector('[data-here]'))?.focus(); return; }
     if (hit('undo')) { lab.undoAll(); return; }

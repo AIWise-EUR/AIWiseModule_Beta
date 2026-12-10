@@ -285,6 +285,11 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Title, Common$/);
   assert.equal((await inner().textContent('.fn-card-title')).trim(),'Perception, reworded','what was typed comes back with the page');
   await page.click('#lab-side [data-tab=tools]');
+  // From one tab to another the contents come in with the lab's fade; the same tab again draws nothing.
+  const fresh=()=>page.evaluate(()=>document.querySelector('.lab-side-body').getAnimations().map(a=>a.animationName).join());
+  assert.equal(await fresh(),'lab-fresh','the contents of another tab fade in');
+  await page.waitForFunction(()=>!document.querySelector('.lab-side-body').getAnimations().length);
+  await page.click('#lab-side [data-tab=tools]');assert.equal(await fresh(),'','the same tab again is not drawn anew');
   assert.match(await page.textContent('.lab-places'),/Perception, reworded/);
   assert.deepEqual(await layout(),{hits:[],sideways:false});
   await shot('lab-3-side');
@@ -360,7 +365,7 @@ const server=http.createServer((req,res)=>{
   await page.click('#lab-course-trigger');assert.ok(await courseMenuFits());await shot('lab-course-menu-phone');await page.keyboard.press('Escape');
   await inner().dblclick('.fn-card-body');assert.equal(await windowOpen(),true,'a double-click opens the window on a phone-width screen');
   await page.keyboard.press('Escape');
-  await page.click('#lab-side-open');
+  await page.click('#lab-side-open');await page.waitForFunction(()=>!document.querySelector('#lab-side').getAnimations().length);
   assert.ok(await page.evaluate(()=>{const side=document.querySelector('#lab-side').getBoundingClientRect(),main=document.querySelector('.lab-main').getBoundingClientRect();return Math.abs(side.width-main.width)<1;}));
   await shot('lab-9-phone-side');
 

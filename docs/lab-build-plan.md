@@ -530,9 +530,11 @@ Builder's choices, not decisions:
 7. **Motion** (owner: “전체적인 페이드 인아웃 효과 조정”, adjust the fading in and out
    overall). Before, only the window faded, on the module's own timing (0.38s), and
    the tools bar slid in but went at once. Now everything the lab brings in or takes
-   away fades the same way: in over 0.2s, out over 0.14s. Each comes from where it
-   belongs: the tools from above, the side area from its edge, the panel from the
-   tools bar, the Map and the window from a slightly smaller size. The page itself
+   away fades the same way: in over 0.2s, out over 0.14s. Each came from where it
+   belonged: the tools from above, the side area from its edge, the panel from the
+   tools bar, the Map and the window from a slightly smaller size. (Since the owner's
+   word later that day the Side menu and the panel come as the Map does, from a
+   slightly smaller size; see the Log.) The page itself
    fades out while another page is read and in when it is ready. Buttons change colour
    over 0.12s. The marks on the page do not fade; they move with the pointer. Where
    the system asks for less motion, nothing moves. The numbers are Claude's.
@@ -1020,3 +1022,16 @@ and, with their standing as decision or candidate, under
   Validation: all 69 test files and both Lab Chrome suites passed; flat, upright
   and phone list screenshots inspected. CSS `lab-33`, hub `lab-34`, actions
   `lab-14`, contents `lab-17`, course menu `lab-1`.
+
+- **2026-12-10** (Claude) The panes that lie over the page come and go the same way, at
+  the owner's word (“사이드메뉴 나오는 효과도 정리해줘 다른것과 같이통일”): the Side
+  menu and the Actions panel now fade and grow from 98% as the map dialog does, over
+  the same `--in` (0.2s) and `--out` (0.14s). Before, the menu slid in from the left
+  and the panel dropped from the controls. Also at the owner's word (“사이드메뉴 항목
+  넘어가는 효과도”): going from one tab of the menu to another, the contents come in
+  with that same fade and growth; a rewrite of the list for any other reason draws
+  nothing. Nothing moves under reduced motion. Left as they were: the map beside an
+  upright pane (grows out of its button), the tab at the edge (comes from its edge),
+  and Codex's deletion dialog (appears at once). Joined with Codex's `4d205bd` (the
+  course list as a glass popover). Includes: css `lab-34`, `side-area.js` `lab-18`. Two browser checks now wait for a pane to arrive before
+  measuring it. 69 test files and both lab browser checks pass.

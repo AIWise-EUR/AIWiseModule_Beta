@@ -231,8 +231,8 @@ body[data-mode=read] .lab-history{display:none}
 .lab-map-grid button[aria-current=location]{background:var(--dark);color:#fff}
 
 /* Coming and going. A pane is taken away with the hidden attribute; here it fades out
-   first and is only then taken out of the layout. Each comes from where it belongs:
-   the side menu from its edge, the panel from the controls, the map from the middle; the
+   first and is only then taken out of the layout. The side menu, the panel and the map
+   come the same way: a fade and a slight growth. The tab comes from its edge; the
    tools fade in inside the floating pane. While it goes it no longer takes clicks. */
 #lab-frame{transition:opacity var(--in)}
 #lab-frame[data-loading]{opacity:0;transition:opacity var(--out)}
@@ -241,15 +241,17 @@ body[data-mode=read] .lab-history{display:none}
   .lab-tools[hidden],.lab-side[hidden],.lab-actions[hidden],.lab-tab[hidden]{opacity:0;pointer-events:none;transition:opacity var(--out),transform var(--out),display var(--out) allow-discrete}
   .lab-tab[hidden][data-side=left]{transform:translateX(-12px)}
   .lab-tab[hidden][data-side=right]{transform:translateX(12px)}
-  .lab-side[hidden]{transform:translateX(-10px)}
-  .lab-actions[hidden]{transform:translateY(-6px) scale(.985)}
-  .lab-actions{transform-origin:top right}
+  /* The panes that lie over the page come and go the same way (owner, 2026-12-10: "사이드메뉴 나오는 효과도 … 다른것과 같이 통일"):
+     a fade and a slight growth from 98%, as the map does. The side menu slid in from the left and the panel dropped from the controls before. */
+  .lab-side[hidden],.lab-actions[hidden]{transform:scale(.98)}
+  /* From one tab of the side menu to another (owner: "사이드메뉴 항목 넘어가는 효과도"): the contents come in with the same fade and growth. */
+  .lab-side-body.is-fresh{animation:lab-fresh var(--in)}
+  @keyframes lab-fresh{from{opacity:0;transform:scale(.98)}}
   @starting-style{
     .lab-tools:not([hidden]){opacity:0}
     .lab-tab:not([hidden])[data-side=left]{opacity:0;transform:translateX(-12px)}
     .lab-tab:not([hidden])[data-side=right]{opacity:0;transform:translateX(12px)}
-    .lab-side:not([hidden]){opacity:0;transform:translateX(-10px)}
-    .lab-actions:not([hidden]){opacity:0;transform:translateY(-6px) scale(.985)}
+    .lab-side:not([hidden]),.lab-actions:not([hidden]){opacity:0;transform:scale(.98)}
   }
   .lab-map{opacity:0;transform:scale(.98);pointer-events:none;transition:opacity var(--out),transform var(--out),overlay var(--out) allow-discrete,display var(--out) allow-discrete}
   .lab-map[open]{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--in),transform var(--in),overlay var(--in) allow-discrete,display var(--in) allow-discrete}
