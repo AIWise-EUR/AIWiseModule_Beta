@@ -639,3 +639,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   across the top, upright by the side of the screen and put away over it; the module page is untouched. 69 test files and three browser
   checks pass.
 
+- **2026-12-10** (Claude) Lab: the flat floating pane shortened at the owner's remark
+  (tools in two rows, course menu fitted).
+

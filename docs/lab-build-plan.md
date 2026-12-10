@@ -505,8 +505,13 @@ Builder's choices, all open:
 3. **Its place is kept as the distance from the nearer side and the nearer of top and
    bottom**, so it grows away from the edge it was put at when the tools come in. Kept
    for the visit only; the lab stores nothing.
-4. **With the tools in it the pane has one fixed size** (740px wide, two rows). The
-   name of the place and a long bachelor tag are cut with “…” instead. This is the R11
+4. **With the tools in it the pane has one fixed size.** At first 740px wide and two
+   rows; since the owner's remark the same day that the flat pane was needlessly long
+   (“좌우로 불필요하게 길지 않아?”), as wide as its first row needs (475px with “AWS I”)
+   and three rows: the tools are two short rows, what is chosen and where, then what
+   to do with it. The course menu is as wide as the course it shows, not as the
+   longest name in it. The place is now read in full where it was cut before; only a
+   long bachelor tag still cuts it with “…”. This is the R11
    guard in its new form: a pane that grew when a part was chosen could come under the
    pointer between the two clicks of a double-click.
 5. **The editing window keeps clear of the pane** until the author moves the window: it
@@ -729,4 +734,10 @@ and, with their standing as decision or candidate, under
   `actions.js` `lab-7`. 69 test files and three browser checks pass. Committed and
   pushed with everything since `a46ba31` (the look, lilac, the fades, the floating
   controls) at the owner's “다 푸쉬해”.
+
+- **2026-12-10** (Claude) The flat pane shortened at the owner's remark: 475×151
+  instead of 740×117 in edit mode, 475×67 instead of about 590×67 for reading. Tools in
+  two rows, course menu fitted to its course. Checks added to `lab-view.browser.cjs`.
+  Includes: css `lab-22`, `group-view.js` `lab-23`. 69 test files and both lab browser
+  checks pass.
 

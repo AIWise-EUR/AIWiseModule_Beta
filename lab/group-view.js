@@ -26,6 +26,13 @@
   const locate = (doc, steps) => steps.reduce((node, index) => node?.children[index], doc.documentElement);
   const items = () => state.model ? state.model.items : [];
   const picked = () => state.model && state.mode === 'edit' && state.selected !== null ? items()[state.selected] : null;
+  // The course menu is as wide as the course it shows, not as the longest name in it: the floating pane is no longer than it needs to be.
+  function fitCourse() {
+    const look = getComputedStyle(courseSelect), pen = document.createElement('canvas').getContext('2d');
+    pen.font = look.fontWeight + ' ' + look.fontSize + ' ' + look.fontFamily;
+    const name = courseSelect.selectedOptions[0]?.textContent || '';
+    courseSelect.style.width = Math.ceil(pen.measureText(name).width + parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) + 4) + 'px';
+  }
   const say = (message, warning = false) => { status.textContent = message; status.classList.toggle('is-warning', warning); };
   // Other files of the lab follow what happens here by name: loading, page, select, mode, section, edits, bookmarks.
   const listeners = {};
@@ -823,13 +830,15 @@
     tools.hidden = state.mode !== 'edit';
     // Where the chosen part is: the page, its section and the block it belongs to, so a part is never shown without its surroundings.
     const where = item && [G.PAGES[state.chapter].label, item.piece.section?.title, wholeOf(item).role === 'Block' && wholeOf(item).name !== item.text ? wholeOf(item).name : ''].filter(Boolean).map(step => escape(clip(step, 48))).join(' › ');
-    tools.innerHTML = (item ? '<span class="lab-part"><strong>' + escape(item.kind.name) + '</strong><span class="lab-tag is-' + item.scope + '">' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + escape(bachelor().name)) + '</span></span>'
-      + '<span class="lab-where" title="' + where + '">in ' + where + '</span>'
-      + '<button type="button" data-edit>Edit selected part</button>'
+    // Two short rows: what is chosen and where it is; what can be done with it.
+    tools.innerHTML = (item ? '<span class="lab-line"><span class="lab-part"><strong>' + escape(item.kind.name) + '</strong><span class="lab-tag is-' + item.scope + '">' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + escape(bachelor().name)) + '</span></span>'
+      + '<span class="lab-where" title="' + where + '">in ' + where + '</span></span>'
+      + '<span class="lab-acts"><button type="button" data-edit>Edit selected part</button>'
       // Adding, moving and taking out are in a panel of their own (actions.js), opened from here.
       + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Add, move, hide</button>' : '')
-      + '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button>' : '')
-      + '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>';
+      + '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button></span>'
+      : '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>');
+    fitCourse();
   }
   tools.addEventListener('click', event => {
     const item = picked(); if (!item) return;
@@ -932,7 +941,7 @@
   // The pane lies flat or stands upright. Each control is measured before and after, against the pane, and slides the difference.
   function turn(stand, put) {
     if (stand === upright || !floating()) { put(); return; }
-    const parts = [...dock.querySelectorAll('.lab-grip, .lab-bar > *, .lab-tools > *')], against = node => { const a = node.getBoundingClientRect(), b = dock.getBoundingClientRect(); return a.width ? [a.left - b.left, a.top - b.top] : null; };
+    const parts = [...dock.querySelectorAll('.lab-grip, .lab-bar > *, .lab-part, .lab-where, .lab-tools button, .lab-hint')], against = node => { const a = node.getBoundingClientRect(), b = dock.getBoundingClientRect(); return a.width ? [a.left - b.left, a.top - b.top] : null; };
     const from = parts.map(against);
     for (const part of parts) part.getAnimations().forEach(running => running.cancel());
     upright = stand; dock.classList.toggle('is-upright', stand);

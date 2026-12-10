@@ -35,8 +35,12 @@ button{cursor:pointer}
 .lab-dock{position:fixed;z-index:30;left:8px;bottom:20px;display:flex;flex-direction:column;max-width:calc(100vw - 16px);padding:7px;cursor:grab}
 .lab-dock::before{content:'';box-sizing:border-box;position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;border:1px solid transparent;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}
 .lab-dock.is-moving{cursor:grabbing;user-select:none;-webkit-user-select:none}
-/* With the tools in it the pane has one fixed size, so choosing a part cannot make it grow under the pointer. */
-body[data-mode=edit] .lab-dock{width:min(740px,calc(100vw - 16px))}
+/* Owner, 2026-12-10: lying flat the pane was needlessly long. It is now as wide as its
+   first row needs and no wider: the tools are two short rows under it (what is chosen
+   and where; what to do with it) instead of one long one, and the course menu is as
+   wide as the course it shows. With the tools in it the pane still has one fixed size,
+   so choosing a part cannot make it grow under the pointer. */
+body[data-mode=edit] .lab-dock{min-width:min(430px,calc(100vw - 16px))}
 .lab-bar{display:flex;align-items:center;gap:8px 10px;padding:2px 8px 4px 4px}
 /* The grip is a short bar at the top of the pane, in the middle, lying flat or upright: the pane is judged to be where its grip is. */
 .lab-grip{flex:none;align-self:center;width:64px;height:14px;padding:0;border:0;border-radius:7px;background:none;color:var(--soft);opacity:.5;cursor:inherit;touch-action:none}
@@ -84,9 +88,12 @@ body[data-mode=edit] .lab-dock{width:min(740px,calc(100vw - 16px))}
 .lab-bar:has(.lab-status.is-warning){flex-wrap:wrap}
 
 /* The tools come in under the controls when edit mode is switched on. */
-/* Their height must not change when a part is chosen: the pane would grow under the pointer between the two clicks of a double-click. */
-.lab-tools{display:flex;align-items:center;gap:6px 10px;min-height:46px;margin-top:4px;padding:6px 8px 4px 12px;border-top:1px solid var(--line)}
+/* Their height must not change when a part is chosen: the pane would grow under the pointer between the two clicks of a double-click.
+   Nor may they make the pane wider: its width comes from the row above (contain). */
+.lab-tools{contain:inline-size;display:flex;flex-direction:column;gap:6px;height:80px;margin-top:4px;padding:8px 6px 4px 12px;border-top:1px solid var(--line)}
 .lab-tools>*{flex:none}
+.lab-line{display:flex;align-items:center;gap:8px;min-width:0;height:24px}
+.lab-acts{display:flex;align-items:center;gap:8px}
 .lab-part{display:flex;flex:0 1 auto;align-items:center;gap:8px;min-width:0}
 .lab-tag{min-width:0;overflow:hidden;padding:2px 10px;border-radius:999px;background:#fff;font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
 .lab-tag.is-bachelor{background:var(--bachelor-bg);color:var(--bachelor)}
@@ -95,20 +102,21 @@ body[data-mode=edit] .lab-dock{width:min(740px,calc(100vw - 16px))}
 /* The one thing most often done next stands out; what is switched on is filled the same way. */
 .lab-tools button[data-edit],.lab-tools button[aria-pressed=true],.lab-tools button[aria-expanded=true]{background:var(--dark);color:#fff}
 .lab-tools .lab-where{flex:1 1 0;min-width:0;overflow:hidden;font-size:13px;color:var(--soft);white-space:nowrap;text-overflow:ellipsis}
-.lab-part~.lab-hint{display:none}
 .lab-hint{font-size:13px;color:var(--soft)}
 /* Upright, by the side of the screen: one column. The controls keep their own widths, so they only slide when the pane turns. */
 @media (min-width:761px){
-  .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:206px}
+  .lab-dock.is-upright,body[data-mode=edit] .lab-dock.is-upright{width:206px;min-width:0}
   .is-upright .lab-bar{flex-direction:column;align-items:flex-start;gap:6px;padding:4px}
   .is-upright .lab-bar label{flex-direction:column;align-items:flex-start;gap:2px;padding-left:10px}
   .is-upright .lab-bar label select{margin-left:-10px}
   .is-upright .lab-status.is-warning{flex:none;padding:0 6px}
   /* Here too the tools have one fixed height, whatever is chosen. */
-  .is-upright .lab-tools{flex-direction:column;align-items:flex-start;height:204px;min-height:0;padding:8px 4px 4px}
-  .is-upright .lab-part{flex-wrap:wrap;max-width:100%;padding-left:8px}
+  .is-upright .lab-tools{height:204px;padding:8px 4px 4px}
+  .is-upright .lab-line{flex-direction:column;align-items:flex-start;gap:4px;height:auto;padding-left:8px}
+  .is-upright .lab-acts{flex-direction:column;align-items:flex-start;gap:6px}
+  .is-upright .lab-part{flex-wrap:wrap;max-width:100%}
   .is-upright .lab-tag{max-width:100%}
-  .is-upright .lab-tools .lab-where{flex:none;max-width:100%;padding-left:8px}
+  .is-upright .lab-tools .lab-where{flex:none;max-width:100%}
   .is-upright .lab-hint{padding:0 8px}
 }
 
@@ -248,12 +256,14 @@ body[data-mode=edit] .lab-dock{width:min(740px,calc(100vw - 16px))}
   .lab-bar{flex-wrap:wrap;gap:10px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}
   .lab-status.is-warning{padding:0}
   /* On a narrow screen the tools sit under the page, so choosing a part cannot push the page down. */
-  .lab-tools{order:1;flex-wrap:wrap;min-height:0;margin-top:0;padding:8px 12px;background:var(--surface)}
-  .lab-tools .lab-where{flex:1 1 100%;order:1}
+  .lab-tools{contain:none;order:1;height:auto;margin-top:0;padding:8px 12px;background:var(--surface)}
+  .lab-line{height:auto}
+  .lab-acts{flex-wrap:wrap}
 }
 @media (pointer:coarse){
   .lab-bar select,.lab-button,.lab-switch,.lab-tools button,.lab-side-action,.lab-place,.lab-actions-row button,.lab-actions-field select,.lab-hidden-acts button{min-height:44px}
-  .lab-tools{min-height:60px}
+  .lab-tools{height:98px}
+  .is-upright .lab-tools{height:252px}
   .lab-grip{width:88px;height:24px}
   .lab-tab{width:38px;height:92px}
   .lab-bar select{font-size:16px}

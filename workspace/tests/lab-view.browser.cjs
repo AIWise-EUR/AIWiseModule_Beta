@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
   const inWindow=(fn,arg)=>inner().evaluate(([source,value])=>new Function('box','value','return ('+source+')(box,value)')(document.querySelector('[data-lab-popup]').shadowRoot.querySelector('.box'),value),[fn.toString(),arg]);
   // The lab's own controls must not sit on one another, and the lab must not scroll sideways.
   const layout=()=>page.evaluate(()=>{
-   const boxes=[...document.querySelectorAll('.lab-bar>*,.lab-tools>*,.lab-tools button')].filter(node=>node.getClientRects().length&&!node.matches('.lab-part')).map(node=>({name:node.className||node.id||node.textContent.slice(0,20),r:node.getBoundingClientRect()}));
+   const boxes=[...document.querySelectorAll('.lab-bar>*,.lab-line>*,.lab-acts>*,.lab-hint')].filter(node=>node.getClientRects().length&&!node.matches('.lab-part')).map(node=>({name:node.className||node.id||node.textContent.slice(0,20),r:node.getBoundingClientRect()}));
    const hits=[];
    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i].r,b=boxes[j].r;if(a.right-b.left>1&&b.right-a.left>1&&a.bottom-b.top>1&&b.bottom-a.top>1)hits.push(boxes[i].name+' × '+boxes[j].name);}
    return {hits,sideways:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
@@ -85,6 +85,10 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.textContent('.lab-part'),/^Title\s*Common$/);
   assert.equal(await frameTop(),still,'the page stays where it was when a part is chosen');
   assert.deepEqual(await box('#lab-dock'),home,'the controls keep their size and place when a part is chosen');
+  // Lying flat the pane is no longer than its first row needs, and everything in it is inside it.
+  const within=()=>page.evaluate(()=>{const pane=document.querySelector('#lab-dock').getBoundingClientRect();return [...document.querySelectorAll('.lab-bar>*,.lab-tools *')].filter(node=>node.getClientRects().length).every(node=>{const r=node.getBoundingClientRect();return r.left>=pane.left&&r.right<=pane.right+1&&r.top>=pane.top&&r.bottom<=pane.bottom+1;});});
+  assert.ok(home.width<=520,'the flat pane is short: '+home.width);assert.equal(await within(),true,'every control is inside the flat pane');
+  assert.ok(await page.evaluate(()=>{const menu=document.querySelector('#lab-course').getBoundingClientRect(),side=document.querySelector('#lab-side-open').getBoundingClientRect(),pane=document.querySelector('#lab-dock').getBoundingClientRect();return menu.width<120&&pane.right-menu.right<24&&menu.left>side.right;}),'the course menu is as wide as the course it shows, and the pane ends after it');
   // 3b. They can be put anywhere: by dragging the grip, or with the arrow keys on it. They stay inside the screen.
   const grip=await box('#lab-grip'),hand=[grip.left+grip.width/2,grip.top+grip.height/2];
   const drag=async(x,y)=>{const now=await box('#lab-grip');await page.mouse.move(now.left+now.width/2,now.top+now.height/2);await page.mouse.down();await page.mouse.move(x,y,{steps:4});await page.mouse.up();return box('#lab-dock');};
@@ -101,7 +105,7 @@ const server=http.createServer((req,res)=>{
   const far=await drag(5000,-500);
   assert.ok(Math.abs(far.right-(1440-8))<1&&Math.abs(far.top-8)<1,'the controls cannot be dragged off the screen');
   await page.click('#lab-mode');await page.waitForTimeout(700);
-  const small=await box('#lab-dock');assert.ok(small.width<home.width&&Math.abs(small.right-(1440-8))<1,'without the tools the controls are smaller and stay by the edge they were put at');
+  const small=await box('#lab-dock');assert.ok(small.height<home.height&&small.width<=home.width&&Math.abs(small.right-(1440-8))<1,'without the tools the controls are smaller and stay by the edge they were put at');
   await page.click('#lab-mode');await page.waitForTimeout(700);
   await page.dblclick('#lab-grip');assert.deepEqual(await box('#lab-dock'),home,'a double-click on the grip puts the controls back');
   // 3c. By a side of the screen the pane stands upright. A side is where the left or right edge is nearer than the top or bottom; the grip is the point judged.
@@ -116,7 +120,7 @@ const server=http.createServer((req,res)=>{
   const stood=await settled(),held=await box('#lab-grip');
   assert.ok(stood.height>stood.width&&stood.right<=1440-8+1&&stood.top>=8&&stood.bottom<=900-8+1,'upright, the pane is inside the screen');
   assert.ok(Math.abs(held.left+held.width/2-1300)<2&&Math.abs(held.top+held.height/2-450)<2,'the grip is where the pointer put it');
-  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.lab-bar>*,.lab-tools>*')].filter(node=>node.getClientRects().length).every(node=>{const r=node.getBoundingClientRect(),p=document.querySelector('#lab-dock').getBoundingClientRect();return r.left>=p.left&&r.right<=p.right+1&&r.top>=p.top&&r.bottom<=p.bottom+1;})),true,'every control is inside the upright pane');
+  assert.equal(await within(),true,'every control is inside the upright pane');
   assert.deepEqual(await layout(),{hits:[],sideways:false});
   await inner().click('.fn-card-title');
   assert.deepEqual(await box('#lab-dock'),stood,'upright too, the pane keeps its size and place when a part is chosen');
