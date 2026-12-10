@@ -27,7 +27,7 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | Stage | Contents | State |
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
-| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Waiting for Codex’s review; see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
+| 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex, three findings open; see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision** |
 | 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | Not started. Simulated with sample colleagues; no server |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
@@ -367,7 +367,11 @@ Things Claude is least sure of, in the order worth probing:
 
 | # | Finding | Where | Severity | Answer | State |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| R12 | In C2 add a card after Perception, rename it, copy that card, rename the second copy, then undo the first addition. Both cards disappear but the second copy's rewording stays in Changed in this visit. Remove dependent operations transitively and retain unrelated targets. | group-view.js, undo | High before proposals reuse this list | | Open |
+| R13 | Mark two ranges of a Common paragraph (emphasis and link), switch it to Psychology-specific and immediately back to Common. Under Pedagogical Sciences both original Common marks are gone and the change list is empty. Preserve the Common marks when removing the bachelor override. | actions.js, commonAgain and unmark | High for scope isolation | | Open |
+| R14 | Add a Body after the Perception title, type in it, close the window, select the new body and ask for another body of the same shape. The panel offers the action and then refuses it. Support a copy of an authored part or disable the action with a reason. | actions.js, unitOf, copyOf and add | Medium | | Open |
+
+Independently reproduced R12–R14 in isolated Chromium at commit `79478bd`. The stage 2 actions and Workspace page-editing browser checks passed. The stage 1 browser check timed out at line 104 in this environment: after bookmarking with the editing window open, the popup intercepted a click on the C2 section heading. The automated check could not verify that transition here. Production data was not used.
 
 ## Stage 3 and 4
 
@@ -433,3 +437,5 @@ and, with their standing as decision or candidate, under
   review round (Codex’s R1–R4, Claude’s R6–R11 and the whole-block window), then
   stage 2. Codex reviews stage 2 from the second commit.
 
+
+- **2026-12-10** (Codex) Reviewed stage 2 at `79478bd`. R12–R14 include browser reproductions and expected outcomes. Stage 2 remains open for the builder’s response and owner review.
