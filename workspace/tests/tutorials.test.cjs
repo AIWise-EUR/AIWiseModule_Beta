@@ -16,7 +16,7 @@ test('first approved login shows a role-specific welcome, once per account and b
  const f=fixture();await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Welcome to your workspace/);f.document.querySelector('[data-guide-next]').click();assert.equal(f.document.querySelector('h2').textContent,'Two studios, one module');dismiss(f);f.refresh();await settle();assert.equal(f.document.querySelector('.aw-guide'),null);
  f.document.querySelector('[data-guide-trigger]').click();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Workspace home/);dismiss(f);
  const same=fixture({store:f.store});await settle();assert.equal(same.document.querySelector('.aw-guide'),null);
- same.state({status:'member',role:'member',user:{id:'two'}});await settle();assert.match(same.document.querySelector('.aw-guide-count').textContent,/Welcome to AI-Wise Beta/);assert.doesNotMatch(same.document.querySelector('.aw-guide').textContent,/Control Tower|Publish/);dismiss(same);
+ same.state({status:'member',role:'member',user:{id:'two'}});await settle();assert.match(same.document.querySelector('.aw-guide-count').textContent,/Welcome to AI-Wise Workspace/);assert.doesNotMatch(same.document.querySelector('.aw-guide').textContent,/Control Tower|Publish/);dismiss(same);
 });
 test('sign-in guidance is replaced by first-login welcome after the account window closes',async()=>{
  const f=fixture({state:{status:'signed-out'}});await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Signing in/);dismiss(f);
@@ -32,7 +32,7 @@ test('Common and Content editor guides have separate first-visit preferences',as
  const f=fixture();await settle();dismiss(f);f.route('#common/c1');await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Common Studio editor/);dismiss(f);f.route('#studio/pedagogical-sciences');await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Content Studio editor/);dismiss(f);
 });
 test('role revocation clears an open administrator guide and members cannot open administrator tours',async()=>{
- const f=fixture();await settle();dismiss(f);f.api.open('team');assert.match(f.document.querySelector('.aw-guide-count').textContent,/Team management/);f.state({status:'member',role:'member',user:{id:'one'}});await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Welcome to AI-Wise Beta/);dismiss(f);f.api.open('team');assert.equal(f.document.querySelector('.aw-guide'),null);
+ const f=fixture();await settle();dismiss(f);f.api.open('team');assert.match(f.document.querySelector('.aw-guide-count').textContent,/Team management/);f.state({status:'member',role:'member',user:{id:'one'}});await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Welcome to AI-Wise Workspace/);dismiss(f);f.api.open('team');assert.equal(f.document.querySelector('.aw-guide'),null);
 });
 test('storage failure does not break navigation or repeatedly reopen a dismissed guide in the session',async()=>{
  const f=fixture({blockStorage:true});await settle();dismiss(f);f.refresh();await settle();assert.equal(f.document.querySelector('.aw-guide'),null);

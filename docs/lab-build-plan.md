@@ -1294,3 +1294,8 @@ their standing as decision or candidate, under
   saving as a new option or overwriting. Opened from the actions panel. New check
   `workspace/tests/lab-options.browser.cjs`. Includes: css `lab-38`, `actions.js`
   `lab-15`, `options.js` `lab-1`. All test files and the four lab browser checks pass.
+
+- **2026-12-11** (Codex) Review fixes: arrangement switching preserves Undo history;
+  student-site comparison titles use the baseline model. A separate Workspace
+  editor hosts browser recovery via optional hooks; Lab remains nonpersistent.
+  See `workspace-rebuild.md` for backup, scope and pending server work.

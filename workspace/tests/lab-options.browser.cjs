@@ -59,9 +59,13 @@ const server=http.createServer((req,res)=>{
   for(const c of [0,1,3])assert.equal(rowOf(c,'4'),rowOf(2,'4'),'The fourth is on the same row in every column');
   assert(t.level&&t.apart,'Rows are level and no cell lies on another');assert.equal(t.clipped,0,'No number or label is cut off');
   assert.deepEqual(t.buttons,[]);await shot('lab-options-1-open');
+  await page.evaluate(()=>{const l=window.AIWiseLab,i=l.state.model.items.find(i=>i.node.matches('.fn-card-title'));l.hub.record('words','',[{id:i.id,place:l.hub.placeOf(i)}],{words:['Separate wording edit']});});
+  await page.waitForFunction(()=>!document.querySelector('#lab-undo').disabled);
   // 2. The star moves to Mila's option: the page behind takes that arrangement.
   await page.click('#lab-options [data-star="2"]');await ready('c2');await page.waitForFunction(()=>/shows option 2/.test(document.querySelector('#lab-options [data-opt-said]')?.textContent||''));
   t=await table();assert.deepEqual(t.heads,['On the student site','Option 1','Option 2 *','Option 3']);
+  assert.equal(await page.isDisabled('#lab-undo'),false,'choosing an arrangement keeps Undo available');
+  await page.evaluate(()=>{const l=window.AIWiseLab;l.state.ops=l.state.ops.filter(op=>op.words?.[0]!=='Separate wording edit');l.hub.reload();});await ready('c2');
   let now=await cards();assert.equal(now.length,n+1);assert.deepEqual(now.slice(0,3),[first[1],first[0],first[2]],'Second card first: '+now.join(' | '));assert.match(now[3],/Mila/,'Mila’s card after the third: '+now[3]);
   await page.click('#lab-options [data-close]');assert(await gone('#lab-options'));await shot('lab-options-2-page-mila');
   // 3. The author hides a card: not saved yet, a column of its own; the other stars wait.

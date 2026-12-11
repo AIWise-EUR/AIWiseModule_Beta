@@ -42,7 +42,7 @@ test('role downgrade and sign-out clear administrator screens without a navigati
  await f.setAuth({status:'member',role:'member',user:{id:'admin-id'},message:'Member'});
  assert.equal(f.document.querySelector('.team-panel'),null);assert.match(f.document.getElementById('room').textContent,/Preview and share feedback/);
  await f.setAuth({status:'signed-out',role:null,user:null,message:'Sign in'});
- assert.equal(f.document.querySelector('.beta-welcome'),null);assert.match(f.document.getElementById('room').textContent,/AI-Wise WorkSpace/);
+ assert.equal(f.document.querySelector('.beta-welcome'),null);assert.match(f.document.getElementById('room').textContent,/AI-Wise Workspace/);
 });
 test('late directory response does not reappear after role revocation',async()=>{
  let finish;const pending=new Promise(r=>finish=r);const f=fixture('admin','#team',()=>pending);await tick();

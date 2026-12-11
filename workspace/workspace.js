@@ -8,7 +8,7 @@
     studio: {name: 'Content Studio', icon: 'studio-building', note: 'Shape the Course Specific content within AI Orientation.', action: 'Enter Content Studio'},
     common: {name: 'Common Studio', icon: 'studio-building', note: 'Shape AI-Wise Common content shared across courses.', action: 'Enter Common Studio'},
     tower: {name: 'Control Tower', icon: 'tower-building', note: 'Review packages and record decisions between areas.', action: 'Open submissions'},
-    beta: {name: 'AI-Wise Beta', icon: 'beta-screen', note: 'Explore Common and Course Specific working versions.', action: 'Enter Beta'},
+    beta: {name: 'AI-Wise Workspace', icon: 'beta-screen', note: 'Explore Common and Course Specific working versions.', action: 'Enter Beta'},
     published: {name: 'AI-Wise Published', icon: 'published-product', note: 'Open the live AI-Wise module used by students.', action: 'Open student site'}
   };
   const items = {
@@ -178,9 +178,9 @@
     if(access.status!=='member' || !['admin','member'].includes(access.role)) {
       home.hidden=true;room.hidden=false;window.AIWiseOverview.setHome(false);
       room.classList.add('workspace-access-page');
-      room.innerHTML=`<section class="workspace-access" aria-labelledby="room-title"><img class="workspace-access-logo" src="../common/assets/erasmus-logo.png" alt="Erasmus University Rotterdam"><h1 id="room-title" tabindex="-1">AI-Wise WorkSpace</h1><button class="button primary" type="button" data-account>${access.user?'Open account':'Sign in or create account'}<span aria-hidden="true"> →</span></button></section>`;
+      room.innerHTML=`<section class="workspace-access" aria-labelledby="room-title"><img class="workspace-access-logo" src="../common/assets/erasmus-logo.png" alt="Erasmus University Rotterdam"><h1 id="room-title" tabindex="-1">AI-Wise Workspace</h1><button class="button primary" type="button" data-account>${access.user?'Open account':'Sign in or create account'}<span aria-hidden="true"> →</span></button></section>`;
       room.querySelector('[data-account]').onclick=()=>document.querySelector('.aw-account-trigger').click();
-      document.title='AI-Wise WorkSpace';return;
+      document.title='AI-Wise Workspace';return;
     }
     if(access.role==='member' && !['home','beta'].includes((location.hash.slice(1)||'home').split('/')[0]))
       history.replaceState(null,'',location.pathname+location.search+'#home');
@@ -199,12 +199,12 @@
     const isHome=!reviewer && (area==='home' || isUpdates);home.hidden=!isHome;room.hidden=isHome;
     if (isUpdates) { history.replaceState(null, '', location.pathname + location.search + '#home'); renderedHash = '#home'; window.AIWiseSidebar.markCurrent(); }
     window.AIWiseOverview.setHome(isHome);
-    if(area==='beta') {document.title='AI-Wise Beta · Review';renderBeta(part);}
+    if(area==='beta') {document.title='AI-Wise Workspace · Review';renderBeta(part);}
     else if(reviewer) {
-      shell(null,'AI-Wise Beta','',`<div class="beta-welcome"><svg viewBox="0 0 270 200" aria-hidden="true"><use href="#beta-screen"/></svg><h2>Preview and share feedback</h2><p>Explore the module, highlight content and leave comments for the team.</p>${button('Open Beta review','#beta',true)}</div>`,false);
-      document.title='AI-Wise Beta · Workspace';
+      shell(null,'AI-Wise Workspace','',`<div class="beta-welcome"><svg viewBox="0 0 270 200" aria-hidden="true"><use href="#beta-screen"/></svg><h2>Preview and share feedback</h2><p>Explore the module, highlight content and leave comments for the team.</p>${button('Open Beta review','#beta',true)}</div>`,false);
+      document.title='AI-Wise Workspace';
     }
-    else if(isHome) { document.title='AI-Wise WorkSpace'; window.AIWiseMotion.enter(home); }
+    else if(isHome) { document.title='AI-Wise Workspace'; window.AIWiseMotion.enter(home); }
     else {
       if(area==='team')window.AIWiseTeam.render(shell);
       else if(area==='setup')window.AIWiseSetupStatus?.render(shell); // absent on a page cached before this screen existed

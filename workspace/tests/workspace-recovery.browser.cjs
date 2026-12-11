@@ -1,0 +1,105 @@
+/* Real-browser check of lab/options.js: the options of an arrangement side by side, numbers for what the student
+   site has and letters for what was added, the star, and saving as a new option or overwriting.
+   Serves the repository from a local port and blocks every other address. No production requests.
+   PLAYWRIGHT_MODULE=/path/to/playwright CHROMIUM_PATH=/path/to/chrome node this-file
+   LAB_VIEW_SHOTS=/a/folder also writes screenshots there. */
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../..'),shots=process.env.LAB_VIEW_SHOTS;
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
+const server=http.createServer((req,res)=>{
+ const file=path.join(root,decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+ if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404).end();return;}
+ res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{
+  const context=await browser.newContext({viewport:{width:1440,height:900}});
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+  page.on('dialog',async dialog=>{errors.push('Unexpected native dialog');await dialog.dismiss();});
+  const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
+  const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
+  const ready=chapter=>page.waitForFunction(c=>window.AIWiseLab?.state.model?.chapter===c,chapter).catch(async error=>{console.error('Not ready:',await page.evaluate(()=>({status:document.querySelector('.lab-status').textContent,chapter:window.AIWiseLab?.state.chapter,frame:document.querySelector('#lab-frame').src})));throw error;});
+  const shot=async name=>{if(shots){await page.waitForTimeout(500);await page.screenshot({path:path.join(shots,name+'.png')});}};
+  const openPanel=async()=>{if(await page.getAttribute('.lab-tools [data-actions]','aria-expanded')!=='true')await page.click('.lab-tools [data-actions]');};
+  const act=async(name,level='unit')=>{await openPanel();await page.click('.lab-actions [data-act="'+name+'"][data-level="'+level+'"]');};
+  // The comparison as it is drawn: one array per column, top to bottom, an empty row as ''.
+  const table=()=>page.evaluate(()=>{
+   const grid=document.querySelector('#lab-options .lab-opt-grid'),n=Number(grid.style.getPropertyValue('--columns')),heads=[...grid.querySelectorAll('.lab-opt-head')],cells=[...grid.querySelectorAll('.lab-opt-cell')];
+   const text=cell=>cell.classList.contains('is-empty')?'':cell.querySelector('b').textContent+(cell.querySelector('i')?' '+cell.querySelector('i').textContent:'');
+   return {heads:heads.map(head=>head.querySelector('strong').textContent+(head.querySelector('[aria-pressed="true"]')?' *':'')),columns:heads.map((_,c)=>cells.filter((_,i)=>i%n===c).map(text)),
+    // Rows are level: every cell of a row has the same top; and no two cells lie on each other.
+    level:cells.every((cell,i)=>Math.abs(cell.getBoundingClientRect().top-cells[i-i%n].getBoundingClientRect().top)<1),
+    apart:cells.every((cell,i)=>cells.every((other,j)=>{if(j<=i)return true;const a=cell.getBoundingClientRect(),b=other.getBoundingClientRect();return a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top;})),
+    clipped:[...grid.querySelectorAll('.lab-opt-cell i,.lab-opt-cell b')].filter(el=>{const a=el.getBoundingClientRect(),b=el.closest('.lab-opt-cell').getBoundingClientRect();return a.left<b.left||a.right>b.right;}).length,
+    buttons:[...document.querySelectorAll('#lab-options .lab-opt-acts button')].map(b=>b.textContent),said:document.querySelector('#lab-options [data-opt-said]').textContent};
+  });
+  const cards=()=>inner().evaluate(()=>[...document.querySelector('.fn-card').parentElement.querySelectorAll(':scope > .fn-card')].filter(card=>card.getAttribute('data-lab-off')!=='deleted').map(card=>card.querySelector('.fn-card-title').textContent.trim()+(card.getAttribute('data-lab-off')?' (hidden)':'')));
+  const choose=async n=>{await inner().click('.fn-card:nth-child('+n+') .fn-card-title');};
+
+  const key='aiwise_workspace_editor_recovery_v1';
+  const saved=()=>page.waitForFunction(()=>document.querySelector('#recovery-status').textContent.startsWith('Recovery saved'));
+  const edit=async text=>{
+    await inner().dblclick('.fn-card-title');
+    await inner().evaluate(value=>{const box=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('.box'),field=box.querySelector('[data-current] textarea');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));box.querySelector('[data-close]').click();},text);
+    await saved();
+  };
+  await context.route('**/lab/options.js*',async route=>{await new Promise(resolve=>setTimeout(resolve,180));await route.continue();});
+  await page.goto(origin+'/workspace/editor.html?page=c2&mode=edit');await ready('c2');await saved();
+  assert.equal(await page.title(),'AI-Wise Workspace');
+  await edit('Recovery title');
+  await page.reload();await ready('c2');await saved();
+  assert.equal(await inner().textContent('.fn-card-title'),'Recovery title','closed window and reload restore wording');
+  assert.equal(await page.isDisabled('#lab-undo'),true,'new visit starts new Undo history');
+  // A second editor cannot overwrite the first tab's browser recovery.
+  const other=await context.newPage();await other.goto(origin+'/workspace/editor.html?page=c2&mode=edit');
+  await other.waitForFunction(()=>document.querySelector('#recovery-status').textContent.includes('another tab'));
+  assert.equal(await other.isDisabled('#lab-mode'),true);await other.close();
+  // Each language retains its own work and options.
+  await page.click('#lab-course-trigger');await page.click('#lab-course-menu [data-value="psychology.aws1|nl"]');await ready('c2');await saved();
+  await edit('Nederlandse hersteltekst');await page.reload();await ready('c2');await saved();
+  assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse hersteltekst');
+  await page.click('#lab-course-trigger');await page.click('#lab-course-menu [data-value="psychology.aws1"]');await ready('c2');await saved();
+  assert.equal(await inner().textContent('.fn-card-title'),'Recovery title');
+  // Real work only: no fabricated team proposals/options in the rollout editor.
+  await choose(1);await act('options');await page.waitForSelector('#lab-options[open]');
+  assert.equal(await page.locator('#lab-options [data-star]').count(),1);
+  assert.match(await page.locator('#lab-options .lab-opt-cell').first().textContent(),/Perception/,'published reference keeps the original title');
+  await page.click('#lab-options [data-close]');await gone('#lab-options');
+  await choose(1);await act('copy');
+  await inner().evaluate(()=>document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-close]').click());
+  await saved();await choose(1);await act('options');await page.click('#lab-options [data-save="new"]');await saved();
+  await page.reload();await ready('c2');await saved();
+  assert.equal((await cards()).length,5,'inserted card survives restart');
+  await choose(1);await act('options');assert.equal(await page.locator('#lab-options [data-star]').count(),2,'saved option survives restart');
+  await page.click('#lab-options [data-close]');await gone('#lab-options');
+  // Quota failure must never claim a successful save; exporting remains available.
+  await page.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='aiwise_workspace_editor_recovery_v1')throw new DOMException('full','QuotaExceededError');return window.originalSet.call(this,k,v);};});
+  await inner().dblclick('.fn-card-title');
+  await inner().evaluate(()=>{const f=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-current] textarea');f.value='Unsaved quota change';f.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForFunction(()=>document.querySelector('#recovery-status').textContent.startsWith('Not saved'));
+  const downloading=page.waitForEvent('download');await page.click('#recovery-export');const download=await downloading;assert.match(download.suggestedFilename(),/recovery/);const exportedFile=await download.path();
+  await page.evaluate(()=>{Storage.prototype.setItem=window.originalSet;});
+  await inner().evaluate(()=>{const f=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-current] textarea');f.value='Recovered after quota';f.dispatchEvent(new Event('input',{bubbles:true}));});await saved();
+  await inner().evaluate(()=>document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-close]').click());
+  await shot('workspace-recovery-desktop');
+  // Archive and restore are reversible; original copies are retained.
+  await page.click('#recovery-restart');await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="restart"]')]);await ready('c2');await saved();
+  assert.equal((await cards()).length,4);
+  await page.click('#recovery-archive');await Promise.all([page.waitForEvent('load'),page.locator('.lab-confirm[open]>button').first().click()]);await ready('c2');await saved();
+  assert.equal((await cards()).length,5);assert.equal(await inner().textContent('.fn-card-title'),'Recovered after quota');
+  await Promise.all([page.waitForEvent('load'),page.setInputFiles('#recovery-file',exportedFile)]);await ready('c2');await saved();
+  assert.equal(await inner().textContent('.fn-card-title'),'Unsaved quota change','exported unsaved work can be imported');
+  // An incompatible source fingerprint is never replayed or overwritten.
+  await page.evaluate(key=>{const data=JSON.parse(localStorage.getItem(key));for(const k in data.base)data.base[k]='changed';localStorage.setItem(key,JSON.stringify(data));},key);
+  await page.reload();await page.waitForFunction(()=>document.querySelector('#recovery-status').textContent.startsWith('Recovery paused'));
+  assert.equal(await page.isDisabled('#lab-mode'),true);
+  assert.ok(await page.evaluate(key=>Object.values(JSON.parse(localStorage.getItem(key)).base).every(v=>v==='changed'),key));
+  await page.setViewportSize({width:390,height:844});await shot('workspace-recovery-phone');
+  assert.deepEqual(errors,[]);
+  console.log('PASS Workspace recovery: restart, languages, options, cross-tab lock, storage failure, export, archive, source mismatch.');
+ }finally{await browser.close();server.close();}
+})().catch(error=>{console.error(error);process.exit(1);});

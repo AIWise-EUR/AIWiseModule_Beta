@@ -1,0 +1,10 @@
+.workspace-recovery{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.workspace-recovery>span:nth-of-type(2){flex-basis:100%;color:var(--soft)}
+.workspace-recovery button,.workspace-recovery a{border:0;border-radius:999px;padding:6px 12px;background:var(--pill);color:var(--ink);font:inherit;text-decoration:none;cursor:pointer}
+#recovery-status{margin-left:auto}
+#recovery-status[data-warning=true]{color:#9c291b;font-weight:600}
+@media(max-width:700px){#recovery-status{margin-left:0;flex-basis:100%}.workspace-recovery button{min-height:44px}}
+
+.lab-confirm>button{display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:16px;background:var(--pill);cursor:pointer}
+
+body[data-recovery-required]:not([data-recovery-ready]) :is(.lab-dock,#lab-frame){pointer-events:none}

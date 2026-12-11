@@ -10,7 +10,7 @@
   const lab = window.AIWiseLab, {state, escape} = lab;
   const side = document.querySelector('#lab-side'), opener = document.querySelector('#lab-side-open');
   // Team (stage 3) is drawn by together.js: who is here, my draft, proposals, and the role being tried.
-  const TABS = [['priority', 'Priority'], ['comments', 'Comments'], ['tools', 'Tools'], ['team', 'Team']];
+  const TABS = [['priority', 'Priority'], ['comments', 'Comments'], ['tools', 'Tools'], ...(!window.AIWiseWorkspaceRecovery ? [['team', 'Team']] : [])];
   let tab = 'priority';
   const place = (item, index, extra = '') => '<li><button type="button" class="lab-place" data-go="' + index + '"><strong>' + escape(item.label) + '</strong><span>' + escape(item.where) + extra + '</span></button>';
   const hereLabel = () => {
@@ -36,7 +36,7 @@
         + hiddenNow().map((op, index) => { const place = op.places[op.targets[0]], name = place.label.replace(/^Hidden: /, '');
           return '<li><div class="lab-hidden-item"><strong>' + escape(name) + '</strong><span>' + escape(place.where) + '</span><div class="lab-hidden-acts"><button type="button" data-hidden-show="' + index + '" aria-label="Show again: ' + escape(name) + '">Show again</button>'
             + '<button type="button" data-hidden-delete="' + index + '" aria-label="Delete: ' + escape(name) + '">Delete</button></div></div></li>'; }).join('') + '</ol>' : '')
-      + '<h3>Changed in this visit</h3>'
+      + '<h3>' + (window.AIWiseWorkspaceRecovery ? 'Current changes' : 'Changed in this visit') + '</h3>'
       + (edits.length ? '<ol class="lab-places">' + edits.map((edit, index) => place(edit.place, index, ' · ' + escape(edit.what.join(', ')) + (edit.who ? ' · ' + escape(edit.who) : ''))
         + '<button type="button" class="lab-remove" data-back="' + index + '" aria-label="Undo: ' + escape(edit.place.label) + '" title="Undo this change">↶</button></li>').join('') + '</ol>'
         + '<button type="button" class="lab-side-action" data-undo>Undo all changes</button>'

@@ -201,6 +201,10 @@
       if (model.sections.some(section => !section.node) || model.pieces.some(piece => !piece.node) || every.some(item => !item.node)) throw Error('The shown page and its copy no longer correspond.');
       // The format each part has on the page, read once before any preview changes it.
       model.all.forEach(item => { item.source = format(item.node, win); });
+      if (window.AIWiseWorkspaceRecovery && !(await window.AIWiseWorkspaceRecovery.checkBase(state, model))) {
+        state.model = null; frame.removeAttribute('data-loading'); modeSwitch.disabled = true;
+        say('Recovery paused: the source page changed. Export your recovery copy or archive it and start again.', true); return;
+      }
       state.model = model; more()?.begin(live.body); decorate(live);
       // What was done earlier in this visit is shown again by replaying the list. It is held in memory only.
       // Stage 3: what an administrator applied in this visit (state.settled, kept by together.js) stands as the page's own
@@ -1188,8 +1192,28 @@
     showAudience(on) { state.audience = !!on; paint(); },
     // Puts back everything typed or styled in this visit.
     undoAll() { state.ops = []; state.scopes.clear(); state.target = picked() ? {item: key(picked())} : {section: state.section}; emit('edits'); load(); }};
-  Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]).then(([registry, schema]) => {
+  // Optional recovery host. The Lab itself still has no persistence.
+  window.AIWiseLab.session = {
+    capture() {
+      const visits = [...languageVisits].map(([language, visit]) => [language, {ops: visit.ops, scopes: [...visit.scopes], bookmarks: visit.bookmarks}]);
+      const current = {ops: state.ops, scopes: [...state.scopes], bookmarks: state.bookmarks};
+      return structuredClone({chapter: state.chapter, course: state.course, language: state.language, made: state.made,
+        visits: [...visits.filter(([language]) => language !== state.language), [state.language, current]], options: window.AIWiseLab.options?.capture() || []});
+    },
+    restore(saved) {
+      for (const [language, visit] of saved.visits) languageVisits.set(language, {...visit, scopes: new Map(visit.scopes),
+        past: [], future: [], current: {ops: structuredClone(visit.ops), scopes: structuredClone(visit.scopes)}});
+      state.language = saved.language; state.chapter = saved.chapter; state.course = saved.course; state.made = saved.made;
+      const visit = languageVisits.get(state.language);
+      state.ops = visit.ops; state.scopes = visit.scopes; state.bookmarks = visit.bookmarks;
+      history.past = []; history.future = []; history.current = snapshot();
+      window.AIWiseLab.options?.restore(saved.options);
+    }
+  };
+  Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]).then(async ([registry, schema]) => {
     state.registry = registry; state.schema = schema;
+    if (window.AIWiseWorkspaceRecovery && document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
+    await window.AIWiseWorkspaceRecovery?.start(window.AIWiseLab);
     courseSelect.innerHTML = registry.bachelors.map(b => [['en', 'English'], ['nl', 'Nederlands']].map(([locale, name]) => '<optgroup label="' + escape(b.name + ' · ' + name) + '">' + registry.courses.filter(c => c.bachelor === b.id).map(c => '<option value="' + escape(courseId(c) + (locale === 'nl' ? '|nl' : '')) + '">' + escape(c.short_name + ' · ' + locale.toUpperCase()) + '</option>').join('') + '</optgroup>').join('')).join('');
     state.course = courseId(course()); courseSelect.value = courseChoice();
     courseSelect.setAttribute('aria-label', 'Course and language');

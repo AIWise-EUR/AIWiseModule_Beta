@@ -18,6 +18,7 @@ new table, policy or function will need SQL applied by the owner.
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
+| Recovery foundation | Separate Workspace editor with browser recovery implemented; no team saves or keys yet. [Rebuild record](workspace-rebuild.md) |
 | Working together: one working copy, options and a star per box, a key, closing a version; presence, map, external links | Not started; need SQL. Decided 2026-12-11 (decisions 25 to 30), replacing personal drafts and proposals. The lab's stage 3 still shows the earlier model and is to be rebuilt |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
@@ -730,3 +731,7 @@ unsaid, as far as Claude can see. None of it is decided.
 - **2026-12-11** (Claude) Shown the lab's comparison of arrangements in screenshots,
   the owner: “이대로 좋아”. The numbers-and-letters comparison is now part of
   decision 34.
+
+- **2026-12-11** (Codex) Owner authorised the rebuild with a recoverable starting
+  point and chose AI-Wise Workspace. Browser recovery is the first isolated slice;
+  it does not reintroduce personal shared drafts. See `workspace-rebuild.md`.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI-Wise Workspace</title>
+<link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
+<link rel="stylesheet" href="recovery-session.css?v=recovery-1">
+</head>
+<body data-mode="read" data-recovery-required>
+<div class="lab-banner workspace-recovery"><strong>AI-Wise Workspace</strong> · Editor preview
+<span id="recovery-status" role="status">Opening recovery storage…</span>
+<span>Recovery copies stay in this browser. They are not shared or published.</span>
+<button type="button" id="recovery-export">Export recovery copy</button>
+<button type="button" id="recovery-import">Import recovery file</button>
+<input type="file" id="recovery-file" accept="application/json,.json" hidden>
+<button type="button" id="recovery-archive">Recovery archive</button>
+<button type="button" id="recovery-restart">Archive and start fresh</button>
+<a href="./">Workspace home</a></div>
+<!-- The lab's own controls float over the page and can be dragged anywhere (owner, 2026-12-10). On a narrow screen they stay as bars. -->
+<div class="lab-dock" id="lab-dock">
+<button type="button" id="lab-grip" class="lab-grip" aria-label="Move the controls. They rest at the nearest edge. Arrow keys move them along it or to the edge opposite; a double-click puts them back." title="Drag to move"></button>
+<div class="lab-bar">
+  <button type="button" id="lab-mode" class="lab-switch" role="switch" aria-checked="false"><span class="lab-switch-track" aria-hidden="true"></span>Edit mode</button>
+  <button type="button" id="lab-map-open" class="lab-button" aria-haspopup="dialog">Map</button>
+  <button type="button" id="lab-side-open" class="lab-button" aria-expanded="false" aria-controls="lab-side">Side menu</button>
+  <div class="lab-course-controls"><label>Course <select id="lab-course"></select></label><div class="lab-history" role="group" aria-label="Edit history">
+  <button type="button" id="lab-undo" aria-label="Undo last change" title="Undo last change" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button type="button" id="lab-redo" aria-label="Redo last change" title="Redo last change" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path transform="translate(24 0) scale(-1 1)" d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button>
+</div></div>
+  <span class="lab-status" role="status"></span>
+</div>
+<div class="lab-tools" role="toolbar" aria-label="Editing tools" hidden></div>
+
+</div>
+<!-- Pushed out over a side of the screen, the controls leave this tab at the edge; it brings them back. -->
+<button type="button" id="lab-tab" class="lab-tab" aria-label="Show the controls" title="Show the controls" hidden></button>
+<main class="lab-main">
+  <aside class="lab-side" id="lab-side" aria-label="Side menu" hidden></aside>
+  <iframe id="lab-frame" title="Module page"></iframe>
+</main>
+<dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
+<script src="recovery-session.js?v=recovery-1"></script>
+<script src="../lab/group-model.js?v=lab-8"></script>
+<script src="../lab/group-view.js?v=lab-36"></script>
+<script src="../lab/actions.js?v=lab-16"></script>
+<script src="../lab/course-menu.js?v=lab-1"></script>
+<script src="../lab/options.js?v=lab-2"></script>
+<script src="../lab/contents.js?v=lab-18"></script>
+<script src="../lab/side-area.js?v=lab-20"></script>
+</body>
+</html>

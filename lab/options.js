@@ -32,10 +32,10 @@
     const refs = first.map(A().refOf), key = state.chapter + '|' + state.language + '|' + refs[0];
     if (!rows.has(key)) {
       const section = item.piece.section, name = A().levels(item).name || 'part';
-      const row = {key, chapter: state.chapter, refs, titles: first.map(node => A().titleOf(node) || 'Untitled'), name, section: section?.id ?? '', where: G.PAGES[state.chapter].label + (section?.title ? ' · ' + section.title : ''),
+      const row = {key, chapter: state.chapter, refs, titles: first.map(node => { const part = hub.items().find(item => node.contains(item.node) && item.base?.values?.some(Boolean)); return part?.base.values.join(' ').trim() || 'Untitled'; }), name, section: section?.id ?? '', where: G.PAGES[state.chapter].label + (section?.title ? ' · ' + section.title : ''),
         letters: new Map(), options: [{id: 1, by: '', ops: []}], star: 1};
       // What was done to this row before it was first opened here is the author's, not yet saved as an option.
-      samples(row);
+      if (!window.AIWiseWorkspaceRecovery) samples(row);
       rows.set(key, row);
     }
     return rows.get(key);
@@ -125,7 +125,7 @@
   }
   function put(row, ops, said) {
     state.ops = [...split(row).rest, ...copy(ops)];
-    row.said = said; hub.forget(); hub.emit('edits'); hub.reload();
+    row.said = said; hub.emit('edits'); hub.reload();
   }
   function open(item) {
     const row = item && rowOf(item);
@@ -147,12 +147,16 @@
       if (how === 'new') { const id = Math.max(...row.options.map(option => option.id)) + 1; row.options.push({id, by: 'me', ops: copy(mine)}); row.star = id; row.said = 'Saved as option ' + id + '. It has the star.'; }
       else if (how === 'over') { starred.ops = copy(mine); starred.by = 'me'; starred.sample = false; row.said = 'Option ' + starred.id + ' was overwritten.'; }
       else { put(row, starred.ops, 'Option ' + starred.id + ' is on the page again.'); return; }
-      draw();
+      hub.emit('options'); draw();
     } else return;
     dialog.querySelector('[data-close]')?.focus();
   });
   dialog.addEventListener('close', () => { shown = null; });
   lab.on('page', draw);
   lab.on('edits', draw);
-  lab.options = {open, rows, arrange, available: item => !!(item && A() && A().unitOf(item.node) && A().rowOf(A().unitOf(item.node)).filter(node => !node.hasAttribute('data-lab-added')).length > 1)};
+  lab.options = {open, rows, arrange,
+    capture: () => [...rows].map(([key, row]) => [key, {...copy({...row, letters: undefined}), letters: [...row.letters]}]),
+    restore: saved => { rows.clear(); for (const [key, row] of saved || []) rows.set(key, {...row, letters: new Map(row.letters)});
+      seq = Math.max(0, ...[...rows.values()].flatMap(row => row.options.flatMap(option => option.ops.flatMap(op => op.targets.map(id => Number(/^new-sample-(\d+)/.exec(id)?.[1] || 0)))))); },
+    available: item => !!(item && A() && A().unitOf(item.node) && A().rowOf(A().unitOf(item.node)).filter(node => !node.hasAttribute('data-lab-added')).length > 1)};
 })();

@@ -1,0 +1,89 @@
+# Workspace rebuild — 2026-12-11
+
+The owner authorised starting the rebuild after the review of `1078ff5`, requested
+recoverability before changes, and selected **AI-Wise Workspace** as the name.
+Decisions 25–43 in `workspace-remodel-direction.md` are the target; the earlier
+personal-draft/proposal/administrator-approval demonstration is not the target.
+
+## Status
+
+| Step | State |
+| --- | --- |
+| Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
+| Name | AI-Wise Workspace across the workspace shell, review headings and guides |
+| Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
+| Shared options, immutable revisions, team saves | Not implemented in the new editor; requires server schema and account integration |
+| Block editing keys, expiry/revocation and recovery as unstarred options | Not implemented; browser-tab exclusion is only a local recovery safeguard |
+| Item options, shared stars and cross-language notices | Structural options retained; remaining shared model not implemented |
+| Closing, immutable publication snapshot, archive and summary | Not implemented in the new editor; existing publishing system remains intact |
+
+## Restore points
+
+- Source baseline: `1078ff510f6db5caef676ff4189e5e357e0292bf`.
+- Remote tag: `backup/pre-workspace-rebuild-2026-12-11`.
+- Local bundle: `../backups/aiwise-pre-rebuild-2026-12-11.bundle`, outside the checkout.
+  `git bundle verify` passed and reports a complete history.
+- To inspect the original without disturbing work, clone the bundle into a new
+  directory and check out the backup tag. To roll the deployed branch back, make a
+  reviewed revert commit on `development`; do not force-push or reset others' work.
+- This is a code/history backup, **not a database backup**. No database, Edge
+  Function or published content was changed in this foundation step. Before the
+  server phase, capture and verify a database backup separately.
+
+## First working slice
+
+`workspace/editor.html` reuses the Lab editing surface but does not load
+`together.js` or fabricate colleagues or sample options. The original Lab stays
+available and keeps its no-storage behavior. The new page is explicitly labelled
+an editor preview, with browser-only recovery, not shared or published storage.
+
+`workspace/recovery-session.js` stores a versioned recovery envelope with language
+visits, operations, formatting scopes, bookmarks, structural options and baseline
+fingerprints. Closing the editing window, refreshing or reopening the same browser
+restores these. Undo begins a new history after reopening; recovery snapshots are
+not presented as a server version archive. Both languages are retained separately.
+
+The controller uses an exclusive browser lock to keep a second tab from overwriting
+the first, compares the stored envelope before writing, flushes on visibility and
+page lifecycle changes, and reports storage failures rather than claiming success.
+Unsaved work can be exported and imported; imports validate the envelope and archive current work before replacing the active copy. Archive/restart retains the prior recovery copy;
+restoring a browser archive first retains the current copy. Source fingerprints
+are checked before replay; changed source or malformed recovery is preserved and
+blocked, never silently applied to a different part or replaced by a blank state.
+Mixed cached editor files fail closed if the required recovery bridge is absent.
+
+Browser storage is tied to this browser profile and origin, can be cleared by its
+owner, and does not travel to another device or account. This is a foundation for
+unsaved recovery (decisions 28, 38 and 43), not a replacement for shared team saves.
+Automatic reopening in this preview is not the final post-key-loss workflow: once
+shared keys exist, recovery must offer a new **unstarred** option or discard, per
+item, and must not overwrite the shared choice (decision 43).
+
+The two review defects are addressed: choosing an arrangement no longer clears
+unrelated Undo history, and the student-site column gets titles from the original
+model rather than the edited DOM.
+
+## Server phase boundary
+
+Reuse existing account/team membership and publishing integrations; do not store
+new operation snapshots in the older draft tables merely because they already
+exist. Introduce stable item/block identity and revisioned options with an explicit
+language/scope boundary; Common options and stars are shared across bachelors.
+Every overwrite retains the prior revision. A block key needs server-side expiry,
+owner checks and a revocation token; client-only timers cannot enforce exclusivity.
+
+Before implementing closing, choose an immutable set of option revisions and
+recheck every selected revision/star against the closing baseline. Publish the
+validated snapshot atomically across affected courses; do not collect mutable
+rows one by one during publication. The source IDs and inserted-item ordering
+must survive publishing and renumbering independently of display numbers.
+
+SQL and Edge Functions are applied by the owner per `AGENTS.md`; prepare a tested
+installer, setup status capability and exact rollback/verification instructions
+before requesting that step. There is no server migration to apply in this phase.
+
+## Validation
+
+All 70 repository test files passed. All four existing Lab Chrome suites and the new recovery suite passed. Browser scenarios cover reopen, EN/NL separation,
+structural options, two tabs, quota failure, export, archive restore and source
+mismatch. The existing Lab suites cover compatibility with the original preview.
