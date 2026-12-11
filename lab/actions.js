@@ -332,7 +332,9 @@
     // The repeated thing it belongs to.
     if (unit) html += '<section><h3>This ' + escape(at.name) + ' <span>' + escape(titleOf(unit)) + '</span></h3>'
       + '<div class="lab-actions-row">' + button('copy', 'unit', 'Add another ' + escape(at.name) + ' after it') + '</div>'
-      + '<div class="lab-actions-row">' + moving('unit', unit) + (at.same ? '' : taking('unit', unit)) + '</div></section>';
+      + '<div class="lab-actions-row">' + moving('unit', unit) + (at.same ? '' : taking('unit', unit)) + '</div>'
+      // Options of an arrangement (options.js): the arrangements of this row side by side. Absent where that file has not arrived.
+      + (lab.options?.available(item) ? '<div class="lab-actions-row">' + button('options', 'unit', 'Compare arrangements') + '</div>' : '') + '</section>';
     else html += '<section><h3>One more of the same</h3><p class="lab-actions-why">Not offered here. Either nothing of this shape repeats at this place, or it belongs to a drawing, a table or a stepper that the page counts when it loads.</p></section>';
     // Its section.
     const isSection = section.matches('.section');
@@ -411,6 +413,7 @@
   lab.on('loading', () => { if (deleteDialog.open) deleteDialog.close('cancel'); });
   async function act(name, level, extra, confirmed = false) {
     const item = hub.picked(); if (!item) return;
+    if (name === 'options') { lab.options?.open(item); return; }
     const at = levels(item), node = at[level], who = '', where = G.PAGES[state.chapter].label + (item.piece.section?.title ? ' · ' + item.piece.section.title : '');
     const what = level === 'part' ? item.kind.name.toLowerCase() : level === 'unit' ? at.name : 'section', title = level === 'part' ? clip(item.text, 32) : level === 'unit' ? titleOf(at.unit) : clip(sectionOf(at.section)?.title || '', 32);
     const about = verb => ({chapter: state.chapter, section: item.piece.section?.id ?? '', item: item.id, scope: 'common', label: verb + ': ' + what + (title ? ' “' + title + '”' : ''), where});
@@ -514,5 +517,8 @@
     hub.select(index);
     act('delete', 'part', undefined, true);
   }
-  const api = lab.actions = {open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart};
+  // For options.js: a thing's place in its row as the page was read, and its neighbours of the same shape, the deleted among them.
+  const first = node => { const from = origin.get(node); return from?.parentElement ? [...from.parentElement.children].indexOf(from) : -1; };
+  const rowOf = node => [...node.parentElement.children].filter(other => shape(other) === shape(node));
+  const api = lab.actions = {open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, refOf, nodeAt, titleOf, first, rowOf};
 })();

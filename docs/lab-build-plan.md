@@ -28,7 +28,7 @@ While a stage is marked "being built", only its builder changes `lab/`.
 | --- | --- | --- |
 | 1 | The frame: read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor | Built, reviewed by Codex, findings R1–R11 closed, the owner’s answers on R6 built. The owner moved on to stage 2 on 2026-12-10 (“다음단계로 가보자”); Claude reads that as stage 1 accepted |
 | 2 | What an author can do to a part: add, hide or delete, move, change kind, differ for one bachelor, link and emphasis | **Built by Claude 2026-12-10, starting with R5 (lab identities and a list of operations). Reviewed by Codex; R12–R14 fixes rechecked by Codex in Chrome. Control alignment, direct deletion and a hover-highlight corner × implemented by Codex; owner requested Beta deployment for review. Follow-up: course/hint centering, themed deletion confirmation, Undo/Redo icons and English/Dutch course choices with a matching styled popover with borderless hover and slower fades implemented. Deleting updated (owner, 2026-12-10; see “Open: deleting needs more work”); see [Stage 2](#stage-2-what-an-author-can-do-to-a-part). Every action in it is a candidate, not a decision.** The owner started stage 3 on 2026-12-11 (“3단계 시작”); Claude reads that as stage 2 accepted |
-| 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | **Built by Claude 2026-12-11; waiting for Codex's review and for the owner.** Simulated with three sample colleagues; no server. See [Stage 3](#stage-3-working-together) |
+| 3 | Working together: my draft, proposals side by side, presence, the map, viewing as member or administrator | **Built by Claude 2026-12-11 to decisions 6 to 10 as they then stood. The same day the owner replaced that model (decisions 25 to 30 of the direction record): to be rebuilt; a review of the proposals part would be wasted.** Simulated with three sample colleagues; no server. See [Stage 3](#stage-3-working-together) |
 | 4 | Feedback: comments on a part, change notes, the external reviewer's view, two rounds of feedback | Not started. Partly candidates |
 
 Left out of the lab on purpose: the AI Dock, new names (working names are labelled as
@@ -63,6 +63,8 @@ such on screen), new definitions of Core and Bridge, search, real saving and Pub
 | `workspace/tests/lab-view.browser.cjs` | Real-browser check of the whole page; not run by `checks/run-tests.sh` |
 | `workspace/tests/lab-actions.browser.cjs` | Real-browser check of stage 2; not run by `checks/run-tests.sh` |
 | `workspace/tests/lab-together.browser.cjs` | Real-browser check of stage 3; not run by `checks/run-tests.sh` |
+| `lab/options.js` | First piece of the model of 2026-12-11: the options of an arrangement side by side, the star, saving as a new option or overwriting. See [Options of an arrangement](#options-of-an-arrangement) |
+| `workspace/tests/lab-options.browser.cjs` | Real-browser check of that piece; not run by `checks/run-tests.sh` |
 
 A later stage adds its own file beside these and talks to the hub, instead of growing
 `group-view.js`. The hub is `window.AIWiseLab`:
@@ -783,6 +785,21 @@ Three colleagues (Mila, Jonas, Noor) are made up in `lab/together.js` and are na
 “sample colleague” wherever they show. Everything is held in memory and is gone on
 reload, as in the earlier stages.
 
+**Overtaken on 2026-12-11.** After it was built the owner replaced personal drafts
+and proposals with one working copy, several options per box with a star, a key on
+the open box, and closing a version
+([decisions 25 to 30](workspace-remodel-direction.md#decisions-workspace)). What is
+below describes the lab as it is, which is the earlier model.
+
+| Part of stage 3 | Under decisions 25 to 30 |
+| --- | --- |
+| Names on blocks, on the page, in the Team tab and on the Map | Stays; the box also locks, and opens read-only for the others |
+| “Play a moment”, the Team tab, the role switch, the marks layer and how names are placed | Can stay |
+| “Your draft”, proposing, withdrawing | Goes. Saving is “overwrite” or “save as a new option” |
+| Proposals side by side | Becomes the options of a box, shown in the editing window, with a star |
+| Apply and dismiss; `state.settled` | Goes. The administrator closes a version: per box, the starred option by default, compared with the student site, then publish |
+| Builder's choices 2 to 7, 14 and 15 below | No longer questions. What the new decisions leave open is in the direction record, [working together after 2026-12-11](workspace-remodel-direction.md#points-for-discussion-working-together-after-2026-12-11) |
+
 ### Built
 
 | # | Item | From | What it does now |
@@ -918,6 +935,59 @@ Things Claude is least sure of, in the order worth probing:
 
 | # | Finding | Where | Severity | Answer | State |
 | --- | --- | --- | --- | --- | --- |
+
+### Options of an arrangement
+
+Built 2026-12-11 (Claude) at the owner's “Lab에 지어서 보기”, to look at one question:
+how the before and after of a structural option is shown (decision 34 of the
+direction record). It is the first piece in the lab of the model that replaced
+stage 3's. The rest of stage 3 still shows the earlier model, so for now the lab
+shows both; that is to be put right when stage 3 is rebuilt.
+
+What it does:
+
+- In the actions panel, under the card (or other repeated thing) chosen, “Compare
+  arrangements” opens a pane for the row that thing stands in.
+- One column per arrangement: “On the student site”, then the options, then “Not
+  saved yet” while the page differs from the starred option.
+- Parts are matched by what they are. A part the student site has carries the number
+  of its place there into every column. A part that was added carries a letter (A, B,
+  C), and a column without it leaves that row empty, so what follows stays level. Two
+  additions in the same place have a row each. A moved part shows its number at its
+  new place. Added, moved, hidden and deleted parts are tinted and labelled. Nothing
+  is drawn between columns.
+- The star marks the option the page shows. Moving it reads the page again with that
+  arrangement.
+- Changing the row on the page (add, move, hide) and coming back offers “Save as a new
+  option”, “Overwrite option N” and “Put option N back”, as decision 26 has saving.
+- Options 2 and 3 are samples made up in `options.js` (Mila moves one and adds one;
+  Jonas adds two and hides one), so that there is something to compare at once.
+
+How: an option is a list of the lab's own operations for that row. An arrangement is
+worked out from the list without touching the page (`arrange`); the rows from the
+arrangements (`grid`). Choosing an option puts its list in place of the row's own in
+`state.ops` and reads the page again. `actions.js` lends `refOf`, `nodeAt`, `titleOf`,
+`first` and `rowOf`.
+
+The owner, shown screenshots of it on 2026-12-11: “이대로 좋아”. The comparison by
+numbers and letters is decided (decision 34).
+
+Builder's choices, all open: the name “Arrangement” and the button's; that an option
+of this kind belongs to a row and not to an item; circles for numbers, dark circles
+for letters; the warm tint for what changed; that the other stars wait while
+something is not saved; that the pane covers the page, so the arrangement is looked
+at after closing it; titles cut to one line.
+
+Not in it: options of wording (the same idea, per item, in the editing window); the
+key; closing a version; more than 26 additions; a row inside an added part; the
+technique tabs were not looked at. Undo starts again after an option is chosen.
+
+Checked: `workspace/tests/lab-options.browser.cjs` at 1440×900 and 390×844 (columns
+and their order, letters on rows of their own, rows level, no cell on another, the
+page following the star, not saved, save, overwrite, put back, a part that stands
+alone, the phone); the other three lab browser checks and `sh checks/run-tests.sh`
+pass. Looked at by eye: C2's functional comparison only. Not checked: touch, a screen
+reader, Safari, Firefox, the deployed address.
 
 ## Stage 4
 
@@ -1214,3 +1284,13 @@ their standing as decision or candidate, under
   browser checks pass. Includes: css `lab-37`, `group-view.js` `lab-35`,
   `contents.js` `lab-18`, `side-area.js` `lab-19`, `together.js` `lab-1`. Nothing was
   decided by building it; the choices are listed under Stage 3. Not reviewed yet.
+- **2026-12-11** (Claude) Stage 3 overtaken the day it was built: asked about its
+  builder's choices one at a time, the owner replaced drafts and proposals with one
+  working copy, options with a star, a key and closing a version (decisions 25 to 30
+  of the direction record). `lab/` is unchanged; the Status row and a table at the top
+  of Stage 3 say what stays and what is to be rebuilt.
+- **2026-12-11** (Claude) At the owner's “Lab에 지어서 보기”: `lab/options.js`, the
+  options of an arrangement side by side with numbers and letters, the star, and
+  saving as a new option or overwriting. Opened from the actions panel. New check
+  `workspace/tests/lab-options.browser.cjs`. Includes: css `lab-38`, `actions.js`
+  `lab-15`, `options.js` `lab-1`. All test files and the four lab browser checks pass.

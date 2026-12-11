@@ -106,9 +106,9 @@ test('a whole page is every content block as Common wording and every bachelor s
 });
 
 test('the lab page loads no editor script and writes to no browser storage',()=>{
- const files=['lab/group-view.html','lab/group-view.js','lab/group-model.js','lab/contents.js','lab/side-area.js','lab/actions.js','lab/course-menu.js','lab/together.js'].map(read).join('\n');
+ const files=['lab/group-view.html','lab/group-view.js','lab/group-model.js','lab/contents.js','lab/side-area.js','lab/actions.js','lab/course-menu.js','lab/together.js','lab/options.js'].map(read).join('\n');
  // Every script the lab page loads is one of the files checked here.
- assert.deepEqual([...read('lab/group-view.html').matchAll(/<script src="([^"?]+)/g)].map(m=>'lab/'+m[1]).sort(),['lab/actions.js','lab/contents.js','lab/course-menu.js','lab/group-model.js','lab/group-view.js','lab/side-area.js','lab/together.js']);
+ assert.deepEqual([...read('lab/group-view.html').matchAll(/<script src="([^"?]+)/g)].map(m=>'lab/'+m[1]).sort(),['lab/actions.js','lab/contents.js','lab/course-menu.js','lab/group-model.js','lab/group-view.js','lab/options.js','lab/side-area.js','lab/together.js']);
  for(const name of ['content-studio.js','studio-editing.js','common-studio.js','draft-storage.js','supabase-connection.js'])assert.ok(!files.includes(name),name);
  assert.ok(!/localStorage|sessionStorage|indexedDB/.test(files));
  assert.match(read('lab/group-view.js'),/fixed/);

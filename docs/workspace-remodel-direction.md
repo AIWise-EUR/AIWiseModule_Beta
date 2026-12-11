@@ -14,11 +14,11 @@ new table, policy or function will need SQL applied by the owner.
 | --- | --- |
 | Direction | Agreed in conversation; recorded here. Open points are listed below |
 | Existing structure | Counted, not cleaned up. [Inventory](component-inventory.md), [independent review](component-inventory-review.md) |
-| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; reviewed by Codex, R12–R14 fixed and waiting for Codex to confirm. The contents bar above the page was taken out on 2026-12-10 (see decision 13). Owner follow-up adds themed deletion confirmation and a matching EN/NL course list. Stage 3 (2026-12-11, at the owner's “3단계 시작”): my draft, proposals side by side, applying and dismissing as administrator, presence and the Map, all simulated with three sample colleagues and no server; built, not yet reviewed. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
+| Grouping on screen | Preview in `lab/`, built in stages with a review after each. Stage 1 (2026-12-09): read and edit modes, contents bar, side area, every part of C1 to C3, Common or bachelor on entry; reviewed by Codex, findings fixed, accepted by the owner moving on. Stage 2 (2026-12-10): adding, moving, hiding and deleting, another kind, different for one bachelor, emphasis and links, all as candidates; reviewed by Codex, R12–R14 fixed and waiting for Codex to confirm. The contents bar above the page was taken out on 2026-12-10 (see decision 13). Owner follow-up adds themed deletion confirmation and a matching EN/NL course list. Stage 3 (2026-12-11, at the owner's “3단계 시작”): my draft, proposals side by side, applying and dismissing as administrator, presence and the Map, all simulated with three sample colleagues and no server; built to decisions 6 to 10 as they then stood. The owner replaced that model the same day (decisions 25 to 30), so stage 3 is to be rebuilt. Stages, state and review: [lab-build-plan.md](lab-build-plan.md) |
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
-| Drafts on the server, proposals, presence, map, external links | Not started; need SQL. How they would look is shown in the lab since stage 3, without a server |
+| Working together: one working copy, options and a star per box, a key, closing a version; presence, map, external links | Not started; need SQL. Decided 2026-12-11 (decisions 25 to 30), replacing personal drafts and proposals. The lab's stage 3 still shows the earlier model and is to be rebuilt |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
 ## What the owner wants changed
@@ -42,7 +42,10 @@ From the notes, in the owner's words where possible.
    (the mode on that page) and Control.
 3. **Control Tower becomes a map.** It is an overview opened from anywhere, not a
    stage to pass through. It shows where you are, who is editing where and where
-   proposals are waiting, and it takes you there. Approval happens on the map. The
+   proposals are waiting, and it takes you there. Approval happens on the map.
+   *2026-12-11:* proposals and their approval are replaced by decisions 25 to 30;
+   closing a version starts from a button in the map, shown to administrators
+   (“지도 안 마감 버튼”). The
    name "Control Tower" is to be replaced; "Map" is a working name only.
 4. **Common Studio and Content Studio merge into one Edit.** Course Profile Builder is
    hidden for now.
@@ -50,18 +53,23 @@ From the notes, in the owner's words where possible.
    whether it is Common or differs by bachelor. If it differs, the author chooses
    which bachelor before editing.
 6. **Drafts are personal and stored with the account.** Not in the browser. Only the
-   author sees a draft.
+   author sees a draft. *Replaced 2026-12-11 by decision 25.*
 7. **Proposals.** An author submits a draft for a component as a proposal. From then
    it is visible to the whole team. Several proposals can stand side by side on one
    component. An administrator applies one or dismisses them, per component.
+   *Replaced 2026-12-11 by decisions 25 to 27 and 30.*
 8. **Real time means visibility.** A new proposal or a decision appears for everyone
    without reloading. Typing in the same sentence at once is not required and is
    deferred.
 9. **Presence.** A component someone has open for editing is highlighted with their
    name for everyone else, on the page and on the map. It does not lock.
+   *2026-12-11: it locks; see decisions 28 and 29.*
 10. **Two roles.** Administrator and team member, as today. Every team member can
     draft, propose, and see everything including others' proposals. Administrators
     additionally permit: apply or dismiss proposals, and publish Beta to the student site.
+    *2026-12-11:* there are no proposals to apply (decision 25). A team member edits,
+    saves options and moves the star; an administrator also closes a version, which
+    publishes it (decision 30).
 11. **External reviewers.** The team sends an external-only link. The visitor picks a
     name, with no password, previews and comments. A visitor sees only their own
     comments; the team sees all of them. Drafts, proposals and the map are not shown.
@@ -312,6 +320,154 @@ The author usually knows where new content belongs. Choose that position first, 
   the owner expects below).
 - How adding, removing and moving appear as a proposal next to wording changes.
 
+25. **One working copy; what is saved shows for everyone at once.** (2026-12-11)
+    “페이지에 관리자 적용 빼고 그냥 다 반영시켜 바로바로.” There is no personal draft
+    kept from the others and no proposal that an administrator applies. A saved change
+    is on the page for every account. Replaces decisions 6 and 7 and the first right
+    of an administrator in decision 10.
+26. **A box can hold several options (“안”).** (2026-12-11) “하나의 박스를 여러 안으로
+    해놓고 해당 버전은 어떤 거로 갈지 그 여러 안 중에 선택”. Saving asks: overwrite, or
+    save as a new option. Anyone may overwrite anyone's option (“일단 누구의 안이든 덮어
+    쓸 수 있는거로”), and every state an option has had is kept in an archive (“그 각
+    버전은 다 아카이브 되도록”).
+27. **A star marks the option that is shown.** (2026-12-11) “별표 (즐겨찾기처럼) 해서
+    표시안을 보여주자”. Of a box's options the starred one is what the page shows. The
+    editing window lists the box's options and the star is moved there, by anyone
+    (“아무나 옮길 수 있고”).
+28. **A key: one person at a time has a box open for editing.** (2026-12-11) “누가 해당
+    창을 열고 있으면 다른 사람은 못열도록”. Replaces “It does not lock” in decision 9;
+    the name on the box stays. The key is given back when the window is closed. After
+    a time without typing or other activity that person gets a notice with a
+    countdown; at its end the window closes or goes inactive and the key is given
+    back. What was not saved then stays in that browser only (“로컬에만 남기는거로”); on
+    coming back, a step doing the job of today's merge window
+    (`workspace/draft-recovery.js`) brings it together with what is there now. Not
+    that window as it is: “그 병합프로세스의 역할을 해야한다지 꼭 그거대로 해야된다는
+    아니야. 개선할 점이 많아서.”
+29. **A box someone else has open opens read-only, with a notice.** (2026-12-11) The
+    options can be read and the star can still be moved, by those with the team member
+    right only (“읽기전용과 안내문. 별표는 옮길 수 있지 읽기전용도. 단 권한상 team member
+    만”). Claude's reading: administrators included; an external reviewer not.
+30. **Closing a version is publishing, and it is the administrator's.** (2026-12-11)
+    When, is at the administrator's discretion (“관리자 재량으로 마감”). At closing each
+    box is compared with what the student site has now (“학생 사이트에 게시되어있는
+    상태”) and with its options. The starred option is the default; the administrator
+    goes through the boxes, keeps or changes each choice by clicking, so that options
+    from different people can be mixed (“골라 섞는거”), and then publishes (“일단 별
+    붙은거로 디폴트로 하되, 마지막에 다 셀렉을 한 뒤 publish”). Options not chosen go to
+    an archive from which they can be taken out and looked at later.
+31. **An option belongs to one item; a version to one language and bachelor; the
+    archive has a tab of its own.** (2026-12-11) “안은 아이템 하나 단위야. 버전은 언어와
+    bachelor 조합버전. 아카이브는 따로 탭을 만들어야지.” Where decisions 26 to 30 say
+    “box”, the options and the star are those of a single item (one part, such as a
+    title or a body text). A version that is closed and published is one combination
+    of language and bachelor.
+32. **The closing screen can be looked at in more than one way, chosen there.**
+    (2026-12-11) “둘 다 하면 안되나? 옵션을 선택할 수 있게. 첫번째는 fast check 이렇게”.
+    One way, “Fast check”, lists only the items that differ from the student site.
+    The other shows the whole page as it looks, with every item and only the changed
+    places marked; previous and next icons in the control bar scroll to the previous
+    or next changed item (“페이지 모습 그대로 다 나오고 달라진 곳만 표시, 컨트롤바에서
+    이전 다음 아이콘 누르면 다음 변경항목으로 자동 스크롤”).
+33. **The key is on the block.** (2026-12-11) The whole block the editing window
+    opens is locked while it is open; inside it, options are saved per item
+    (decision 31). Claude recommended it as the plainest rule (one window, one key,
+    one name on the block); the owner: “오케이 그렇게 해 블록단위로”.
+34. **Adding, moving and hiding are options too.** (2026-12-11) A change to the
+    structure is saved as an option and chosen with the star, like wording. How its
+    before and after are shown: the arrangements of a row side by side, matched by
+    part. A part the student site has carries the number of its place there into
+    every column; a part that was added carries a letter, and a column without it
+    leaves that row empty, so what follows stays level; a moved part shows its number
+    at its new place. Nothing is drawn between columns. Proposed by Claude after the
+    owner's objections (“뒤로 쫙 밀리면서 이게 위치대응이 안되지 않나”, “두개 추가하면
+    어떡할거야”), built in the lab, and accepted from its screenshots: “이대로 좋아”.
+35. **Every publication leaves a written summary.** (2026-12-11) Shown the outline
+    with numbers and letters, the owner: “publish 될때마다 저렇게 텍정리를 하면 좋겠네
+    아카이브랑 다 해서”. Each time a version is published, what changed is set down
+    as text in that form and kept with the archive. After publishing the outline is
+    numbered afresh (“목차 숫자도 다 다시 정렬하고”): what was published is the new 1 to
+    n, and a part that was added has a number from then on.
+36. **An option on a Common item is for every bachelor.** (2026-12-11) “common 이면
+    모두.” Its options and its star are shared by all bachelors. Parts that differ by
+    bachelor, the examples among them, have their options per bachelor.
+    Published, a Common change is on every bachelor's page at once, in that language:
+    “common 을 수정하는건 다 수정되는게 그냥 본질이야. 한번에 다 수정되어야지 모든
+    페이지에서. 언어만 맞다면”.
+37. **A change in one language is announced in the other.** (2026-12-11) Options are
+    per language. While someone adds or changes something in one language, a notice
+    tells them that the other language has nothing there yet and that its version
+    will carry a mark saying so. In the other language, at that place, a notice says
+    that the other language's version was changed or added to here. Owner: “입력할때
+    다른 언어에는 현재 빈칸이고 … 그 쪽 버전에 표시가 되어있다고 안내문구. 그리고
+    다른언어 버전에는 타 언어 버전에는 이 위치에 수정 혹은 추가가 있었음 이렇게
+    안내문구”. The notice stays until that place is changed or filled in that
+    language (“계속 남아있도록 해. 뭐 고치거나 채우면 사라지는거고”).
+38. **An administrator can take a key back.** (2026-12-11) The person who had the
+    block open is told, and what they had not saved stays in their browser, as when
+    the countdown runs out (decision 28). Owner: “회수하면 알림이 가고 브라우저에
+    남는거”.
+39. **Only an administrator brings something back from the archive, for now.**
+    (2026-12-11) “관리자만 일단”. Claude's reading: everyone on the team can look at
+    the archive tab; bringing an archived option back as an option of its item is the
+    administrator's.
+40. **A closing covers all pages and is an occasion.** (2026-12-11) C1 to C3 are gone
+    through and published together, not page by page. It is done against a deadline
+    or, say, at the end of a month, as a settling of accounts: “한번에 게시. … 데드라인을
+    정해놓거나, 월말이나 이렇게 해서 한번에 결산해서 올리는 어느정도 사이즈 있는
+    이벤트야”. Between closings the student site does not change.
+    Editing is not locked on that date; the size of it is the reason it is done in
+    one go. The administrator will have a button for closing, later (“마감 날짜에
+    잠기는건 아니야. … 마감 버튼이 있을거야 관리자한테 나중에”).
+41. **Just before publishing, what changed meanwhile is shown once more.**
+    (2026-12-11) While the administrator goes through the closing screen the team can
+    still save options and move stars. Before the version is published, the places
+    that changed since the closing was begun are put before the administrator again
+    (“게시 직전 다시 확인”).
+42. **The key's clock: 30 minutes, then 5, and “Are you there?”** (2026-12-11) After
+    30 minutes without activity the notice asks “Are you there?” and counts down 5
+    minutes (decision 28). The person can choose not to be asked for a while, in
+    steps of half an hour (0.5, 1, 1.5 h and so on, up to 6 hours: “6시간까지”),
+    picked as on the iPhone's timer.
+    Once such a time is set, the control bar grows downward and shows it there; in
+    that panel the countdown can be hidden and the time can be cancelled. Owner:
+    “30분 5분으로 하고, Are you there? 라는 문구와, (30분단위로) 얼마동안 묻지 않기 …
+    아이폰 타이머설정하듯이 디스플레이 해서, 키 락 타이머가 설정되면 아래 컨트롤바
+    아래가 확장되면서 뜨고, 카운트다운을 숨기기도 가능하도록. 해제도 가능하게. 그
+    확장패널에서”.
+43. **Coming back: save as a new option, or discard.** (2026-12-11) What was left in
+    the browser when a key was returned (decisions 28 and 38) is, on coming back,
+    offered item by item with two choices: save it as a new option, without the star,
+    or discard it (“새 안 저장 또는 버리기”). Nothing is overwritten there, so the
+    choice between two copies that today's merge window asks for is not needed.
+
+
+### Points for discussion: working together after 2026-12-11
+
+Decisions 25 to 30 were given in answers to one question at a time. What they leave
+unsaid, as far as Claude can see. None of it is decided.
+
+- **“At once.”** Claude reads decision 25 as: when it is saved, for everyone, without
+  reloading (decision 8). Not: while it is being typed.
+- **What the Beta site shows.** Presumably the starred option of every box. Not said.
+- **Structural options, what is left.** The comparison is decision 34. Claude's
+  choices in building it are still open
+  ([lab-build-plan.md](lab-build-plan.md#options-of-an-arrangement)): that such an
+  option belongs to a row and not to an item, the names, and that the pane covers the
+  page while the star is moved.
+- **The archive.** Whether team members can look at it (Claude's reading of decision
+  39: yes), and whether anything is ever removed from it.
+- **Telling the team about a closing.** Whether a deadline is shown beforehand.
+  Asked; the owner answered only that editing is not locked.
+- **The publication summary.** Decision 35. Whether it also names who published and
+  when, who made each chosen option, the options that went to the archive, and the
+  wording before and after. Asked, not answered.
+- **After publishing.** The numbering starts afresh (decision 35) and options not
+  chosen go to the archive (decision 30); Claude reads this as every item starting
+  again with one option. Not said.
+- Feedback in two rounds, “choose one of the update options, publish” (the notes
+  below) now has a form in decisions 26 and 30.
+
 ## Raised in the notes, not yet discussed
 
 - **Feedback in two rounds:** preview, collect feedback and devise a solution, edit,
@@ -522,3 +678,55 @@ The author usually knows where new content belongs. Choose that position first, 
   the block, where names are drawn, that a proposal carries more than wording) is
   listed in [lab-build-plan.md](lab-build-plan.md#stage-3-working-together) as
   builder's choices.
+
+- **2026-12-11** (Claude) Before pushing stage 3 the owner asked where its builder's
+  choices belong. Claude proposed moving those about how the Workspace behaves to
+  Open, and the owner answered them one at a time instead. The first answer changed
+  the model: a key on an open box, one working copy with no administrator's approval,
+  several options per box with a star for the one shown, and an administrator who
+  closes a version by choosing per box and publishing. Recorded as decisions 25 to
+  30; decisions 3, 6, 7, 9 and 10 carry a note of what replaced them. What the answers
+  leave unsaid is under Open, “working together after 2026-12-11”. The lab's stage 3
+  was built to the earlier model and has not been changed.
+- **2026-12-11** (Claude) The owner added: an option is per item, a version is one
+  language and bachelor, the archive has its own tab. Decision 31.
+- **2026-12-11** (Claude) The owner: the closing screen offers a choice of views, the
+  first named “Fast check”. Decision 32.
+- **2026-12-11** (Claude) The owner settled the second view of the closing screen
+  (decision 32) and that the key is on the block (decision 33).
+- **2026-12-11** (Claude) The owner: structural changes are options with a star as
+  well (decision 34), and asked how their before and after would be shown. Claude's
+  candidate is under Open.
+- **2026-12-11** (Claude) The owner: each publication is to leave a text summary in
+  the outline's form, kept with the archive (decision 35).
+- **2026-12-11** (Claude) The owner: outline numbers start afresh after publishing
+  (decision 35); an option on a Common item is for every bachelor (decision 36).
+- **2026-12-11** (Claude) The owner: a Common change, once published, is on every
+  bachelor's page at once in that language (added to decision 36).
+- **2026-12-11** (Claude) The owner: a change or addition in one language leaves a
+  notice at the same place in the other, and the person typing is told so
+  (decision 37).
+- **2026-12-11** (Claude) The owner: the notice between languages stays until that
+  place is changed or filled (decision 37); an administrator can take a key back,
+  with a notice to its holder (decision 38).
+- **2026-12-11** (Claude) The owner: only an administrator brings something back from
+  the archive, for now (decision 39).
+- **2026-12-11** (Claude) The owner: a closing publishes all pages at once and is a
+  sizeable event, at a deadline or a month's end (decision 40).
+- **2026-12-11** (Claude) The owner: editing is not locked for a closing, which is a
+  button the administrator gets later (decision 40); what changed during a closing is
+  confirmed again just before publishing (decision 41).
+- **2026-12-11** (Claude) The owner set the key's clock: 30 minutes and a 5-minute
+  countdown under “Are you there?”, a “do not ask for” time in half-hour steps, shown
+  in a panel that grows from the control bar (decision 42).
+- **2026-12-11** (Claude) The owner: “do not ask” goes up to 6 hours (decision 42);
+  the closing button is in the map (noted at decision 3).
+- **2026-12-11** (Claude) The owner: on coming back, what was left in the browser is
+  saved as a new option or discarded (decision 43).
+- **2026-12-11** (Claude) The owner settled the rest in further answers: “do not ask”
+  up to 6 hours, the closing button in the map, and coming back as “save as a new
+  option or discard” (decision 43). The before and after of a structural option was
+  built in the lab to be looked at; it stays a candidate until the owner has seen it.
+- **2026-12-11** (Claude) Shown the lab's comparison of arrangements in screenshots,
+  the owner: “이대로 좋아”. The numbers-and-letters comparison is now part of
+  decision 34.

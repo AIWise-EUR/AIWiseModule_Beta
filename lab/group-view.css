@@ -273,6 +273,33 @@ body[data-mode=read] .lab-history{display:none}
 .lab-roles{width:fit-content;margin:0 2px 8px}
 .lab-team-news{padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.62);color:var(--ink)}
 .lab-swatch.is-person{background:var(--person)}
+/* Options of an arrangement (options.js). Columns of one row of parts, matched by part: numbers for what the student site has, letters for what was added. Cells stand apart; nothing is drawn between columns. */
+.lab-options{width:min(1120px,calc(100vw - 32px));padding-bottom:20px}
+.lab-options .lab-map-note:last-child{margin-bottom:0}
+.lab-opt-scroll{overflow-x:auto;padding:14px 18px 6px}
+.lab-opt-grid{min-width:calc(var(--columns)*178px)}
+.lab-opt-line{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:5px 12px}
+.lab-opt-line+.lab-opt-line{margin-top:10px}
+.lab-opt-head{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.5)}
+.lab-opt-head.is-shown{background:rgba(255,255,255,.9)}
+.lab-opt-head strong{font-size:14px;font-weight:600}
+.lab-opt-head small{font-size:12px;color:#47425c;overflow-wrap:anywhere}
+.lab-opt-star{align-self:flex-start;min-height:28px;margin-top:6px;padding:3px 11px;border:1px solid transparent;border-radius:999px;background:var(--pill);font-size:12px;font-weight:600}
+.lab-opt-star:hover:not(:disabled){background:#fff}
+.lab-opt-star[aria-pressed="true"]{background:var(--dark);color:#fff}
+.lab-opt-star:disabled{opacity:.5}
+.lab-opt-cell{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.5);font-size:13px}
+.lab-opt-cell.is-empty{background:none}
+.lab-opt-cell.is-changed{background:rgba(238,140,60,.22)}
+.lab-opt-cell b{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(40,36,60,.1);font-size:12px;font-weight:600;line-height:22px;text-align:center}
+.lab-opt-cell b.is-letter{background:var(--dark);color:#fff}
+.lab-opt-cell span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-opt-cell i{flex:none;font-size:11px;font-style:normal;font-weight:600;color:#47425c}
+.lab-opt-cell.is-off span{color:#6b6680}
+.lab-opt-acts{margin:10px 18px 0}
+.lab-options [data-opt-said]:empty{display:none}
+@media (pointer:coarse){.lab-opt-star{min-height:44px}}
+@media (forced-colors:active){.lab-opt-star,.lab-opt-cell b{border:1px solid ButtonText}}
 /* On a narrow screen the proposals fill the screen over the lab's own bars; through glass their wording would cross it. */
 @media (max-width:760px){.lab-team{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (pointer:coarse){.lab-team-acts button,.lab-map-waiting button{min-height:44px}}

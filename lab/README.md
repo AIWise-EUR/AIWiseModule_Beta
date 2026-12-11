@@ -103,7 +103,9 @@ kept separately for each language during the visit. The lab interface stays Engl
 Files: `group-view.js` is the hub (frame, model, selection, editing window, mode, the
 list of what was done); `course-menu.js` is the course/language popover; `contents.js` is the map; `side-area.js`
 is the side menu; `actions.js` is stage 2 (adding, moving, taking out, kinds, the panel);
-`together.js` is stage 3 (sample colleagues, drafts, proposals, presence). They
+`together.js` is stage 3 (sample colleagues, drafts, proposals, presence); `options.js`
+compares the arrangements of a row (options with a star, the model that replaces
+stage 3's). They
 talk through `window.AIWiseLab`, described in the build record.
 
 How it works: the module page is opened in a frame with `fixed=1`, so it does not
