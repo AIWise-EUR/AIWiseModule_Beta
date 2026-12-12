@@ -266,3 +266,23 @@ and recovery. The field test covers English and Dutch, restoring a C2
 draft in catalog order, cross-tab conflicts, cancelled edits, access
 rechecks, a narrow screen and a simulated map submission. No review
 request was written to the live database.
+
+### 2026-12-12 · Review of the editor integration (Claude)
+
+Reviewed `04f8c67`, `a759012` and `fcbe6d9`: repository tests and eleven browser
+checks pass, and the launch links, chapter fields, joined paragraph field, folding
+toolbar and status menu were tried by hand. Key timers and team saves were not
+tried against the live database. Three small fixes, no SQL:
+
+- A shortcut to a course that is not deployed no longer ends in an empty page. The
+  last view opens in Read mode with the reason, the course menu works, and the
+  address keeps the shortcut so a reload tries again.
+- In a joined paragraph the space between two styled runs cannot be deleted with
+  the caret. It belongs to the template and stays on the page, so the field no
+  longer shows words joined that the page keeps apart.
+- The folded toolbar keeps a 24px strip for its return tab, so the tab does not
+  lie over the module page.
+
+Left for the owner: the same sentence can be changed by two routes (chapter fields
+through Control Tower, wording options through closing) and neither knows about
+the other.

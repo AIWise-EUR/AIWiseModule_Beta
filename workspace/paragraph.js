@@ -17,8 +17,20 @@
     });
     runs.set(field, parts);
     field.onbeforeinput = e => {
-      edits.set(field, bounds(field));
+      const range = bounds(field);
+      edits.set(field, range);
       if (['insertParagraph','insertLineBreak'].includes(e.inputType)) e.preventDefault();
+      // The space between two runs belongs to the template and stays on the page. A caret
+      // delete that would remove only that space is refused, so the field never shows words
+      // joined that the page keeps apart.
+      if (range && range.start === range.end && /^delete/.test(e.inputType)) {
+        const at = e.inputType.endsWith('Backward') ? range.start - 1 : e.inputType.endsWith('Forward') ? range.start : -1;
+        let pos = 0;
+        for (const p of runs.get(field)) {
+          if (p.gap && at === pos && /^\s/.test(p.text) && !/^\s\s/.test(p.text)) { e.preventDefault(); break; }
+          pos += p.text.length;
+        }
+      }
     };
     field.ondrop = e => e.preventDefault();
   }

@@ -1282,20 +1282,20 @@
     if (window.AIWiseWorkspaceRecovery && params.get('launch') === '1' && !modeSwitch.disabled) {
       const requested = params.get('course');
       if (requested && !registry.courses.some(c => courseId(c) === requested)) {
-        const status = document.getElementById('recovery-status');
-        status.dataset.warning = 'true';
-        status.textContent = 'Course unavailable. Wait for deployment and reload. Your recovery copy is unchanged.';
-        modeSwitch.disabled = true;
-        frame.removeAttribute('data-loading');
-        say(status.textContent, true);
-        return;
+        // The shortcut is not followed, so no other course is edited by mistake: the view that was open before
+        // comes back in Read mode with the reason, and the course menu still works. The address keeps the
+        // shortcut, so a reload tries again once the course is deployed.
+        state.mode = 'read';
+        const note = () => { listeners.page.splice(listeners.page.indexOf(note), 1); say('The course you opened is not available yet. Showing the last view in Read mode. Reload after deployment, or choose another course.', true); };
+        (listeners.page ||= []).push(note);
+      } else {
+        if (requested) state.course = requested;
+        if (Object.hasOwn(G.PAGES, params.get('page'))) state.chapter = params.get('page');
+        if (['en','nl'].includes(params.get('lang'))) switchLanguage(params.get('lang'));
+        const address = new URL(location.href);
+        address.searchParams.delete('launch');
+        window.history.replaceState(null, '', address);
       }
-      if (requested) state.course = requested;
-      if (Object.hasOwn(G.PAGES, params.get('page'))) state.chapter = params.get('page');
-      if (['en','nl'].includes(params.get('lang'))) switchLanguage(params.get('lang'));
-      const address = new URL(location.href);
-      address.searchParams.delete('launch');
-      window.history.replaceState(null, '', address);
     }
     courseSelect.innerHTML = registry.bachelors.map(b => [['en', 'English'], ['nl', 'Nederlands']].map(([locale, name]) => '<optgroup label="' + escape(b.name + ' · ' + name) + '">' + registry.courses.filter(c => c.bachelor === b.id).map(c => '<option value="' + escape(courseId(c) + (locale === 'nl' ? '|nl' : '')) + '">' + escape(c.short_name + ' · ' + locale.toUpperCase()) + '</option>').join('') + '</optgroup>').join('')).join('');
     state.course = courseId(course()); courseSelect.value = courseChoice();

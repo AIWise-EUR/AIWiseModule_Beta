@@ -74,7 +74,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  const frameHeight=()=>page.locator('#lab-frame').evaluate(el=>el.clientHeight);
  const initial=await frameHeight();
  await page.click('#fold-tools');
- await page.waitForFunction(()=>document.querySelector('header').offsetHeight===0);
+ await page.waitForFunction(()=>document.querySelector('header').offsetHeight===24); // The folded strip keeps the return tab off the page.
  assert.ok(await frameHeight()>initial);
  await page.click('#fold-tools');
  await page.waitForFunction(()=>document.querySelector('header').offsetHeight===44);

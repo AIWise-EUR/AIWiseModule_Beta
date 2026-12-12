@@ -726,3 +726,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - 2026-12-12 (Codex) Integrated chapter draft editing and review submission
   in the Editor. See [Workspace rebuild](workspace-rebuild.md).
+
+- 2026-12-12 (Claude) Reviewed the editor integration; three small fixes.
+  See [Workspace rebuild](workspace-rebuild.md).

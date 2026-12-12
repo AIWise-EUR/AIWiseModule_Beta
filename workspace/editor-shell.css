@@ -22,9 +22,10 @@
 #status-open::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:currentColor}
 .workspace-recovery.warning #status-open,.workspace-recovery.warning #fold-tools{color:var(--warn)}
 #fold-tools{display:grid;place-items:center;padding:0;width:32px;height:32px;flex:none}
-.workspace-recovery.folded{height:0}
+/* Folded, a 24px strip stays for the return tab, so the tab never lies over the module page. */
+.workspace-recovery.folded{height:24px;padding:0}
 .folded #editor-tools{opacity:0;visibility:hidden}
-.folded #fold-tools{position:fixed;right:16px;top:0;z-index:40;width:42px;height:24px;border-radius:0 0 14px 14px;background:var(--surface);box-shadow:0 3px 14px #211d3b22}
+.folded #fold-tools{position:fixed;right:16px;top:0;z-index:40;width:42px;height:24px;min-height:0;border-radius:0 0 14px 14px;background:var(--surface)}
 .folded #fold-tools svg{transform:rotate(180deg)}
 .editor-pop{position:fixed;inset:auto;margin:0;border:0;padding:14px;border-radius:22px;background:rgba(241,239,248,.96);backdrop-filter:var(--blur);box-shadow:var(--float);color:var(--ink);width:min(310px,calc(100vw - 16px));overflow:auto;font:13px/1.5 system-ui,sans-serif;text-align:left}
 .editor-pop strong{font-size:15px}
