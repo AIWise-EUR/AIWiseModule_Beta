@@ -57,11 +57,12 @@
   }
   window.AIWiseAuth.subscribe(account => {
     if (revoked || account.status === 'checking') return;
-    if (account.status !== 'member' || account.role !== 'admin' || (owner && owner !== account.user?.id)) {
+    // Decision 44: every active team member edits here, not only administrators.
+    if (account.status !== 'member' || (owner && owner !== account.user?.id)) {
       document.getElementById('chapter-options')?.close();
     }
     // A failed membership refresh is inconclusive. Keep the form in memory
-    // until the same administrator reconnects or access is explicitly lost.
+    // until the same person reconnects or access is explicitly lost.
     if (['access-error','error','setup-needed'].includes(account.status)) {
       work.hidden = true;
       status.textContent = 'Could not verify access. Retry to continue editing. ';
@@ -72,13 +73,13 @@
       status.append(retry);
       return;
     }
-    if (account.status !== 'member' || account.role !== 'admin' || !account.user?.id ||
+    if (account.status !== 'member' || !account.user?.id ||
         (owner && owner !== account.user.id)) {
       revoked = true;
       studio.dispose();
       form = null;
       work.replaceChildren();
-      status.textContent = 'Administrator access required. Sign in from Workspace home and reopen this panel.';
+      status.textContent = 'Team access required. Sign in from Workspace home and reopen this panel.';
       return;
     }
     if (work.hidden) {

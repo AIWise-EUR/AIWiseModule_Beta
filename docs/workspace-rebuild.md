@@ -320,3 +320,19 @@ database. They do not verify the live Supabase project.
 
 Rollback by reverting the UI change and disabling the two new functions
 as described in the setup note. Keep the private event history intact.
+
+### 2026-12-13 · Team members use the Tools panels (Claude)
+
+Decision 44: the chapter panels under Tools (Navigation & labels, Bachelor examples,
+System map) and their Team options were open to administrators only. Now every
+active team member opens them, edits, saves a browser draft, saves and loads team
+chapter options and moves their star. Sending a chapter for review stays with
+administrators: Control Tower submission and approval are unchanged.
+
+- `workspace/field-editor.js` no longer asks for the administrator role.
+- `supabase/CHAPTER_OPTIONS_SETUP.sql` drops the administrator check and reports
+  `members: 1`. **Owner: run it again.** Until then Setup status shows an earlier
+  installer and a team member sees "Administrator required" in Team options.
+- Checked with a simulated team member in the field editor and chapter options
+  browser checks and in the database test. Not tried with a real member account on
+  the live project.

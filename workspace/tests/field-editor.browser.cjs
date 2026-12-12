@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
   if(u.pathname.startsWith('/rest/v1/'))return route.fulfill({json:[]});
   if(u.origin!==origin)return route.abort();
   if(u.pathname==='/workspace/auth.js')return route.fulfill({contentType:'text/javascript',body:`
-   window.AIWiseAuth={snapshot:()=>({status:'member',role:'admin',user:{id:'fixture',displayName:'Alex'}}),
+   window.AIWiseAuth={snapshot:()=>({status:'member',role:localStorage.getItem('test-role')||'admin',user:{id:'fixture',displayName:'Alex'}}),
     subscribe(fn){fn(this.snapshot());window.disconnect=()=>fn({status:'access-error'});this.refresh=()=>fn(this.snapshot());window.revoke=()=>fn({status:'signed-out'});return ()=>{};}};`});
   if(u.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:`
    const chain=(data=[])=>new Proxy({then:resolve=>Promise.resolve({data,error:null}).then(resolve)},
@@ -119,7 +119,7 @@ const server=http.createServer((req,res)=>{
   await field.locator('[data-chapter-open]').click();
   await field.locator('body').evaluate(()=>window.revoke());
   assert.equal(await field.locator('#chapter-options').isVisible(),false);
-  await field.getByText(/Administrator access required/).waitFor();
+  await field.getByText(/Team access required/).waitFor();
   await back();await closed();
   await page.goto(origin+'/workspace/editor.html?page=c3&lang=nl&course=psychology.aws1&mode=edit&launch=1');
   await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c3');
@@ -131,8 +131,21 @@ const server=http.createServer((req,res)=>{
   await back();await page.click('#field-confirm [data-save]');await closed();
   assert.ok((await stored('aiwise_content_studio_psychology_c3_nl_v1')).includes('Dutch example draft'));
   assert.equal(await stored('aiwise_content_studio_psychology_c3_v1'),null);
+  // Decision 44: a team member who is not an administrator opens the panel, edits and saves a draft.
+  // Sending for review stays with administrators.
+  await page.evaluate(()=>localStorage.setItem('test-role','member'));
+  await page.goto(origin+'/workspace/editor.html?page=c2&lang=en&course=psychology.aws1&mode=edit&launch=1');
+  await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c2');
+  await open('example-fields');
+  await input.fill('Member draft title');
+  await field.locator('[data-cs-save]').first().click();
+  await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('aiwise_content_studio_psychology_c2')&&localStorage.getItem(k).includes('Member draft title')));
+  const send=field.locator('[data-cs-submit]').first();
+  assert.equal(await send.isDisabled(),true);
+  assert.match(await send.getAttribute('title'),/Administrator/);
+  await back();await closed();
   assert.deepEqual(errors,[]);
-  console.log('PASS field editor: navigation, save, discard, map, shared copy, mobile preview, access changes, review submission, Dutch example');
+  console.log('PASS field editor: navigation, save, discard, map, shared copy, mobile preview, access changes, review submission, Dutch example, team member');
  } catch(e){
   console.error((await field.locator('body').innerText({timeout:800}).catch(()=>'' )).slice(0,600));
   await shot('fields-error');

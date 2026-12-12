@@ -31,14 +31,13 @@ begin
  if uid is null or coalesce(team,'') not in ('member','admin') then
   raise exception 'Active team membership required' using errcode='42501';
  end if;
- if act='status' then return '{"chapter_options":1}'::jsonb; end if;
+ if act='status' then return '{"chapter_options":1,"members":1}'::jsonb; end if;
  if coalesce(act,'') not in ('load','get','save','star','preview')
    or coalesce(lang,'') not in ('en','nl') or coalesce(ch,'') not in ('c1','c2','c3','map')
    or (sc<>'common' and ch in ('c1','map'))
    or not exists(select from public.workspace_content_scopes where id=sc and not retired and (id='common' or kind='bachelor'))
    then raise exception 'Invalid chapter request'; end if;
- -- Only the starred preview is exposed outside the administrator chapter forms.
- if act<>'preview' and team<>'admin' then raise exception 'Administrator required' using errcode='42501'; end if;
+ -- Decision 44: every active team member lists, saves, loads and stars chapter options.
  select coalesce(b.slots,s.slots),coalesce(other.slots,t.slots),
    md5(jsonb_build_array(b.submission_id,coalesce(b.slots,s.slots),other.submission_id,coalesce(other.slots,t.slots))::text)
  into base,peer,fingerprint

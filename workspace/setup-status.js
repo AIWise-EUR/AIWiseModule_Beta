@@ -179,8 +179,10 @@
     const title='Team chapter options', link=note('CHAPTER_OPTIONS_SETUP.md');
     try {
       const result=await io.rpc('workspace_chapter_options',{p:{action:'status'}});
-      return result?.chapter_options===1 ? ok('chapter-options',title,'Installed.') :
-        problem('chapter-options.outdated',title,'Chapter sharing is unavailable.',owner,link);
+      if (result?.chapter_options!==1) return problem('chapter-options.outdated',title,'Chapter sharing is unavailable.',owner,link);
+      // The first installer allowed administrators only.
+      return result.members===1 ? ok('chapter-options',title,'Installed.') :
+        problem('chapter-options.members',title,'An earlier installer is in place: team members cannot share chapter options.',owner,link);
     } catch(error) {return failed('chapter-options',title,error,{action:'Apply CHAPTER_OPTIONS_SETUP.sql.',link});}
   }
 

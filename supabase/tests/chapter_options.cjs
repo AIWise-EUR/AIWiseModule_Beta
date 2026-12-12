@@ -23,7 +23,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const copy=structuredClone(map),key=Object.keys(copy)[0];
  copy[key][Object.keys(copy[key])[0]]='Changed label';
  const save={...load,basis:initial.basis,version:0,action:'save',request_id:crypto.randomUUID(),name:'New labels',base:map,slots:copy,maps:{}};
- for(const id of [null,pending,b])await assert.rejects(()=>call(id,save));
+ for(const id of [null,pending])await assert.rejects(()=>call(id,save));
  await assert.rejects(()=>call(a,{...save,slots:{}}),/Invalid chapter/);
  await assert.rejects(()=>call(a,{...save,base:{}}),/Different chapter/);
  await assert.rejects(()=>call(a,{...save,sourceHTML:'private browser data'}),/Invalid chapter/);
@@ -39,6 +39,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const star={...load,action:'star',basis:first.basis,version:1,request_id:crypto.randomUUID(),option_id:save.request_id};
  await assert.rejects(()=>call(a,{...star,option_id:crypto.randomUUID()}),/Option unavailable/);
  await call(a,star);
+ // A team member who is not an administrator lists, stars and saves too (decision 44).
+ assert.equal((await call(b,load)).options.length,1);
+ assert.equal((await call(b,{...star,version:2,request_id:crypto.randomUUID(),option_id:null})).star,null);
+ assert.equal((await call(b,{...star,version:3,request_id:crypto.randomUUID()})).star,save.request_id);
+ assert.equal((await call(b,{...save,version:4,request_id:crypto.randomUUID(),name:'Member copy'})).options.length,2);
+ assert.deepEqual(await call(b,{...load,action:'status'}),{chapter_options:1,members:1});
  const preview={...load,action:'preview'};
  assert.deepEqual((await call(b,preview)).slots,copy);
  await assert.rejects(()=>call(pending,preview));

@@ -24,7 +24,7 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
  async function as(user,query,args=[]){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user||'']);await db.exec('set role '+(user?'authenticated':'anon'));return db.query(query,args);}
  await db.exec(fs.readFileSync(path.join(root,'supabase/WORDING_SETUP.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(root,'supabase/CHAPTER_OPTIONS_SETUP.sql'),'utf8'));
- await db.query("update workspace_members set role='admin' where user_id=$1",[b]);
+ // The second profile stays an ordinary team member: decision 44 lets it save, load and star.
  const errors=[];
  let queue=Promise.resolve();
  function transaction(task){
