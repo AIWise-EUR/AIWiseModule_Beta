@@ -448,6 +448,14 @@ The author usually knows where new content belongs. Choose that position first, 
     reviews is not a member but a reviewer, kept separately. What a reviewer is (the
     link of decision 11 only, or also an account) is being asked.
 
+45. **Sentences are changed by double-clicking them in the page.** (2026-12-12) The
+    wording options route is the team's way to change a sentence. The chapter fields
+    under Tools (drafts sent through Control Tower) are for what cannot be
+    double-clicked. Checked on C2: 156 of 158 parts can be double-clicked; the two
+    that cannot are the bachelor examples. "Bachelor examples" and "System map" do
+    not overlap with wording options; "Shared text & navigation" does, for nearly
+    all of its 63 items. Not built yet: the overlap is still editable by both routes.
+
 
 
 ### Points for discussion: working together after 2026-12-11
@@ -770,3 +778,5 @@ unsaid, as far as Claude can see. None of it is decided.
   holder's save (decision 29); the three wording installers are one,
   [WORDING_SETUP](../supabase/WORDING_SETUP.md). Owner SQL pending. Open points in the
   [rebuild record](workspace-rebuild.md).
+- 2026-12-12 (Claude) Decision 45: sentences are changed by double-click; the chapter
+  fields are for what cannot be double-clicked. The overlap is not closed yet.
