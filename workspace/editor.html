@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
 <link rel="stylesheet" href="wording-options.css?v=wording-4">
-<link rel="stylesheet" href="editor-shell.css?v=shell-4">
+<link rel="stylesheet" href="editor-shell.css?v=shell-5">
 </head>
 <body data-mode="read" data-recovery-required>
 <header class="lab-banner workspace-recovery">
@@ -29,16 +29,29 @@
 <input type="file" id="recovery-file" accept="application/json,.json" hidden>
 <button type="button" id="recovery-archive">Recovery archive</button>
 <button type="button" id="recovery-restart">Archive and start fresh</button>
-<strong>Previous tools</strong>
-<span>These open in another tab. Drafts and review requests stay separate from editor saves.</span>
-<a id="chapter-fields" href="./#common" target="_blank" rel="noopener">Shared text &amp; navigation ↗</a>
-<a id="example-fields" href="./#studio" target="_blank" rel="noopener">Bachelor examples ↗</a>
-<a id="system-map" href="./#common/map" target="_blank" rel="noopener">System map ↗</a>
+<strong>Chapter drafts</strong>
+<span>Save these fields in this browser and send a chapter for review when ready.</span>
+<button id="chapter-fields">Shared text &amp; navigation</button>
+<button id="example-fields">Bachelor examples</button>
+<button id="system-map">System map</button>
 </div>
 <div id="editor-status" class="editor-pop" popover><strong>Workspace status</strong>
 <p id="local-detail"></p><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
 </header>
 <div id="editor-notice" role="status" hidden></div>
+<dialog id="field-dialog" aria-labelledby="field-title">
+  <div class="field-head"><strong id="field-title"></strong><button id="field-back">Back to editor</button></div>
+  <iframe id="field-frame" title="Chapter draft and preview"></iframe>
+</dialog>
+<dialog id="field-confirm" class="wording-dialog" aria-labelledby="field-question">
+  <h2 id="field-question">Save this chapter draft?</h2>
+  <p>Saving keeps the draft in this browser. Your wording options and team layouts stay separate.</p>
+  <div class="wording-buttons">
+    <button data-stay autofocus>Keep editing</button>
+    <button data-discard>Discard changes</button>
+    <button data-save>Save draft</button>
+  </div>
+</dialog>
 <dialog id="layout-dialog" class="wording-dialog" aria-label="Team layouts"></dialog>
 <dialog id="popup-confirm" class="wording-dialog" aria-labelledby="popup-confirm-title">
   <h2 id="popup-confirm-title">Save your changes?</h2>
@@ -102,7 +115,7 @@
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
-<script src="editor-tools.js?v=2"></script>
+<script src="editor-tools.js?v=3"></script>
 <script src="block-keys.js?v=keys-2"></script>
 <script src="wording-options.js?v=wording-4"></script>
 <script src="recovery-session.js?v=recovery-3"></script>
@@ -115,7 +128,7 @@
 <script src="../lab/contents.js?v=lab-18"></script>
 <script src="../lab/side-area.js?v=lab-20"></script>
 <script src="arrangements.js?v=2"></script>
-<script src="popup-save.js?v=2"></script>
+<script src="popup-save.js?v=3"></script>
 <script src="loading-screen.js?v=1"></script>
 </body>
 </html>

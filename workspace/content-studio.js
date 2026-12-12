@@ -109,7 +109,7 @@
     try {
       if (localStorage.getItem(s.key) !== s.raw) throw Error('This draft changed in another tab. Reload before sending it.');
       s.cancelEditorClose?.(); s.cancelEditorClose = null; s.dialog.classList.remove('cs-closing');
-      if (s.dialog.open) s.dialog.close();
+      if (!s.fieldHost && s.dialog.open) s.dialog.close();
       const panel = s.submitDialog;
       panel.querySelector('[data-cs-submit-name]').value = window.AIWiseControlTower.submissionName();
       panel.querySelector('[data-cs-submit-name]').readOnly = true;
@@ -305,7 +305,7 @@
     const dots = doc.getElementById('carouselDots');
     function selectExample(example) {
       const index = s.items.findIndex(item => item.path === 'c2.examples' && item.example === example);
-      if (index >= 0) selectItem(s, index);
+      if (index >= 0) chooseItem(s, index);
     }
     dots.replaceChildren();
     examples.forEach((_, i) => {
@@ -321,6 +321,10 @@
     showExample(s, Math.min(s.slideIndex, examples.length - 1));
   }
 
+  function chooseItem(s, index, scroll = false) {
+    if (s.fieldHost && s.dialog.open) openEditor(s, index);
+    else selectItem(s, index, scroll);
+  }
   function selectItem(s, index, scroll = false) {
     s.index = Math.max(0, Math.min(index, s.items.length - 1));
     const item = s.items[s.index];
@@ -354,7 +358,7 @@
       });
       empty.hidden = !!matches;
     });
-    for (const chapter of s.isCommon ? common().chapters : ['c2', 'c3']) {
+    for (const chapter of s.fieldHost ? [s.chapter] : s.isCommon ? common().chapters : ['c2', 'c3']) {
       const group = document.createElement('div'); group.setAttribute('role', 'group');
       group.setAttribute('aria-labelledby', 'cs-group-' + chapter);
       const heading = document.createElement('div'); heading.className = 'cs-picker-heading';
@@ -374,7 +378,7 @@
         button.textContent = `${i + 1}. ${title}`;
         button.setAttribute('aria-pressed', String(chapter === s.chapter && i === s.index));
         button.addEventListener('click', () => {
-          if (chapter === s.chapter) { selectItem(s, i, true); closePicker(s, true); }
+          if (chapter === s.chapter) { closePicker(s, true); chooseItem(s, i, true); }
           else { closePicker(s, true); location.hash = s.isCommon ? `#common/${chapter}/${i}` : `#studio/${s.courseId}/${chapter}/${i}`; }
         });
         section.appendChild(button);
@@ -389,10 +393,12 @@
     const doc = s.frame.contentDocument, data = clone(s.source), y = s.frame.contentWindow.scrollY;
     Object.entries(s.values).filter(([path])=>path!=='_studio').forEach(([path, value]) => put(data, path, value));
     data._studio={...(data._studio||{}),[s.chapter]:s.values._studio};
-    s.items=catalogItems(Object.keys(s.values).filter(k=>k!=='_studio'),data);s.catalog[s.chapter]=s.items;
+    // Restored C2 records store the carousel separately. Keep the source order.
+    s.items=catalogItems(s.slotOrder,data);s.catalog[s.chapter]=s.items;
     if (s.requestedPath) {
       const index = s.items.findIndex(item => item.path === s.requestedPath);
       if (index >= 0) s.index = index;
+      else if (s.fieldHost) throw Error('The requested example is unavailable.');
       s.requestedPath = null;
     }
     s.index=Math.min(s.index,s.items.length-1);
@@ -413,7 +419,7 @@
     });
     if (s.chapter === 'c2') connectExampleControls(s);
     window.AIWiseStudioEditing?.examplePreview(s);
-    common().linkExampleHeadings(doc, key => s.openSharedHeading(key));
+    if (!s.fieldHost) common().linkExampleHeadings(doc, key => s.openSharedHeading(key));
     refreshPicker(s); s.frame.contentWindow.scrollTo(0, y);
   }
   function openEditor(s, index) {
@@ -474,7 +480,15 @@
       window.AIWiseStudioEditing.satPanel(s,container,item,field);
     } else container.appendChild(field(value, [], label(item.path)));
     window.AIWiseStudioEditing?.panel(s,container,item);
-    if(!s.dialog.open)s.dialog.showModal(); container.querySelector('input,textarea,select')?.focus({preventScroll: true});
+    if (s.fieldHost) {
+      if (!s.dialog.open) {
+        s.dialog.show();
+        // Opening the side pane changes line wrapping throughout the preview.
+        scrollPreview(s, targetNode(s, s.index)?.id);
+      }
+      s.dialog.querySelector('.cs-editor-body').scrollTop = 0;
+    } else if (!s.dialog.open) s.dialog.showModal();
+    container.querySelector('input,textarea,select')?.focus({preventScroll: true});
   }
   function closeEditor(s) {
     if (!s.dialog.open || s.cancelEditorClose) return;
@@ -584,6 +598,11 @@
     try {
       const doc = s.frame.contentDocument;doc.documentElement.lang=s.locale;
       if (s.isCommon) common().apply(s, openEditor);
+      if (s.fieldHost && s.chapter === 'map') {
+        const style = doc.createElement('style');
+        style.textContent = '[data-cs-shared-labels]{border:0;border-radius:20px;background:#f1eff8;color:#221f33;padding:7px 14px;margin:5px auto;font:550 12px system-ui;cursor:pointer}[data-cs-shared-labels]:hover{background:#e2dcf6}';
+        doc.head.append(style);
+      }
       doc.addEventListener('pointerdown', () => closePicker(s));
       doc.querySelectorAll('.technique-panel').forEach(panel => panel.querySelectorAll('.technique-tab').forEach(tab => {
         tab.tabIndex = 0; tab.setAttribute('role', 'button');
@@ -645,6 +664,7 @@
         else {const next=window.AIWisePreviewSections.destination(href,doc.baseURI,{course:registry().previewCourse(s.isCommon?'common':s.courseId),locale:s.locale,root:new URL('../',location.href)});if(!next){message(s,'This link opens outside the module. Use Open in Beta to follow external resources.');return;}
           const chapter=/aiwise-(c[123])-final\.html$/.exec(next.pathname)?.[1]||(next.pathname.endsWith('aiwise-c1-anatomy-2d.html')?'map':null);
           if(chapter===s.chapter){if(next.hash)scrollPreview(s,decodeURIComponent(next.hash.slice(1)),true);return;}
+          if(s.fieldHost){message(s,'Return to the editor to change chapters.');return;}
           if(chapter&&(s.isCommon||['c2','c3'].includes(chapter)))location.hash=s.isCommon?'#common/'+chapter:'#studio/'+s.courseId+'/'+chapter;
           else location.hash='#beta/current?page='+encodeURIComponent(next.pathname.split('/').slice(-2).join('/')+next.search+next.hash);
         }
@@ -655,6 +675,12 @@
       s.host.querySelectorAll('[data-cs-ready]').forEach(node => node.disabled = false);
       controls(s); selectItem(s, s.index, true);
       if (s.blocked) s.recoveryUI?.open();
+      else if (s.fieldHost) {
+        const labels = s.commonBlocks?.findIndex(b => b.node.hasAttribute('data-common-copy'));
+        const annotation = s.commonBlocks?.findIndex(b => b.node.hasAttribute('data-anatomy-copy'));
+        const index = s.chapter === 'map' ? annotation : labels;
+        openEditor(s, index >= 0 ? index : s.index);
+      }
       else if (s.focusCopy) { const key=s.focusCopy; s.focusCopy=null; s.openSharedHeading(key); }
     } catch { message(s, 'The preview could not be prepared. Reload to try again; saved drafts are unchanged.', true); }
   }
@@ -679,12 +705,14 @@
     if (!window.AIWiseEditorTargets) await load('editor-targets.js?v=editor-targets-v1');
     if (!window.AIWiseStudioEditing?.editText) await load('studio-editing.js?v=editor-targets-v1');
   }
-  async function render(shell, courseId, chapter = 'c2', itemIndex = 0, focusCopy = null) {
+  async function render(shell, courseId, chapter = 'c2', itemIndex = 0, focusCopy = null, fieldHost = null) {
     const isCommon = courseId === 'common', locale=language().current();
     if (isCommon ? !common().chapters.includes(chapter) : !supports(courseId) || !['c2','c3'].includes(chapter)) throw Error('Course editor not connected');
     if (!window.AIWiseEditorTargets || !window.AIWiseStudioEditing?.editText) await editorModules();
     // Common Studio shows one bachelor's examples as read-only context.
-    const context = isCommon ? registry().bachelors()[0].id : courseId, preview = registry().course(registry().previewCourse(context));
+    const selected = fieldHost && registry().course(fieldHost.course);
+    const context = isCommon ? selected?.bachelor || registry().bachelors()[0].id : courseId;
+    const preview = selected || registry().course(registry().previewCourse(context));
     const config = isCommon ? {label: 'AI-Wise Common', source: scopeConfig(context).source} : scopeConfig(courseId), chapterName = chapter.toUpperCase();
     if (!isCommon) adoptEarlierDrafts(courseId, locale);
     shell(isCommon ? 'common' : 'studio', config.label, `<p>${chapterName} ${isCommon ? 'shared content · Course examples are read-only.' : 'examples · Shown in ' + registry().coursesOf(courseId).map(c => c.name.replace(/[&<>"']/g, '')).join(', ') + ' · Common content is read-only.'} Drafts stay in this browser. Saving does not update Beta or Published.</p><p data-cs-coverage></p><p data-cs-example-context></p><p><a href="${betaURL(chapter,preview.id,locale)}" target="_blank" rel="noopener">Open ${chapterName} in Beta ↗</a></p>`, `
@@ -734,8 +762,17 @@
         </dialog>
       </div>`, false);
     const host = document.getElementById('cs-studio');
-    const s = session = {host, courseId, chapter, isCommon, locale, config, key: language().draftKey(courseId,chapter,locale), frame: host.querySelector('iframe'), dialog: host.querySelector('.cs-editor'), submitDialog: host.querySelector('.cs-submit-dialog'),
+    const s = session = {host, fieldHost, courseId, chapter, isCommon, locale, config, key: language().draftKey(courseId,chapter,locale), frame: host.querySelector('iframe'), dialog: host.querySelector('.cs-editor'), submitDialog: host.querySelector('.cs-submit-dialog'),
       abort: new AbortController(), index: typeof itemIndex === 'string' ? 0 : itemIndex, requestedPath: typeof itemIndex === 'string' ? itemIndex : null, focusCopy, slideIndex: 0, raw: null, blocked: false, storageRead: false, ready: false};
+    if (fieldHost) {
+      fieldHost.bind({
+        leave() {
+          if (s.storageBusy || s.submitting || s.recoveryUI?.isBusy?.() || s.submitDialog.open || s.recoveryUI?.hasChanges?.()) return 'busy';
+          return dirty() ? 'dirty' : 'clean';
+        },
+        async save() { await save(s); return !dirty() && session === s; }
+      });
+    }
     s.openSharedHeading = key => {
       if (!common().headingKeys.includes(key)) return;
       if (!s.isCommon) { location.hash = `#common/${s.chapter}/labels/${key}`; return; }
@@ -747,10 +784,11 @@
       input?.focus();
       input?.scrollIntoView({block:'center'});
     };
-    s.openCourseSlot = path => {
+    s.openCourseSlot = fieldHost ? null : path => {
       if (['c3.template_compare.md','c3.template_compare.xml'].includes(path)) location.hash = `#studio/${context}/${chapter}/${path}`;
     };
     host.querySelector('[data-cs-language]').value=locale;
+    if (fieldHost) host.querySelector('[data-cs-language]').disabled = true;
     host.querySelector('[data-cs-language]').onchange=event=>{
       if(!window.AIWiseContentStudio.canLeave()){event.target.value=locale;return;}
       const next=event.target.value;window.AIWiseContentStudio.dispose();history.replaceState(null,'',language().url(location.href,next));render(shell,courseId,chapter,s.index);
@@ -811,6 +849,7 @@
         if (!valid(value, value)) throw Error('Unsupported source');
         s.base[path] = clone(value);
       });
+      s.slotOrder = slots;
       s.items = catalogItems(slots, data);
       if (!s.items.length) throw Error('No course items');
       s.index = Math.min(s.index, s.items.length - 1);
@@ -899,7 +938,8 @@
       common()?.syncTranslation(s);
       languageStatus();
       s.saved = clone(s.values); message(s, status, s.blocked);
-      s.storageActions=[...host.querySelectorAll('.cs-status')].map(node=>{
+      const statuses = fieldHost ? [host.querySelector('.cs-status')] : [...host.querySelectorAll('.cs-status')];
+      s.storageActions=statuses.map(node=>{
         const holder=document.createElement('div');node.after(holder);
         return storage().actions(holder,{exportWork:()=>exportWork(s),retry:()=>archiveAndRetry(s)});
       });
@@ -916,20 +956,28 @@
         button.disabled = true;
         try {
           if (!canSubmit(s)) throw Error('Save your latest changes before sending this chapter.');
+          s.submitting = true;
           const result = await (s.isCommon ? window.AIWiseControlTower.submitCommonDraft : window.AIWiseControlTower.submitStudioDraft)({course:s.courseId, chapter:s.chapter, locale:s.locale, sourceRelease:s.reviewedSource,
             courseName:s.config.label, raw:s.raw, slots:s.saved, baseSlots:s.base, baseRelease:s.baseRelease,
             summary:submission.querySelector('[data-cs-submit-summary]').value,
             name:submission.querySelector('[data-cs-submit-name]').value});
           if (session !== s) return;
-          submission.close(); location.hash = '#tower/request/' + result.id;
+          submission.close();
+          if (fieldHost) {
+            fieldHost.submitted(result.id);
+            submission.querySelector('[data-cs-submit-summary]').value = '';
+          }
+          else location.hash = '#tower/request/' + result.id;
         } catch (error) {
           submission.querySelector('[data-cs-submit-error]').textContent = error.message || 'The request could not be saved. Your draft has been preserved.';
+        } finally {
+          s.submitting = false;
           button.disabled = false;
         }
       });
-      host.querySelector('[data-cs-prev]').addEventListener('click', () => selectItem(s, s.index - 1, true));
+      host.querySelector('[data-cs-prev]').addEventListener('click', () => chooseItem(s, s.index - 1, true));
       host.querySelector('[data-cs-edit]').addEventListener('click',()=>openEditor(s,s.index));
-      host.querySelector('[data-cs-next]').addEventListener('click', () => selectItem(s, s.index + 1, true));
+      host.querySelector('[data-cs-next]').addEventListener('click', () => chooseItem(s, s.index + 1, true));
       const trigger = host.querySelector('#cs-example'), menu = host.querySelector('#cs-examples-menu');
       const openPicker = () => { s.cancelPickerClose?.(); s.cancelPickerClose = null; menu.classList.remove('cs-closing'); menu.inert = false; menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); const search = menu.querySelector('input'); if (search) { search.value = ''; search.dispatchEvent(new Event('input')); search.focus({preventScroll: true}); } menu.scrollTop = 0; };
       trigger.addEventListener('click', () => trigger.getAttribute('aria-expanded') === 'true' ? closePicker(s) : openPicker());
@@ -947,11 +995,12 @@
       menu.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
       host.querySelector('.cs-picker').addEventListener('focusout', e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) closePicker(s); });
       document.addEventListener('pointerdown', e => { if (!host.querySelector('.cs-picker').contains(e.target)) closePicker(s); }, {signal: s.abort.signal});
-      setupEditorResize(s);
+      if (!fieldHost) setupEditorResize(s);
       host.querySelectorAll('[data-cs-close]').forEach(button => button.addEventListener('click', () => closeEditor(s)));
       s.dialog.addEventListener('cancel', e => { e.preventDefault(); closeEditor(s); });
       s.dialog.addEventListener('close', () => {
         s.feedback?.();s.feedback=null;
+        if (fieldHost && session === s && !s.dialog.open) selectItem(s, s.index, true);
         // A queued close event must not steal focus from a picker the user has already reopened.
         const active = document.activeElement;
         if (session === s && (active === document.body || s.dialog.contains(active)))

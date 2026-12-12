@@ -29,16 +29,55 @@
       hideNotice = setTimeout(() => { notice.hidden = true; }, 6500);
     }
   }).observe(team, {childList:true});
-  $('recovery-menu').addEventListener('beforetoggle', e => {
-    const lab = window.AIWiseLab;
-    if (e.newState !== 'open' || !lab?.state.model || !$('chapter-fields')) return;
-    const {language, chapter} = lab.state;
-    const root = './?lang=' + language + '#';
-    $('chapter-fields').href = root + 'common/' + chapter;
-    $('system-map').href = root + 'common/map';
-    $('example-fields').hidden = chapter === 'c1';
-    $('example-fields').href = root + 'studio/' + lab.bachelor().id + '/' + chapter;
-  });
+  const dialog = $('field-dialog'), frame = $('field-frame'), confirm = $('field-confirm');
+  if (dialog) {
+    const lab = () => window.AIWiseLab;
+    const host = () => frame.contentWindow?.AIWiseFieldHost;
+    const menu = $('recovery-menu');
+    menu.addEventListener('beforetoggle', e => {
+      if (e.newState !== 'open') return;
+      const state = lab()?.state;
+      $('example-fields').hidden = !state || state.chapter === 'c1';
+      for (const id of ['chapter-fields','example-fields','system-map']) $(id).disabled = !state?.model;
+    });
+    function open(type, slot) {
+      const {state, bachelor} = lab();
+      if (!state.model || dialog.open) return;
+      const scope = type === 'examples' ? bachelor().id : 'common';
+      const chapter = type === 'map' ? 'map' : state.chapter;
+      const url = new URL('field-editor.html', location.href);
+      url.search = new URLSearchParams({scope,chapter,lang:state.language,course:state.course,slot:slot || ''});
+      const title = type === 'map' ? 'System map' : chapter.toUpperCase() + ' · ' +
+        (type === 'examples' ? bachelor().name + ' examples' : 'Shared text & navigation');
+      $('field-title').textContent = title + ' · ' + state.language.toUpperCase();
+      frame.src = url.href;
+      dialog.showModal();
+    }
+    $('example-fields').onclick = () => open('examples');
+    $('chapter-fields').onclick = () => open('shared');
+    $('system-map').onclick = () => open('map');
+    function finish() {
+      dialog.close();
+      frame.removeAttribute('src');
+    }
+    function back() {
+      if (!dialog.open || confirm.open) return;
+      const guard = host()?.leave();
+      if (guard === 'busy') return;
+      if (guard === 'dirty') confirm.showModal();
+      else finish();
+    }
+    $('field-back').onclick = back;
+    dialog.oncancel = e => { e.preventDefault(); back(); };
+    confirm.querySelector('[data-stay]').onclick = () => confirm.close();
+    confirm.querySelector('[data-discard]').onclick = () => { confirm.close(); finish(); };
+    confirm.querySelector('[data-save]').onclick = async () => {
+      confirm.close();
+      const current = host();
+      if (current && await current.save() && host() === current && current.leave() === 'clean') finish();
+    };
+    window.AIWiseFields = {back, openExample:slot => open('examples',slot)};
+  }
   $('recovery-menu').addEventListener('click', e => {
     if (e.target.closest('button')) $('recovery-menu').hidePopover();
   });

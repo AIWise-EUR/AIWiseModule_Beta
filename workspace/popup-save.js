@@ -40,6 +40,9 @@
       visit = {block, parts, initial:signature(state.ops), ops:structuredClone(state.ops),
         scopes:new Map(state.scopes), restoreHistory:hub.popupCheckpoint()};
     }
+    for (const button of state.box.querySelectorAll('[data-example-fields]')) {
+      button.onclick = () => window.AIWiseFields.openExample(button.dataset.exampleFields);
+    }
     const row = state.box.ownerDocument.createElement('div');
     row.className = 'save-row';
     row.innerHTML = '<span role="status"></span><button type="button" data-cancel>Cancel</button><button type="button" data-save>Save</button>';
@@ -101,9 +104,12 @@
   lab.on('edits',paint);
   lab.on('loading',end);
   new MutationObserver(paint).observe(document.querySelector('#recovery-status'),{childList:true,attributes:true});
-  // Complex examples still need their typed fields and chapter submission flow.
+  // Fall back to the standalone form if the host is still cached.
   // Resolve against Workspace, as the popup itself lives inside the module frame.
   function specialField(item) {
+    if (window.AIWiseFields) return '<p class="wording">' + lab.escape(lab.clip(item.text || 'Empty example',160)) +
+      '</p><button class="reset" data-example-fields="' + lab.escape(item.slot) +
+      '">Edit example fields</button><p class="note">Saved separately as a chapter draft in this browser.</p>';
     const url = new URL('./', window.location.href);
     url.searchParams.set('lang', state.language);
     url.hash = 'studio/' + lab.bachelor().id + '/' + state.chapter + '/' + encodeURIComponent(item.slot);

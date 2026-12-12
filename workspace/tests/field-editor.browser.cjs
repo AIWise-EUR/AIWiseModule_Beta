@@ -1,0 +1,135 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const server=http.createServer((req,res)=>{
+ let p=new URL(req.url,'http://localhost').pathname;if(p.endsWith('/'))p+='index.html';
+ const file=path.join(root,p);if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+ try{res.setHeader('Content-Type',({'.svg':'image/svg+xml','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'})[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+ const page=await browser.newPage({viewport:{width:1380,height:850}});
+ const errors=[];
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e);});
+ page.setDefaultTimeout(8000);
+ // Build the translation seed from the same slot catalog as a fresh chapter.
+ const source=require('../../course-specific/aws1/course-specific-content_aws1.json');
+ const html=fs.readFileSync(path.join(root,'common/aiwise-c3-final.html'),'utf8');
+ const slots=Object.fromEntries([...html.matchAll(/data-slot="([^"]+)"/g)].map(([,key])=>
+  [key,key.split('.').reduce((obj,name)=>obj?.[name],source)]));
+ await page.route('**/*',route=>{
+  const u=new URL(route.request().url());
+  if(u.pathname==='/rest/v1/workspace_content_sources' && u.searchParams.get('course')==='eq.psychology' &&
+     u.searchParams.get('locale')==='eq.nl')return route.fulfill({json:[{course:'psychology',chapter:'c3',locale:'nl',slots}]});
+  if(u.pathname.startsWith('/rest/v1/'))return route.fulfill({json:[]});
+  if(u.origin!==origin)return route.abort();
+  if(u.pathname==='/workspace/auth.js')return route.fulfill({contentType:'text/javascript',body:`
+   window.AIWiseAuth={snapshot:()=>({status:'member',role:'admin',user:{id:'fixture',displayName:'Alex'}}),
+    subscribe(fn){fn(this.snapshot());window.disconnect=()=>fn({status:'access-error'});this.refresh=()=>fn(this.snapshot());window.revoke=()=>fn({status:'signed-out'});return ()=>{};}};`});
+  if(u.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:`
+   const chain=(data=[])=>new Proxy({then:resolve=>Promise.resolve({data,error:null}).then(resolve)},
+    {get:(target,key)=>key==='then'?target.then:()=>chain(data)});
+   window.AIWiseBackend={getClient:async()=>({
+     from:table=>chain(table==='workspace_content_sources'?[{}]:[]),
+     rpc(name,args){
+      if(name==='workspace_studio_capabilities')return chain({blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1});
+      if(name.startsWith('workspace_submit_')){window.submitted=args;return chain('test-request');}
+      return chain(name==='workspace_role'?'admin':[]);
+     }
+   })};`});
+  return route.continue();
+ });
+ const field=page.frameLocator('#field-frame');
+ const input=field.locator('.cs-editor[open] .cs-fields :is(input:not([type]),input[type=text],textarea)').first();
+ const open=async id=>{
+  await page.click('#recovery-menu-open');
+  await page.click('#'+id);
+  await input.waitFor();
+ };
+ const back=()=>page.click('#field-back');
+ const closed=()=>page.locator('#field-dialog').waitFor({state:'hidden'});
+ const stored=key=>page.evaluate(k=>localStorage.getItem(k),key);
+ const shot=async name=>{if(process.env.FIELD_SHOTS)await page.waitForTimeout(700);if(process.env.FIELD_SHOTS)await page.screenshot({path:path.join(process.env.FIELD_SHOTS,name+'.png')});};
+ try{
+  await page.goto(origin+'/workspace/editor.html?page=c2&mode=edit');
+  await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c2' && document.querySelector('#recovery-status').textContent.startsWith('Recovery saved'));
+  await open('example-fields');
+  await shot('fields-example');
+  const title=await input.inputValue()+' test';
+  await input.fill(title);
+  await field.locator('body').evaluate(()=>window.disconnect());
+  assert.equal(await input.isVisible(),false);
+  await field.getByRole('button',{name:'Retry'}).click();
+  assert.equal(await input.inputValue(),title);
+  await field.locator('[data-cs-next]').click();
+  assert.notEqual(await input.inputValue(),title);
+  await field.locator('[data-cs-prev]').click();
+  assert.equal(await input.inputValue(),title);
+  await back();await page.click('#field-confirm [data-stay]');
+  await back();await page.click('#field-confirm [data-save]');await closed();
+  const key='aiwise_content_studio_psychology_c2_v1';
+  const saved=await stored(key);
+  assert.ok(saved?.includes(title));
+  await open('example-fields');
+  assert.equal(await input.inputValue(),title);
+  await input.fill('Discard me');
+  // A save in another tab must leave both versions intact.
+  const other=JSON.stringify({...JSON.parse(saved),savedAt:'2026-12-12T00:00:00Z'});
+  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[key,other]);
+  await back();await page.click('#field-confirm [data-save]');
+  await field.locator('#cs-studio > .cs-status[data-error=true]').waitFor();
+  assert.equal(await input.inputValue(),'Discard me');
+  assert.equal(await stored(key),other);
+  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[key,saved]);
+  await input.press('Escape');await page.click('#field-confirm [data-discard]');await closed();
+  assert.equal(await stored(key),saved);
+  await open('system-map');
+  await shot('fields-map');
+  const label=await input.inputValue()+' changed';
+  await input.fill(label);await field.locator('[data-cs-save]').click();
+  await field.locator('.cs-status').first().filter({hasText:'Draft saved'}).waitFor();
+  assert.ok((await stored('aiwise_common_studio_map_v1')).includes(label));
+  assert.equal(await field.locator('body').evaluate(()=>window.submitted),undefined);
+  await field.locator('[data-cs-submit]').click();
+  await field.locator('[data-cs-submit-summary]').fill('Test map annotation');
+  await field.locator('.cs-submit-dialog [type=submit]').click();
+  await field.locator('#field-status a').waitFor();
+  const submission=await field.locator('body').evaluate(()=>window.submitted);
+  assert.equal(submission.p_chapter,'map');
+  assert.equal(submission.p_course,'common');
+  assert.equal(submission.p_locale,'en');
+  assert.ok(JSON.stringify(submission.p_slots).includes(label));
+  await back();await closed();
+  await open('system-map');assert.equal(await input.inputValue(),label);
+  await page.setViewportSize({width:390,height:790});
+  await shot('fields-mobile');
+  await field.locator('.cs-editor-head [data-cs-close]').click();
+  await field.locator('[data-cs-edit]').click();await input.waitFor();
+  await back();await closed();
+  await page.setViewportSize({width:1380,height:850});
+  await open('chapter-fields');
+  assert.match(await field.locator('.cs-fields').innerText(),/Shared headings/);
+  await field.locator('body').evaluate(()=>window.revoke());
+  await field.getByText(/Administrator access required/).waitFor();
+  await back();await closed();
+  await page.goto(origin+'/workspace/editor.html?page=c3&lang=nl&course=psychology.aws1&mode=edit&launch=1');
+  await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c3');
+  await page.evaluate(()=>AIWiseFields.openExample('c3.amd_example'));
+  await input.waitFor();
+  assert.equal(await field.locator('[data-cs-language]').inputValue(),'nl');
+  assert.match(await field.locator('#cs-editor-title').innerText(),/A.?M.?D|adopt/i);
+  await input.fill('Dutch example draft');
+  await back();await page.click('#field-confirm [data-save]');await closed();
+  assert.ok((await stored('aiwise_content_studio_psychology_c3_nl_v1')).includes('Dutch example draft'));
+  assert.equal(await stored('aiwise_content_studio_psychology_c3_v1'),null);
+  assert.deepEqual(errors,[]);
+  console.log('PASS field editor: navigation, save, discard, map, shared copy, mobile preview, access changes, review submission, Dutch example');
+ } catch(e){
+  console.error((await field.locator('body').innerText({timeout:800}).catch(()=>'' )).slice(0,600));
+  await shot('fields-error');
+  throw e;
+ } finally {await browser.close();server.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

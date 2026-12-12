@@ -14,7 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
-| Editor integration | Home, sidebar and course launchers unified. Previous Studio drafts, structured examples and review requests remain separate. |
+| Editor integration | Chapter drafts and review requests open in the Editor. Browser drafts remain separate from team wording and layout options. |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
@@ -243,3 +243,26 @@ Tools in the editor links to the system map, interface wording and prior
 chapter forms. Complex examples open their specific form in another tab.
 These forms still use their own draft and submission process. No conversion
 to wording options, SQL changes or student publication in this step.
+
+### 2026-12-12 · Chapter fields in the Editor
+
+The verified local backup is `../backups/pre-editor-fields-a759012.bundle`.
+The starting commit is `a759012`. Revert the integration commit to restore
+the previous launchers. Draft keys and record formats are unchanged.
+
+Tools opens bachelor examples, shared text and navigation, and the system
+map without leaving the current editing session. A complex example in the
+wording popup opens its specific slot. A same-origin frame isolates the
+existing chapter renderer and administrator checks from the parent editor.
+On narrow screens Preview and Edit fields switch between the two panes.
+
+Save draft persists a browser copy. Send for review uses the existing
+chapter submission flow. These changes do not migrate drafts into team
+options or change the approval process, database or published site.
+
+The repository suite passed. Browser tests with simulated accounts and
+server responses covered chapter fields, shared courses, wording options
+and recovery. The field test covers English and Dutch, restoring a C2
+draft in catalog order, cross-tab conflicts, cancelled edits, access
+rechecks, a narrow screen and a simulated map submission. No review
+request was written to the live database.

@@ -82,7 +82,12 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.inputValue('#lab-course'),'pedagogical-sciences.inleiding|nl');
   assert.equal(new URL(page.url()).searchParams.has('launch'),false);
   await page.click('#recovery-menu-open');
-  assert.equal(await page.getAttribute('#example-fields','href'),'./?lang=nl#studio/pedagogical-sciences/c3');
+  await page.click('#example-fields');
+  const launched = new URL(await page.getAttribute('#field-frame','src'));
+  assert.equal(launched.searchParams.get('scope'),'pedagogical-sciences');
+  assert.equal(launched.searchParams.get('lang'),'nl');
+  assert.equal(launched.searchParams.get('chapter'),'c3');
+  await page.click('#field-back');
   await page.goto(origin+'/workspace/editor.html?page=c2&course=psychology.aws1'+launch);
   await ready('c2');await saved();
   assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse hersteltekst');

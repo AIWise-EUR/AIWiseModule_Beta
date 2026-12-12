@@ -207,8 +207,12 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>{const a=AIWiseLab,i=a.hub.items().find(i=>i.slot==='c3.amd_example');a.hub.select(i.index,true);});
  const popup=page.frameLocator('#lab-frame').locator('[data-lab-popup]');
  await popup.locator('[data-current] [data-bachelor="psychology"]').click();
- const fields=popup.locator('[data-current] a[target="_blank"]');
- assert.equal(await fields.getAttribute('href'),origin+'/workspace/?lang=en#studio/psychology/c3/c3.amd_example');
+ await popup.locator('[data-current] [data-example-fields]').click();
+ const address=new URL(await page.getAttribute('#field-frame','src'));
+ assert.equal(address.searchParams.get('slot'),'c3.amd_example');
+ assert.equal(address.searchParams.get('scope'),'psychology');
+ await page.click('#field-back');
+ assert.ok(await popup.locator('[data-current] [data-example-fields]').isVisible());
  assert.deepEqual(errors,[]);
  console.log('PASS wording browser: explicit new/overwrite/star, no auto-star, refreshed server state, conflict recovery, missing SQL gates, no page errors.');
  }finally{await browser.close();server.close();}
