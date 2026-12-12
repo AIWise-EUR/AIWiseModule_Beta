@@ -8,9 +8,10 @@
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
 <link rel="stylesheet" href="wording-options.css?v=wording-2">
+<link rel="stylesheet" href="editor-shell.css?v=shell-1">
 </head>
 <body data-mode="read" data-recovery-required>
-<div class="lab-banner workspace-recovery"><strong>AI-Wise Workspace</strong> · Editor preview
+<div class="lab-banner workspace-recovery"><a class="editor-home" href="./"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>Home</a><strong>AI-Wise Workspace</strong> · Editor preview
 <span id="recovery-status" role="status">Opening recovery storage…</span>
 <span>Recovery copies stay in this browser. They are not shared or published.</span>
 <button type="button" id="recovery-export">Export recovery copy</button>
@@ -18,8 +19,7 @@
 <input type="file" id="recovery-file" accept="application/json,.json" hidden>
 <button type="button" id="recovery-archive">Recovery archive</button>
 <button type="button" id="recovery-restart">Archive and start fresh</button>
-<a href="closing.html" target="_blank" rel="noopener">Closing &amp; archive</a>
-<a href="./">Workspace home</a></div>
+<a href="closing.html" target="_blank" rel="noopener">Closing &amp; archive</a></div>
 <div class="wording-toolbar"><button id="layout-open" type="button" disabled>Team layouts</button><button id="wording-open" type="button">Team wording options</button><button id="wording-reload" type="button">Refresh team wording</button><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
 <dialog id="layout-dialog" class="wording-dialog" aria-label="Team layouts"></dialog>
 <dialog id="wording-dialog" class="wording-dialog" aria-label="Team wording options"></dialog>
@@ -50,7 +50,9 @@
 <button type="button" id="lab-tab" class="lab-tab" aria-label="Show the controls" title="Show the controls" hidden></button>
 <main class="lab-main">
   <aside class="lab-side" id="lab-side" aria-label="Side menu" hidden></aside>
-  <iframe id="lab-frame" title="Module page"></iframe>
+  <iframe id="lab-frame" title="Module page" data-loading></iframe>
+  <!-- Shown while the frame loads. The thick line is a mask that follows the pen; the status text in the controls says the same in words. -->
+  <div class="editor-loading" aria-hidden="true"><svg viewBox="0 0 521 229"><mask id="editor-pen" maskUnits="userSpaceOnUse" x="0" y="0" width="521" height="229"><path pathLength="1" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" d="M250 54 L204 56 L178 72 L160 96 L146 110 L134 132 L131 160 L140 180 L166 188 L192 184 L214 173 L40 170 L37 160 L52 146 L82 133 L122 121 L152 112 L216 109 L236 118 L246 108 L257 112 L250 122 L238 134 L262 138 L294 114 L279 120 L272 131 L281 133 L291 121 L295 129 L303 133 L312 130 L350 91 L334 106 L324 120 L318 136 L314 153 L340 120 L346 132 L357 132 L367 122 L375 114 L377 126 L383 132 L392 127 L399 116 L407 120 L411 130 L421 133 L432 126 L441 116 L450 109 L457 116 L455 128 L445 140 L426 152"/></mask><image href="../common/assets/erasmus-logo.png" width="521" height="229" mask="url(#editor-pen)"/></svg></div>
 </main>
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
 <script src="supabase-config.js"></script>

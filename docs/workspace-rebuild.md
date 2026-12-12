@@ -179,3 +179,14 @@ and Course Profiler. The entry screen opens sign-in and registration separately.
 Invitation and confirmation pages use the same account styles. The dashboard
 destinations, Supabase authentication and student site are unchanged.
 The previous dashboard release is `ec079bf`. The sidebar and sign-in changes require no new SQL.
+
+### 2026-12-12 · Editor Home button and loading screen (Claude)
+
+The editor banner starts with a dark Home button to the Workspace dashboard; the
+"Workspace home" link at the end of the row is gone. While the module page loads
+(first open, course, language or chapter change) the Erasmus logo is written over
+the empty frame and repeats until the page is ready. It is a mask line over
+`common/assets/erasmus-logo.png` in `workspace/editor.html`, styled in
+`workspace/editor-shell.css`, and follows the frame's existing `data-loading`
+mark, so `lab/` is unchanged. With reduced motion the logo shows without
+movement. No SQL.
