@@ -7,7 +7,7 @@
 <title>AI-Wise Workspace</title>
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
-<link rel="stylesheet" href="wording-options.css?v=wording-2">
+<link rel="stylesheet" href="wording-options.css?v=wording-3">
 <link rel="stylesheet" href="editor-shell.css?v=shell-2">
 </head>
 <body data-mode="read" data-recovery-required>
@@ -22,6 +22,16 @@
 <a href="closing.html" target="_blank" rel="noopener">Closing &amp; archive</a></div>
 <div class="wording-toolbar"><button id="layout-open" type="button" disabled>Team layouts</button><button id="wording-open" type="button">Team wording options</button><button id="wording-reload" type="button">Refresh team wording</button><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
 <dialog id="layout-dialog" class="wording-dialog" aria-label="Team layouts"></dialog>
+<dialog id="popup-confirm" class="wording-dialog" aria-labelledby="popup-confirm-title">
+  <h2 id="popup-confirm-title">Save your changes?</h2>
+  <p data-message></p>
+  <div class="wording-buttons">
+    <button type="button" data-stay autofocus>Keep editing</button>
+    <button type="button" data-keep>Keep locally</button>
+    <button type="button" data-revert>Discard changes</button>
+    <button type="button" data-share>Save</button>
+  </div>
+</dialog>
 <dialog id="wording-dialog" class="wording-dialog" aria-label="Team wording options"></dialog>
 <!-- The lab's own controls float over the page and can be dragged anywhere (owner, 2026-12-10). On a narrow screen they stay as bars. -->
 <div class="lab-dock" id="lab-dock">
@@ -58,15 +68,16 @@
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
 <script src="block-keys.js?v=keys-1"></script>
-<script src="wording-options.js?v=wording-3"></script>
-<script src="recovery-session.js?v=recovery-2"></script>
+<script src="wording-options.js?v=wording-4"></script>
+<script src="recovery-session.js?v=recovery-3"></script>
 <script src="../lab/group-model.js?v=lab-8"></script>
-<script src="../lab/group-view.js?v=lab-39"></script>
+<script src="../lab/group-view.js?v=lab-40"></script>
 <script src="../lab/actions.js?v=lab-17"></script>
 <script src="../lab/course-menu.js?v=lab-1"></script>
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/contents.js?v=lab-18"></script>
 <script src="../lab/side-area.js?v=lab-20"></script>
-<script src="arrangements.js?v=1"></script>
+<script src="arrangements.js?v=2"></script>
+<script src="popup-save.js?v=1"></script>
 </body>
 </html>

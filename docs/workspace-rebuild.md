@@ -13,6 +13,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
+| Editor popup | Explicit team Save, local recovery status, Cancel and close confirmation for edits |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
@@ -190,3 +191,15 @@ the empty frame and repeats until the page is ready. It is a mask line over
 `workspace/editor-shell.css`, and follows the frame's existing `data-loading`
 mark, so `lab/` is unchanged. With reduced motion the logo shows without
 movement. A load that finishes within 0.8 seconds shows no logo. No SQL.
+
+### 2026-12-12 · Popup saves
+
+The editor alone loads popup-save.js. Cancel restores the opening draft,
+including local wording and style changes made before opening. The close
+button and Escape offer to save, keep locally, discard or continue editing
+when changes are present. Other navigation keeps browser recovery.
+Save opens the existing wording choices for each edited part in order.
+Each confirmed save commits independently. New options start unstarred,
+and overwriting preserves the existing star. A failed save retains local
+edits. Added parts use the full chapter layout dialog. Formatting and local
+scope changes remain browser-only. No SQL or student site change.

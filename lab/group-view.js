@@ -409,6 +409,14 @@
     .part[data-current] { background: rgba(255, 255, 255, .46); }
     /* The styles of the chosen part stay in view at the foot of the window while its parts scroll. */
     .styles { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+    .save-row { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:0 20px 16px; }
+    .save-row span { flex:1 1 100px; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+    .save-row button { padding:9px 16px; background:var(--pill); border:0; border-radius:99px; font-size:14px; font-weight:550; }
+    .save-row [data-save] { background:var(--dark); color:white; }
+    .save-row button:disabled { opacity:.45; cursor:default; }
+    .save-row button:enabled:hover { background:#ddd7ed; color:var(--dark); }
+    .box:has(.save-row) { overflow:auto; }
+    .box:has(.save-row) .body { min-height:90px; }
     .styles .label { margin: 0; color: var(--dark); font-size: 13px; }
     .styles .note, .styles .reset { grid-column: 1 / -1; margin: 0; justify-self: start; }
     @media (max-height: 480px) { .box { display: block; overflow: auto; } .body { overflow: visible; } }
@@ -612,7 +620,7 @@
     });
     shadow.addEventListener('click', event => {
       const item = picked(), style = event.target.closest('[data-look]'), scope = event.target.closest('[data-scope]');
-      if (event.target.closest('[data-close]')) return close();
+      if (event.target.closest('[data-close]')) return requestClose();
       const chosen = event.target.closest('[data-bachelor]');
       if (item && chosen) {
         // The bachelor is asked once per visit; after that the window opens on the bachelor in use.
@@ -692,7 +700,7 @@
     });
     doc.addEventListener('keydown', event => {
       if (state.mode !== 'edit') return;
-      if (event.key === 'Escape' && state.selected !== null) { close(); return; }
+      if (event.key === 'Escape' && state.selected !== null) { event.preventDefault(); requestClose(); return; }
       if (event.key !== 'Enter' || host.contains(event.target)) return;
       const at = itemAt(event.target);
       if (at !== null) { event.preventDefault(); select(at, true); }
@@ -841,7 +849,7 @@
     const item = state.editing && picked(), host = state.host; if (!host) return;
     if (host.hidden) state.windowPosition = null;
     host.hidden = host.inert = !item;
-    if (!item) { state.shown = null; return; }
+    if (!item) { state.shown = null; window.AIWisePopup?.end(); return; }
     const box = state.box, block = wholeOf(item), parts = partsOf(block), differing = parts.filter(part => part.scope === 'bachelor').length, common = parts.length - differing;
     state.range = null;
     // Redrawn for the same block, the window stays where the author has scrolled it.
@@ -850,7 +858,7 @@
       + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
-      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWiseWording ? ' Typing stays in browser recovery. Use Team wording options to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
+      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWisePopup ? ' Save shares wording. Formatting stays in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Team wording options to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
     box.querySelectorAll('textarea').forEach(field => {
       const part = items()[field.dataset.item];
@@ -860,6 +868,7 @@
     const section = box.querySelector('[data-part="' + item.index + '"]');
     section.setAttribute('data-current', '');
     state.shown = block; state.jump = false;
+    window.AIWisePopup?.mount(block, parts);
     window.AIWiseKeys?.enter(item);
     place();
     // The window starts at the part that was opened, just below its own title bar.
@@ -909,6 +918,9 @@
     render(); state.later?.();
     if (editing) focusWindow();
     emit('select');
+  }
+  function requestClose() {
+    if (!window.AIWisePopup?.confirmClose()) close();
   }
   function close(restoreFocus = true) {
     const returnTo = picked()?.node, wasEditing = state.editing;
@@ -1161,7 +1173,7 @@
     moor();
   }
   // Escape closes the window from the lab's own controls too, not only from inside the page.
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.editing && !document.querySelector('dialog[open]')) close(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.editing && !document.querySelector('dialog[open]')) { event.preventDefault(); requestClose(); } });
   // The frame can also move by itself: a reader may follow the page's own links. The lab follows, and keeps the course fixed.
   frame.addEventListener('load', () => {
     let where;
@@ -1186,6 +1198,18 @@
   function adoptPiece(piece) { piece.section = state.model.sections.find(section => section.node.contains(piece.node)) || null; state.model.pieces.push(piece); return piece; }
   // What actions.js needs from the hub.
   const hub = {layoutDraft: true, dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, partsOf, originalWords, whoOf, placeOf, select, close, preview, say, emit,
+    // Preserve history from before the popup, including a pending Redo.
+    popupCheckpoint() {
+      flushHistory();
+      const count = history.past.length, future = history.future.slice();
+      return () => {
+        history.pending = null;
+        history.past.length = count; history.future = future;
+        history.current = snapshot();
+        history.restoring = true; emit('edits'); history.restoring = false;
+        historyControls();
+      };
+    },
     // Stage 3. A decision on a proposal is not a step of the author's own history: Undo does not cross it.
     forget() { flushHistory(); history.past = []; history.future = []; history.current = snapshot(); historyControls(); },
     // Reads the page again where it stands, so the list is replayed.

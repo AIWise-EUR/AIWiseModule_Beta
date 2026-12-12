@@ -84,6 +84,68 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  assert.equal(await page.evaluate(()=>__rows[0].options[1].words[0]),'Local after loss');
  assert.ok(await page.evaluate(()=>__requests.filter(r=>r.action==='save').at(-1).lease==='mine'));
  assert.deepEqual(errors,[]);
+ // Test the popup in a fresh browser recovery session, using the same fake server.
+ await page.goto('about:blank');
+ await page.addInitScript(()=>{if(window===top)localStorage.removeItem('aiwise_workspace_editor_recovery_v1');});
+ await page.addInitScript(()=>{window.__keys=true;});
+ await page.goto(origin+'/workspace/editor.html?page=c2&mode=edit');
+ const ready=()=>page.waitForFunction(()=>AIWiseLab.state.model&&!document.querySelector('#lab-frame').hasAttribute('data-loading')&&document.body.hasAttribute('data-recovery-ready'));
+ await ready();
+ const selectCard=async()=>{
+  await page.evaluate(()=>{const l=AIWiseLab,i=l.hub.items().find(i=>i.node.matches('.fn-card-title'));l.hub.select(i.index,true);});
+  await page.waitForFunction(()=>!AIWiseLab.state.box.querySelector('[data-current] textarea').readOnly);
+ };
+ const click=selector=>page.evaluate(s=>AIWiseLab.state.box.querySelector(s).click(),selector);
+ const type=(value,index=0)=>page.evaluate(({value,index})=>{
+  const f=AIWiseLab.state.box.querySelectorAll('textarea')[index];f.focus();f.value=value;f.dispatchEvent(new Event('input',{bubbles:true}));
+ },{value,index});
+ const waitChange=async fn=>{
+  await page.evaluate(()=>window.__previous=AIWiseLab.state.model);
+  await fn();
+  await page.waitForFunction(()=>AIWiseLab.state.model&&AIWiseLab.state.model!==window.__previous);
+  await ready();
+ };
+ await selectCard();
+ await type('Cancelled title');
+ await page.waitForFunction(()=>AIWiseLab.state.box.querySelector('.save-row span').textContent==='Saved locally');
+ if(process.env.POPUP_SHOTS)await page.screenshot({path:process.env.POPUP_SHOTS+'/editor-popup.png'});
+ await click('[data-close]');
+ await page.waitForSelector('#popup-confirm[open]');
+ await page.click('#popup-confirm [data-stay]');
+ await waitChange(()=>click('[data-cancel]'));
+ assert.equal(await page.evaluate(()=>AIWiseLab.state.ops.length),0);
+ assert.ok(await page.isDisabled('#lab-undo'));
+ await selectCard();await type('Team title');await type('Team body',1);
+ await page.keyboard.press('Escape');
+ await page.click('#popup-confirm [data-share]');
+ await page.waitForSelector('#wording-dialog [data-new]:enabled');
+ assert.equal(await page.locator('#wording-dialog [data-star]:visible').count(),0);
+ await page.click('#wording-dialog [data-new]');
+ await page.waitForFunction(()=>document.querySelector('#wording-dialog h2').textContent.endsWith('2 of 2'));
+ await page.waitForSelector('#wording-dialog [data-new]:enabled');
+ await waitChange(()=>page.click('#wording-dialog [data-new]'));
+ assert.match(await page.textContent('#wording-status'),/Saved 2 of 2/);
+ assert.deepEqual(await page.evaluate(()=>__rows.map(r=>[r.options[0].words[0],r.star])),[['Team title',null],['Team body',null]]);
+ await selectCard();await type('Team revision');await click('[data-save]');
+ await page.waitForSelector('#wording-dialog [data-overwrite]:visible');
+ await page.evaluate(()=>{window.__failure={code:'40001',message:'Conflict'};});
+ await page.click('#wording-dialog [data-overwrite]');
+ await page.waitForFunction(()=>document.querySelector('#wording-dialog [data-info]').textContent.includes('Conflict'));
+ assert.equal(await page.evaluate(()=>AIWiseLab.state.ops.find(op=>op.type==='words').words[0]),'Team revision');
+ await page.evaluate(()=>{window.__failure=null;});
+ await page.click('#wording-dialog [data-refresh]');
+ await page.waitForSelector('#wording-dialog [data-overwrite]:visible');
+ await waitChange(()=>page.click('#wording-dialog [data-overwrite]'));
+ assert.equal(await page.evaluate(()=>__rows[0].options[0].revision),2);
+ assert.equal(await page.evaluate(()=>__rows[0].options[0].words[0]),'Team revision');
+ await selectCard();
+ await type('Discard this');
+ await click('[data-close]');
+ await waitChange(()=>page.click('#popup-confirm [data-revert]'));
+ assert.equal(await page.evaluate(()=>AIWiseLab.state.ops.length),0);
+ await selectCard();await click('[data-close]');
+ assert.ok(await page.isHidden('#popup-confirm'));
+ assert.deepEqual(errors,[]);
  console.log('PASS wording browser: explicit new/overwrite/star, no auto-star, refreshed server state, conflict recovery, missing SQL gates, no page errors.');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exit(1)});

@@ -13,3 +13,9 @@
 #block-key :is(button,select){border:0;border-radius:16px;background:var(--pill);color:inherit;padding:5px 9px;font:inherit}
 #block-key button:hover{background:white}
 #block-key [data-revoke]{color:#9b2525}
+
+#popup-confirm { width:min(440px,calc(100vw - 28px)); }
+#popup-confirm h2 { margin:0; }
+#popup-confirm [data-revert] { color:#a52b28; }
+#popup-confirm [data-share],#wording-dialog [data-new] { background:#221f33; color:white; }
+#popup-confirm .wording-buttons button { flex:1 1 42%; min-height:42px; }

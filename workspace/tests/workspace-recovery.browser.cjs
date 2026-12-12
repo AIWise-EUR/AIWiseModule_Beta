@@ -45,12 +45,23 @@ const server=http.createServer((req,res)=>{
   const edit=async text=>{
     await inner().dblclick('.fn-card-title');
     await inner().evaluate(value=>{const box=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('.box'),field=box.querySelector('[data-current] textarea');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));box.querySelector('[data-close]').click();},text);
+    await page.click("#popup-confirm [data-keep]");
     await saved();
   };
   await context.route('**/lab/options.js*',async route=>{await new Promise(resolve=>setTimeout(resolve,180));await route.continue();});
   await page.goto(origin+'/workspace/editor.html?page=c2&mode=edit');await ready('c2');await saved();
   assert.equal(await page.title(),'AI-Wise Workspace');
   await edit('Recovery title');
+  // A second editing session can cancel without losing the earlier local draft.
+  await inner().dblclick('.fn-card-title');
+  await inner().evaluate(()=>{
+    const box=document.querySelector('[data-lab-popup]').shadowRoot;
+    const field=box.querySelector('[data-current] textarea');
+    field.value='Do not keep';field.dispatchEvent(new Event('input',{bubbles:true}));
+    box.querySelector('[data-cancel]').click();
+  });
+  await ready('c2');await saved();
+  assert.equal(await inner().textContent('.fn-card-title'),'Recovery title');
   await page.reload();await ready('c2');await saved();
   assert.equal(await inner().textContent('.fn-card-title'),'Recovery title','closed window and reload restore wording');
   assert.equal(await page.isDisabled('#lab-undo'),true,'new visit starts new Undo history');
@@ -85,6 +96,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{Storage.prototype.setItem=window.originalSet;});
   await inner().evaluate(()=>{const f=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-current] textarea');f.value='Recovered after quota';f.dispatchEvent(new Event('input',{bubbles:true}));});await saved();
   await inner().evaluate(()=>document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-close]').click());
+  await page.click('#popup-confirm [data-keep]');
   await shot('workspace-recovery-desktop');
   // Archive and restore are reversible; original copies are retained.
   await page.click('#recovery-restart');await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="restart"]')]);await ready('c2');await saved();

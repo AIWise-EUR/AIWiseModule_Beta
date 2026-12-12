@@ -186,5 +186,10 @@
   addEventListener('pagehide', () => { save(); release?.(); });
   addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   addEventListener('beforeunload', event => { save(); if (dirty) { event.preventDefault(); event.returnValue = ''; } });
-  window.AIWiseWorkspaceRecovery = {start, checkBase};
+  window.AIWiseWorkspaceRecovery = {start, checkBase, flush:save,
+    localStatus() {
+      if (!ready || blocked || !writable || status.dataset.warning === 'true') return 'Not saved locally';
+      return dirty ? 'Saving locally…' : 'Saved locally';
+    }
+  };
 })();

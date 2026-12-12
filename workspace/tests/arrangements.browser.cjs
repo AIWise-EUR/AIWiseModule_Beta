@@ -54,6 +54,11 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
   const root=document.querySelector('[data-lab-popup]').shadowRoot,field=root.querySelector('[data-current] textarea');
   field.value='Team example';field.dispatchEvent(new Event('input',{bubbles:true}));root.querySelector('[data-close]').click();
  });
+ await page.click('#popup-confirm [data-share]');
+ await page.click('#layout-dialog [data-save]');
+ await page.waitForSelector('#layout-dialog [data-star]');
+ await page.click('#layout-dialog [data-close]');
+ assert.equal(await page.evaluate(()=>AIWiseLab.state.editing),false);
  await frame(page).click('[data-lab-added] .fn-card-title');
  await act('later');
  await frame(page).click('.fn-card:nth-child(1) .fn-card-title');
@@ -65,8 +70,8 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  assert.equal(expected[3][1],'hidden');
  assert.equal(expected[0][1],'deleted');assert.equal(expected[2][0],'Team example');
  await page.click('#layout-open');await page.click('#layout-dialog [data-save]');
- await page.waitForSelector('#layout-dialog [data-star]');
- await page.click('#layout-dialog [data-star]');
+ await page.waitForFunction(()=>document.querySelectorAll('#layout-dialog [data-star]').length===2);
+ await page.locator('#layout-dialog [data-star]').first().click();
  await page.waitForSelector('#layout-dialog :text("Remove star")');
  await other.click('#layout-open');
  await other.waitForSelector('#layout-dialog :text("Remove star")');
