@@ -19,7 +19,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const store='select workspace_store_release_candidate($1,$2,$3,$4,$5,$6,$7)';
  async function prepare(){const c=(await service('select workspace_release_candidate() c'))[0].c,id=crypto.randomUUID(),files=buildRelease(id,{id,number:null,content:c.content},'a'.repeat(40),'b'.repeat(40),source),args=[id,admin,'a'.repeat(40),'b'.repeat(40),files,c.content,c.fingerprint];await service(store,args);await service(store,args);return {id,args};}
  await db.exec('reset role;update aiwise_private.release_settings set enabled=true');
- for(const file of ['WORDING_OPTIONS','BLOCK_KEYS','WORDING_CLOSING','WORDING_CLOSING'])await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
+ for(const file of ['WORDING','WORDING'])await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
  const rpc=async(user,p,fn='workspace_wording_closing')=>(await as(user,'select '+fn+'($1) result',[p]))[0].result;
  const area={scope:'psychology',locale:'en'},review=()=>rpc(admin,{...area,action:'review'});
  const key={chapter:'c2',locale:'en',scope:'common',item_key:'c2.block-0#Heading 1',block:'c2.block-0',base_hash:'a'.repeat(64)};
@@ -36,13 +36,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await stage(await review());
  const first=await prepare();
  assert.equal(first.args[5].find(x=>x.course==='common'&&x.chapter==='c2'&&x.locale==='en').slots['c2.block-0']['Heading 1'],'Closing test');
- await word(member,{action:'star',version:2,option_id:null,request_id:crypto.randomUUID()});
+ await word(member,{action:'star',version:1,star_version:1,option_id:null,request_id:crypto.randomUUID()});
  const approve=id=>as(admin,'select workspace_approve_release($1)',[id]);
  await assert.rejects(()=>approve(first.id),/Wording changed/);
  const latest=await review();assert.ok(latest.pending_stale);
  await rpc(admin,{...area,action:'cancel',pending:latest.pending});
  assert.equal((await rpc(member,{action:'archive'})).length,0);
  await stage(await review());const next=await prepare();await approve(next.id);
+ assert.equal((await rpc(member,{action:'status'})).overlay,true);
  const archive=await rpc(member,{action:'archive'});assert.equal(archive.length,1);
  assert.equal((await review()).items.length,0);
  assert.equal((await word(member,{action:'load'})).version,0);

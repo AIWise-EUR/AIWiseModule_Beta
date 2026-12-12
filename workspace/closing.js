@@ -118,9 +118,9 @@
   const maps={};
   await Promise.all([...new Set(review.items.map(i=>i.chapter))].map(async ch=>{maps[ch]=await source(ch,args.scope,args.locale);}));
   entries=await Promise.all(review.items.map(it=>entry({...it,locale:args.locale},maps[it.chapter],review.base,review.live)));
-  const updated=entries.filter(e=>!prior.some(p=>p.it.id===e.it.id && p.it.version===e.it.version));
+  const updated=entries.filter(e=>!prior.some(p=>p.it.id===e.it.id && p.it.version===e.it.version && p.it.star_version===e.it.star_version));
   if(old && prior.length && prior[0].it.locale===args.locale && old.fingerprint!==review.fingerprint){
-   for(const e of entries){const p=prior.find(x=>x.it.id===e.it.id && x.it.version===e.it.version);if(p && e.options.some(o=>o.id===p.choice))e.choice=p.choice;}
+   for(const e of entries){const p=prior.find(x=>x.it.id===e.it.id && x.it.version===e.it.version && x.it.star_version===e.it.star_version);if(p && e.options.some(o=>o.id===p.choice))e.choice=p.choice;}
    mode='all';
    tell('Review refreshed. Check these updated items before continuing. '+updated.map(label).join(' · '));
   }else tell('Common changes apply to all bachelors in this language. Stars are the initial choices. Local drafts are excluded.');

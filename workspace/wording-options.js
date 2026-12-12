@@ -95,7 +95,7 @@
   if(!access || (action==='save' && id && keys?.recovered(ctx.item)))return;
   busy=true;
   dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
-  const request={...ctx.identity,...access,action,option_id:id||null,version:ctx.snapshot.version,request_id:crypto.randomUUID(),...(action==='save'?{words:ctx.words}:{})};
+  const request={...ctx.identity,...access,action,option_id:id||null,version:ctx.snapshot.version,...(action==='star'?{star_version:ctx.snapshot.star_version}:{}),request_id:crypto.randomUUID(),...(action==='save'?{words:ctx.words}:{})};
   try {
    ctx.snapshot=await rpc(request);
    if(action==='save' && keys?.installed && validContext(ctx)){

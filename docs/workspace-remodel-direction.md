@@ -753,14 +753,20 @@ unsaid, as far as Claude can see. None of it is decided.
 - **2026-12-11** (Claude) Sorting out accounts, the owner: today's members become
   the team members who edit; reviewers are a separate kind (decision 44).
 
-- 2026-12-12 (Codex): owner authorised backup and wording-options/star storage preparation, with SQL applied by the owner. Latest development incorporated; verified Git bundle created. Additive SQL and editor connection prepared; database backup confirmation and live two-account checks remain pending. See [setup](../supabase/WORDING_OPTIONS_SETUP.md).
+- 2026-12-12 (Codex): owner authorised backup and wording-options/star storage preparation, with SQL applied by the owner. Latest development incorporated; verified Git bundle created. Additive SQL and editor connection prepared; database backup confirmation and live two-account checks remain pending. See [setup](../supabase/WORDING_SETUP.md).
 
-- 2026-12-12 (Codex) Prepared decisions 28, 29, 33, 38, 42 and 43 for shared wording. See [keys setup](../supabase/BLOCK_KEYS_SETUP.md). Live installation and two-account test pending.
+- 2026-12-12 (Codex) Prepared decisions 28, 29, 33, 38, 42 and 43 for shared wording. See [keys setup](../supabase/WORDING_SETUP.md). Live installation and two-account test pending.
 
 - 2026-12-12 (Codex) Prepared C1–C3 wording review, candidate recheck, archive and
   administrator restore. Existing Publish approval remains the transaction boundary.
-  [Setup](../supabase/WORDING_CLOSING_SETUP.md). Structural options are not shared yet.
+  [Setup](../supabase/WORDING_SETUP.md). Structural options are not shared yet.
 
 - 2026-12-12 (Codex) Prepared chapter layout sharing with explicit load, a team
   star and immutable saves. [Setup](../supabase/ARRANGEMENTS_SETUP.md).
   Structural publication and combined live verification remain pending.
+
+
+- 2026-12-12 (Claude) Reviewed the server work. The star no longer blocks the key
+  holder's save (decision 29); the three wording installers are one,
+  [WORDING_SETUP](../supabase/WORDING_SETUP.md). Owner SQL pending. Open points in the
+  [rebuild record](workspace-rebuild.md).

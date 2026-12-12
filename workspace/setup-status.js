@@ -155,13 +155,15 @@
   }
 
   async function wording(io) {
+    const title = 'Shared wording options, stars and editing keys', file = note('WORDING_SETUP.md');
     try {
       const r = await io.rpc('workspace_wording', {p_request: {action: 'capabilities'}});
-      if(r?.wording_options===1 && r.keys!==1)return problem('wording-options.keys', 'Block editing keys', 'Wording is installed. Editing keys are missing.', 'Apply BLOCK_KEYS_SETUP.sql.', note('BLOCK_KEYS_SETUP.md'));
+      if (r?.wording_options === 1 && r.keys !== 1) return problem('wording-options.keys', title, 'Wording is installed. Saves are not guarded by editing keys.', 'Apply WORDING_SETUP.sql. ' + owner, file);
+      if (r?.wording_options === 1 && !(r.installer >= 2)) return problem('wording-options.installer', title, 'An earlier installer is in place.', 'Apply WORDING_SETUP.sql. ' + owner, file);
       return r?.wording_options === 1 && r?.revisions === 1 && r?.stars === 1
-        ? ok('wording-options', 'Shared wording options and stars', 'Installed with block editing keys.')
-        : problem('wording-options.outdated', 'Shared wording options and stars', 'The server feature is not ready.', 'Apply WORDING_OPTIONS_SETUP.sql. ' + owner, note('WORDING_OPTIONS_SETUP.md'));
-    } catch (error) { return failed('wording-options', 'Shared wording options and stars', error, {action: 'Apply WORDING_OPTIONS_SETUP.sql.', link: note('WORDING_OPTIONS_SETUP.md')}); }
+        ? ok('wording-options', title, 'Installed.')
+        : problem('wording-options.outdated', title, 'The server feature is not ready.', 'Apply WORDING_SETUP.sql. ' + owner, file);
+    } catch (error) { return failed('wording-options', title, error, {action: 'Apply WORDING_SETUP.sql.', link: file}); }
   }
 
   async function layouts(io) {
@@ -174,12 +176,13 @@
   }
 
   async function closing(io) {
-    const title='Wording closing and archive', file='WORDING_CLOSING_SETUP.md';
+    const title='Wording closing and archive', file='WORDING_SETUP.md';
     try {
       const r=await io.rpc('workspace_wording_closing',{p:{action:'status'}});
+      if(r?.closing===1 && r.overlay===false)return problem('wording-closing.overlay',title,'Preview and Publish no longer read prepared closing choices. A later installer replaced that query.','Apply WORDING_SETUP.sql. '+owner,note(file));
       return r?.closing===1 ? ok('wording-closing',title,'Installed.') :
         problem('wording-closing.outdated',title,'Closing is unavailable.',owner,note(file));
-    } catch(error) {return failed('wording-closing',title,error,{action:'Apply WORDING_CLOSING_SETUP.sql.',link:note(file)});}
+    } catch(error) {return failed('wording-closing',title,error,{action:'Apply WORDING_SETUP.sql.',link:note(file)});}
   }
   const groups = [
     ['Connection', [connection, pageVersion]],

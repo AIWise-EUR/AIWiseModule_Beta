@@ -1,4 +1,4 @@
--- After WORDING_OPTIONS_SETUP.sql. Editor previews only.
+-- After WORDING_SETUP.sql. Editor previews only.
 begin;
 create table if not exists aiwise_private.arrangements (
  chapter text not null check (chapter in ('c1','c2','c3')),

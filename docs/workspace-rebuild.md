@@ -104,7 +104,7 @@ mismatch. The existing Lab suites cover compatibility with the original preview.
 
 Latest `development` (14f05cb) incorporated, including the arrangement-star Undo fix. Complete Git bundle verified at `../backups/aiwise-pre-wording-2026-12-12.bundle`. This is code only; a live DB backup must still be confirmed by the owner before applying SQL. Live metadata was inspected read-only.
 
-[Owner setup](../supabase/WORDING_OPTIONS_SETUP.md): additive private storage, membership-gated RPC, immutable wording revisions, optimistic item versions, idempotent requests, per-language Common/bachelor stars. New editor offers explicit team wording saves and refresh; existing local recovery remains separate. No live SQL, account change, publication or lock deployment was performed.
+[Owner setup](../supabase/WORDING_SETUP.md): additive private storage, membership-gated RPC, immutable wording revisions, optimistic item versions, idempotent requests, per-language Common/bachelor stars. New editor offers explicit team wording saves and refresh; existing local recovery remains separate. No live SQL, account change, publication or lock deployment was performed.
 
 Validation: the new disposable PostgreSQL test passed (including installer rerun, revoked/pending/anonymous access, stale versions, language/scope separation and immutable history); mock-RPC Chrome flow passed (save, overwrite, star, conflict, SQL missing). Repository checks passed. Live writes were not exercised.
 
@@ -120,7 +120,7 @@ contract remains available. Actual two-account verification is pending.
 
 ## 2026-12-12 — wording closing and archive
 
-[Setup](../supabase/WORDING_CLOSING_SETUP.md) adds a single review candidate over
+[Setup](../supabase/WORDING_SETUP.md) adds a single review candidate over
 the existing release pipeline, keyed by language and bachelor with Common shared.
 Only final approval creates an archive. Late team edits and Beta changes invalidate
 the candidate. Publication remains site-wide. Structural drafts remain local.
@@ -145,3 +145,28 @@ The dashboard puts editing, closing and review first, retains the original
 management destinations and groups published course links in a disclosure.
 The hidden campus supplies the separate course maps in courses.js.
 Account and review gates are unchanged. No SQL or student deployment is required.
+
+### 2026-12-12 · Review of the server work (Claude)
+
+Read the four installers, ran them on a temporary database and probed the live
+project without signing in. Found and fixed two defects:
+
+- Moving a star raised the item version, so the key holder's next save was refused.
+  The star now has its own counter (`star_version`).
+- Running `WORDING_OPTIONS_SETUP.sql` again handed saving to the writer without keys,
+  and a rerun of the keys installer after it left closed items unfiltered while Setup
+  status showed everything installed. The three installers are now one,
+  [WORDING_SETUP.sql](../supabase/WORDING_SETUP.sql), safe to run again; Setup status
+  checks `installer` and the closing `overlay`.
+
+**Owner SQL pending:** apply `WORDING_SETUP.sql` (the live database still has the three
+earlier installers) and `ARRANGEMENTS_SETUP.sql` (not on the live database:
+`workspace_arrangement` is missing). Until the first is applied Setup status shows
+"An earlier installer is in place"; saving keeps working as before.
+
+Not changed, for the owner to decide: a closing covers one bachelor and one language,
+one prepared closing at a time (decision 40 reads as one publication for everything);
+the server does not check the source hash when a closing is prepared, only the closing
+screen does; one key covers a block across bachelors; earlier revisions of an option
+are kept but cannot be read; a prepared closing rides along with any Publish and, once
+stale, blocks every Publish until cancelled.
