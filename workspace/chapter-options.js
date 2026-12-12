@@ -170,6 +170,12 @@
     };
     // Never replace an existing local draft, or a change made while the request was in flight.
     s.host.addEventListener('input',()=>{s.editedSinceOpen=true;},{once:true});
+    // When opened from review, make an existing local draft explicit.
+    // Loading a team copy still requires the normal save/discard decision.
+    if (new URL(location.href).searchParams.get('review')==='1' && s.raw!==null) {
+      open.click();
+      return;
+    }
     refresh().then(async()=>{
       if (!active() || !snapshot.star || dialog.open || busy) return;
       if (s.raw !== null || api.dirty()) {open.title='Showing your browser draft. Open Team options to load the star.';return;}

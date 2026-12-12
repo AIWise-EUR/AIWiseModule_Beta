@@ -40,7 +40,7 @@
  async function render(shell,part=''){
   dispose();const [id,query='']=part.split('?');const params=new URLSearchParams(query);
   const owner=who().user?.id,s=session={owner,busy:false,dialog:null,selected:params.get('version'),limit:5};
-  if((id==='current'||validId(id))&&params.get('publish')==='1'&&who().role==='admin'){s.release=window.AIWisePublishedRelease.render(shell,{fromBeta:true});return;}
+  if((id==='current'||validId(id))&&params.get('publish')==='1'&&who().role==='admin'){s.release=window.AIWisePublishedRelease.render(shell,{fromBeta:true,reviewed:params.get('reviewed')});return;}
   if(id==='current'||validId(id)){
    shell(null,'AI-Wise Preview','', '<p role="status" data-preview-status>Loading preview…</p>',false);
    const container=document.getElementById('room');

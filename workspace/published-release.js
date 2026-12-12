@@ -6,7 +6,7 @@
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const versionName=r=>/^V\d+_\d{4}-\d{2}-\d{2}$/.test(r.version_title||'')?r.version_title:'V'+r.version_number+' · '+r.version_title;
  const valid=id=>/^[a-f0-9-]{36}$/.test(id||'');
- const messages={21000:'Publication approval could not finish. Apply the latest publish-approval setup, then retry.',github_secrets_missing:'The GitHub connection is missing its app credentials. In Supabase → Edge Functions → Secrets, check AIWISE_GITHUB_CLIENT_ID and AIWISE_GITHUB_PRIVATE_KEY.',invalid_private_key:'The GitHub private key could not be read. Check that AIWISE_GITHUB_PRIVATE_KEY contains the complete RSA PEM, including the BEGIN and END lines.',runtime_configuration_missing:'The publishing service is missing its server configuration. Check the Supabase function settings.',database_unavailable:'The publishing service could not complete its database request. Check the release setup and retry.',github_permission_or_rate_limit:'GitHub refused the request. Check the app permissions and GitHub rate limits.',github_unavailable:'The publishing service could not connect to GitHub. Check the app connection and retry.',sign_in_required:'Your session could not be verified. Sign in again before preparing the release.',administrator_required:'An active administrator account is required to publish.',approved_content_changed:'New changes were approved. Refresh the review checklist and prepare the release again.',40001:'New changes were approved or this cycle was published. Refresh and prepare again.',55000:'Another release is still publishing. Wait for it to finish.',22023:'This preparation belongs to the earlier workflow. Prepare the next release again.',version_structure_changed:'The content structure changed. Review the updated Beta content before preparing again.',incomplete_version:'Approved content is incomplete. Check the Studio content.',source_schema_outdated:'The module layout changed. The release setup needs updating.',github_installation_unavailable:'Check that the GitHub App can access both repositories.',publishing_not_enabled:'Student publishing is not enabled yet.',source_file_unavailable:'The release files are not available yet.'};
+ const messages={review_changed:'The content, review marks or open memos changed. Check the refreshed review before confirming publication.',21000:'Publication approval could not finish. Apply the latest publish-approval setup, then retry.',github_secrets_missing:'The GitHub connection is missing its app credentials. In Supabase → Edge Functions → Secrets, check AIWISE_GITHUB_CLIENT_ID and AIWISE_GITHUB_PRIVATE_KEY.',invalid_private_key:'The GitHub private key could not be read. Check that AIWISE_GITHUB_PRIVATE_KEY contains the complete RSA PEM, including the BEGIN and END lines.',runtime_configuration_missing:'The publishing service is missing its server configuration. Check the Supabase function settings.',database_unavailable:'The publishing service could not complete its database request. Check the release setup and retry.',github_permission_or_rate_limit:'GitHub refused the request. Check the app permissions and GitHub rate limits.',github_unavailable:'The publishing service could not connect to GitHub. Check the app connection and retry.',sign_in_required:'Your session could not be verified. Sign in again before preparing the release.',administrator_required:'An active administrator account is required to publish.',approved_content_changed:'New changes were approved. Refresh the review checklist and prepare the release again.',40001:'New changes were approved or this cycle was published. Refresh and prepare again.',55000:'Another release is still publishing. Wait for it to finish.',22023:'This preparation belongs to the earlier workflow. Prepare the next release again.',version_structure_changed:'The content structure changed. Review the updated Beta content before preparing again.',incomplete_version:'Approved content is incomplete. Check the Studio content.',source_schema_outdated:'The module layout changed. The release setup needs updating.',github_installation_unavailable:'Check that the GitHub App can access both repositories.',publishing_not_enabled:'Student publishing is not enabled yet.',source_file_unavailable:'The release files are not available yet.'};
 
  const icons=[
   '<path d="M7 3h10v4h3v14H4V7h3V3Zm0 4h10M8 12h8M8 16h5"/>',
@@ -18,7 +18,7 @@
   const owner=window.AIWiseAuth.snapshot().user?.id;
   let disposed=false,busy=false,operation='',timer,dialog,client,rows=[],enabled=false,requestId=crypto.randomUUID(),epoch=0,review=null,actionError='',intent=null;
   const current=()=>{const a=window.AIWiseAuth.snapshot();return !disposed&&a.status==='member'&&a.role==='admin'&&a.user?.id===owner;};
-  shell(options.fromBeta?null:'tower','Publish to students','',`<div class="toolbar release-navigation"><a class="button" href="#beta/current">← Back to preview</a><a class="button" href="${site}" target="_blank" rel="noopener noreferrer">Student site ↗</a></div><div class="published-release" data-release-root><section class="release-main" aria-labelledby="release-state-title"><div class="release-heading"><span class="beta-eyebrow">BETA → STUDENT SITE</span><button class="beta-text-action" data-refresh>Refresh status</button></div><h2 id="release-state-title" data-state-title>Checking publication status…</h2><p class="release-explanation" data-state-description></p><ol class="release-steps" aria-label="Publication progress" data-steps></ol><p data-release-review class="beta-review-summary"></p><div data-current-release></div><div class="toolbar release-main-actions"><button class="button primary" data-prepare disabled>Review publication →</button></div><p role="status" data-release-message></p></section><details class="release-history"><summary>Publication history <span data-history-count></span></summary><div data-release-list></div></details></div>`,false);
+  shell(options.fromBeta?null:'tower','Publish to students','',`<div class="toolbar release-navigation"><a class="button" href="#beta/current">← Back to preview</a><a class="button" href="closing.html">Review &amp; publish</a><a class="button" href="${site}" target="_blank" rel="noopener noreferrer">Student site ↗</a></div><div class="published-release" data-release-root><section class="release-main" aria-labelledby="release-state-title"><div class="release-heading"><span class="beta-eyebrow">BETA → STUDENT SITE</span><button class="beta-text-action" data-refresh>Refresh status</button></div><h2 id="release-state-title" data-state-title>Checking publication status…</h2><p class="release-explanation" data-state-description></p><ol class="release-steps" aria-label="Publication progress" data-steps></ol><p data-release-review class="beta-review-summary"></p><div data-current-release></div><div class="toolbar release-main-actions"><button class="button primary" data-prepare disabled>Review publication →</button></div><p role="status" data-release-message></p></section><details class="release-history"><summary>Publication history <span data-history-count></span></summary><div data-release-list></div></details></div>`,false);
   const root=document.querySelector('[data-release-root]'),q=s=>root.querySelector(s),message=q('[data-release-message]'),prepare=q('[data-prepare]'),refresh=q('[data-refresh]'),list=q('[data-release-list]');
   const stale=r=>!r?.candidate_fingerprint||r.candidate_fingerprint!==review?.fingerprint;
   const running=r=>['queued','processing'].includes(r.status)||(r.status==='committed'&&['pending','building'].includes(r.deployment_status));
@@ -61,6 +61,12 @@
     if(!current()||generation!==epoch)return;
     enabled=setting===true;rows=r.filter(r=>valid(r.id));review=context;const confirmed=intent&&rows.find(r=>r.id===intent.id&&(intent.kind==='prepare'||r.status!=='prepared'));if(confirmed){actionError='';intent=null;}if(!review?.fingerprint)throw {code:'PGRST202'};
     const p=window.AIWiseBetaChecklist.progress(review);q('[data-release-review]').textContent=`${p.reviewed} of ${p.total} changes reviewed · ${p.open} open memos`;
+    if(options.reviewed && options.reviewed!==review.fingerprint){
+     enabled=false;
+     const published=rows.some(r=>r.version_id && r.candidate_fingerprint===options.reviewed);
+     message.textContent=published?'This review already has a numbered release. Return to Review & publish for the next version.':'Beta changed since your review. Return to Review & publish and check the updated version.';
+     draw();return;
+    }
     message.textContent=!enabled?'Student publishing is not enabled yet.':actionError;draw();
    }catch(e){if(current()&&generation===epoch){enabled=false;controls();message.textContent=['PGRST202','PGRST205','42P01','42883','42703'].includes(e?.code)?'Publish-based version setup is not ready yet.':'Release status could not be loaded. Refresh to retry.';}}
    finally{if(current())timer=setTimeout(load,15000);else root.replaceChildren();}
@@ -71,12 +77,28 @@
    catch(e){if(current()){actionError=messages[e?.code]||'The request could not be confirmed. Refresh the status before retrying.';message.textContent=actionError;}}
    finally{busy=false;operation='';if(current()){await load();}else root.replaceChildren();}return success;
   }
+  // A checklist can change without changing the content fingerprint. Check both
+  // again at confirmation. The server still validates the candidate atomically.
+  function reviewState(context){
+   const checks=(context.checks || []).map(c=>JSON.stringify([c.course,c.chapter,c.locale,c.key??c.item_key,c.reviewed,c.updated_at])).sort();
+   return JSON.stringify([context.fingerprint,context.open_memos || 0,checks]);
+  }
   function confirmPublication(row){
    if(!current()||busy||dialog||stale(row)||row.status!=='prepared')return;
    const p=window.AIWiseBetaChecklist.progress(review);dialog=document.createElement('dialog');dialog.className='team-dialog release-confirm';dialog.setAttribute('aria-labelledby','release-confirm-title');
    dialog.innerHTML=`${icon(2)}<h2 id="release-confirm-title">Publish this content to students?</h2><p>This updates the official AI-Wise student website and saves a numbered, dated version.</p><p class="beta-review-summary">${p.reviewed} of ${p.total} changes reviewed · ${p.open} open memos</p><p>${p.reviewed===p.total&&!p.open?'All changes are reviewed. Ready for your final approval.':'There are outstanding review items. You can return to the preview before publishing.'}</p><div class="toolbar"><button class="button" data-cancel>Not yet</button><button class="button primary" data-confirm>Publish to students</button></div>`;
    document.body.append(dialog);const close=()=>{dialog?.close();dialog?.remove();dialog=null;q('[data-approve]')?.focus();timer=setTimeout(load,15000);};dialog.querySelector('[data-cancel]').onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};
-   dialog.querySelector('[data-confirm]').onclick=()=>{close();run('approve',()=>{intent={kind:'approve',id:row.id};return query(c=>c.rpc('workspace_approve_release',{p_id:row.id}));});};clearTimeout(timer);dialog.showModal();dialog.querySelector('[data-cancel]').focus();
+   const shown=reviewState(review);
+   dialog.querySelector('[data-confirm]').onclick=()=>{
+    close();
+    return run('approve',async()=>{
+     const latest=await query(c=>c.rpc('workspace_beta_review_context',{p_version:null}));
+     if(!current() || !latest?.fingerprint || latest.fingerprint!==row.candidate_fingerprint || reviewState(latest)!==shown)throw {code:'review_changed'};
+     intent={kind:'approve',id:row.id};
+     return query(c=>c.rpc('workspace_approve_release',{p_id:row.id}));
+    });
+   };
+   clearTimeout(timer);dialog.showModal();dialog.querySelector('[data-cancel]').focus();
   }
   refresh.onclick=()=>load();
   prepare.onclick=async()=>{

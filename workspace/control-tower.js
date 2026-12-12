@@ -319,8 +319,11 @@
   }
   function nextStep(request) {
     if (!request.shared) return '';
-    if (request.status==='approved' && request.approvalResult?.no_op) return '<div class="ct-next-step"><h3>Already reflected in Beta</h3><p>The reviewed result was already in Beta. This approval recorded the decision without replacing content or creating another deployment.</p>'+link('Preview in Beta →',betaLink(request),true)+'<p>Publishing to students remains a separate action.</p></div>';
-    if (request.status==='approved') return '<div class="ct-next-step"><h3>Next: review in Beta</h3><p>Your changes were added to the current Beta review copy. Open the preview to check them with the team. It shows the latest approved content.</p>'+link('Preview in Beta →',betaLink(request),true)+'<p class="ct-publication-note"><strong>Student site:</strong> this approval does not publish to students. After the Beta review, an administrator uses <strong>Publish to students</strong> to release the reviewed content.</p></div>';
+    const snapshot=request.contentSnapshot;
+    const reviewUrl='closing.html?'+new URLSearchParams({lang:snapshot.locale||'en',course:window.AIWiseCourseRegistry.previewCourse(snapshot.course),page:snapshot.chapter});
+    const release=link('Review & publish',reviewUrl);
+    if (request.status==='approved' && request.approvalResult?.no_op) return '<div class="ct-next-step"><h3>Already reflected in Beta</h3><p>The reviewed result was already in Beta. This approval recorded the decision without replacing content or creating another deployment.</p>'+link('Preview in Beta →',betaLink(request),true)+release+'<p>Publishing to students remains a separate action.</p></div>';
+    if (request.status==='approved') return '<div class="ct-next-step"><h3>Next: review in Beta</h3><p>Your changes were added to the current Beta review copy. Open the preview to check them with the team. It shows the latest approved content.</p>'+link('Preview in Beta →',betaLink(request),true)+release+'<p class="ct-publication-note"><strong>Student site:</strong> this approval does not publish to students. After the Beta review, an administrator uses <strong>Publish to students</strong> to release the reviewed content.</p></div>';
     if (request.status==='pending') return '<p class="ct-publication-note">Approval adds these changes to the current Beta review copy. The student site updates only after a separate <strong>Publish to students</strong> confirmation.</p>';
     if (request.status==='revision') return '<p class="ct-publication-note">Update the content in Studio and submit it again. This request has not changed Beta or the student site.</p>';
     return '<p class="ct-publication-note">This request has not changed Beta or the student site.</p>';

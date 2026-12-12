@@ -123,6 +123,10 @@ const server=http.createServer((req,res)=>{
   await back();await closed();
   await page.goto(origin+'/workspace/editor.html?page=c3&lang=nl&course=psychology.aws1&mode=edit&launch=1');
   await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c3');
+  await page.waitForFunction(()=>document.querySelector('#review-link').href.includes('page=c3'));
+  const reviewUrl=new URL(await page.locator('#review-link').evaluate(a=>a.href));
+  assert.equal(reviewUrl.searchParams.get('lang'),'nl');
+  assert.equal(reviewUrl.searchParams.get('course'),'psychology.aws1');
   await page.evaluate(()=>AIWiseFields.openExample('c3.amd_example'));
   await input.waitFor();
   assert.equal(await field.locator('[data-cs-language]').inputValue(),'nl');

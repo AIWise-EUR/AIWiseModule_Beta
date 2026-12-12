@@ -13,3 +13,32 @@ article p,#summary p,details p{white-space:pre-wrap;margin:6px 0}small,#message{
 #pending{background:#eeebfc}#pending a{display:inline-block;margin:6px}#message.error{color:#a02e22}button:focus-visible,a:focus-visible{outline:3px solid #6b56bc}
 [hidden]{display:none!important}#frames[hidden]{display:block!important}
 @media(max-width:780px){#layout.split{display:block}#frames{position:relative;top:0;height:48vh}#controls{position:static}article{padding:14px}}
+
+:root{--ink:#252136;--surface:#f1eff8;--float:0 16px 60px #20193433}
+header a, .release-buttons a,#request-list a{text-decoration:none;font-weight:550}
+header a:hover,#request-list a:hover,.release-buttons a:not(.primary):hover{text-decoration:underline}
+#filters label{display:flex;gap:8px;align-items:center}
+.steps,#chapter-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.steps>div,#requests{background:white;padding:20px 22px;border-radius:22px;border:1px solid #e4e0ee}
+.steps>div{display:flex;flex-direction:column;align-items:start}
+.steps>div:last-child{background:#ebe8f7}
+.steps small{letter-spacing:.08em;font-size:11px;font-weight:700;color:#645988}
+.steps h2{margin:8px 0 0;letter-spacing:-.03em;font-size:21px}
+.steps p,#requests p{color:#575169;font-size:14px;margin:6px 0 16px}
+.steps p{flex:1}
+.steps button,.release-buttons a,#chapter-list button{background:#f2f0fa;border:0;font-weight:550;font-size:14px}
+.steps button:hover,#chapter-list button:hover{background:#e5e0f5}
+.release-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.release-buttons a{background:white;border-radius:24px;padding:8px 16px}
+.release-buttons a.primary{background:var(--ink)}
+.release-buttons a.primary:hover{background:#433862}
+#requests{margin:12px 0}
+#request-list{display:grid;gap:8px;margin:4px 0 22px;overflow-wrap:anywhere}
+#chapter-list button{text-align:left;border-radius:16px;padding:14px 16px;overflow-wrap:anywhere}
+#chapter-list span{display:block;font-weight:400;color:#575169;margin-top:3px}
+#requests #layout-note{margin:14px 0 0}
+#field-dialog{margin:auto}
+#field-confirm .wording-buttons{display:flex;flex-wrap:wrap;gap:6px}
+#pending pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#pending{scroll-margin:20px}
+@media(max-width:880px){.steps,#chapter-list{grid-template-columns:1fr}.steps>div{padding:16px}.steps h2{margin:4px 0 0}.steps p{margin-bottom:10px}header{font-size:13px}#filters label{width:100%;justify-content:space-between}#filters select{max-width:70%}#stage{margin-left:0}#controls{gap:5px}#controls button{font-size:14px;padding:8px 10px}}

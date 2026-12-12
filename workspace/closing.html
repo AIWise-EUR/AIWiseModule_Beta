@@ -1,25 +1,57 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Closing and archive · AI-Wise Workspace</title>
-<link rel="stylesheet" href="closing.css?v=1"></head>
+<meta name="robots" content="noindex"><title>Review and publish · AI-Wise Workspace</title>
+<link rel="stylesheet" href="editor-shell.css?v=shell-6"><link rel="stylesheet" href="closing.css?v=2"></head>
 <body>
-<header><a href="./editor.html">← Editor</a><strong>AI-Wise Workspace</strong><a href="./">Workspace home</a></header>
+<header><a id="editor-return" href="./editor.html">← Editor</a><strong>AI-Wise Workspace</strong><a href="./">Workspace home</a></header>
 <main>
-<nav><button id="review" hidden>Close a version</button><button id="archive">Archive</button></nav>
+<nav><button id="review" hidden>Review &amp; publish</button><button id="archive">Archive</button></nav>
 <h1 id="title">Closing and archive</h1>
 <div id="filters" hidden><label>Bachelor <select id="scope"></select></label>
 <label>Language <select id="locale"><option value="en">English</option><option value="nl">Nederlands</option></select></label>
 <button id="reload">Refresh review</button></div>
 <p role="status" id="message">Checking team access…</p>
-<section id="pending" hidden></section>
+<section id="release-review" aria-label="Publication steps" hidden>
+  <div class="steps">
+    <div><small>01 &nbsp; CHAPTER APPROVAL</small><h2 id="request-count">Checking requests…</h2>
+      <p id="request-note">Chapter options need approval before they reach Beta.</p>
+      <button id="show-requests" aria-expanded="false" aria-controls="requests">View chapters</button></div>
+    <div><small>02 &nbsp; WORDING</small><h2 id="word-count"></h2>
+      <p id="word-note"></p><button id="show-words">Review wording</button></div>
+    <div><small>03 &nbsp; STUDENT SITE</small><h2 id="release-count">Checking Beta…</h2>
+      <p id="release-note"></p><div class="release-buttons"><a href="./#beta/current" target="_blank" rel="noopener">Preview ↗</a>
+      <a id="final-review" class="primary" hidden>Final review →</a></div></div>
+  </div>
+  <section id="requests" hidden><h2>Awaiting approval · all chapters and languages</h2>
+    <div id="request-list"></div><h2>Chapter options · selected bachelor and language</h2>
+    <p>Open a chapter, load the option you want and save the draft before sending it for review. A star changes the team preview only.</p>
+    <div id="chapter-list"></div><p id="layout-note"></p></section>
+</section>
+<section id="pending"  hidden></section>
 <div id="controls" hidden><button id="fast">Fast check</button><button id="all">All options</button><button id="full">Full page</button>
 <button id="prev" aria-label="Previous change">←</button><span id="counter"></span><button id="next" aria-label="Next change">→</button>
 <button id="stage" class="primary">Review choices</button></div>
 <div id="layout"><div id="frames" hidden></div><div id="list"></div></div>
-<dialog><h2>Prepare this publication?</h2><p>Common wording reaches all bachelors in this language. The release also includes approved Beta changes across the site. The team can continue editing.</p>
+<dialog id="prepare-choices"><h2>Prepare this publication?</h2><p>Common wording reaches all bachelors in this language. The release also includes approved Beta changes across the site. The team can continue editing.</p>
 <div id="summary"></div><p>Students see changes only after final approval and deployment.</p>
 <button id="back">Back</button> <button class="primary" id="confirm">Prepare for final review</button></dialog>
 </main>
+<dialog id="field-dialog" aria-labelledby="field-title">
+  <div class="field-head"><strong id="field-title"></strong><button id="field-back">Back to review</button></div>
+  <iframe id="field-frame" title="Chapter draft and preview"></iframe>
+</dialog>
+<dialog id="field-confirm" class="wording-dialog" aria-labelledby="field-question">
+  <h2 id="field-question">Save this chapter draft?</h2>
+  <p>Saving keeps the draft in this browser. Your wording options and team layouts stay separate.</p>
+  <div class="wording-buttons">
+    <button data-stay autofocus>Keep editing</button>
+    <button data-discard>Discard changes</button>
+    <button data-save>Save draft</button>
+  </div>
+</dialog>
 <script src="supabase-config.js"></script><script src="supabase-connection.js"></script>
-<script src="../lab/group-model.js?v=lab-8"></script><script src="closing.js?v=2"></script>
+<script src="../lab/group-model.js?v=lab-8"></script><script src="field-panel.js?v=1"></script>
+<script src="beta-checklist.js"></script>
+<script src="release-review.js?v=1"></script>
+<script src="closing.js?v=3"></script>
 </body></html>

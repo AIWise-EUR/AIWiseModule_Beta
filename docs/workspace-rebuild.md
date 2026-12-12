@@ -14,13 +14,13 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
-| Editor integration | Chapter drafts open in Editor. Named chapter options, star previews and separate page wording (decision 45) prepared. Owner SQL pending. |
+| Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
-| Item options, shared stars and cross-language notices | Wording options and stars prepared; chapter layout options prepared for owner SQL and cross-language notices are later work |
-| Closing, immutable publication snapshot, archive and summary | Shared wording closing and archive prepared for the existing site-wide release flow. Owner reported SQL applied. Combined verification pending. |
+| Item options, shared stars and cross-language notices | Wording and team layout options installed. Structural publication and cross-language notices remain separate work. |
+| Closing, immutable publication snapshot, archive and summary | Review & publish connects chapter requests, wording selection, Beta review and the existing site-wide release. Verified with disposable data. No student release performed. |
 
 ## Restore points
 
@@ -336,3 +336,32 @@ administrators: Control Tower submission and approval are unchanged.
 - Checked with a simulated team member in the field editor and chapter options
   browser checks and in the database test. Not tried with a real member account on
   the live project.
+
+### 2026-12-13 · Review & publish
+
+The verified Git bundle `../backups/pre-review-4039cd1.bundle` contains the
+development history before this change. Revert this integration commit to
+restore the previous UI. No SQL, Edge Function or student files changed.
+
+- The editor passes the course, page and language into the administrator
+  review. Returning from the approval queue refreshes the overview. The
+  archive remains available to team members.
+- View chapters lists pending team requests site-wide and opens the existing
+  field forms for the selected language and bachelor. Use Save draft and Send
+  for review, then review the submission in Control Tower. Approval updates
+  Beta. Pending requests, browser drafts and team layouts stay out of a release.
+- Wording choices cover C1–C3 for the selected bachelor and language,
+  including Common. Staging shows the prepared summary and preview. A later
+  edit invalidates the prepared selection. Cancel it to review again.
+- Final review opens the site-wide publication page with the reviewed content
+  fingerprint. Immediately before approval the client compares content,
+  review marks and open memo count again. The existing database transaction
+  enforces candidate freshness and the wording closing check. Review marks
+  and memo counts are advisory and are checked in the browser.
+
+Read-only checks confirmed the member-enabled chapter installer, the closing
+overlay and archive trigger. All ten live checks passed. The browser tests
+exercise admin and member views, chapter requests, changed stars, responsive
+layout, cancellation and recovery against local fixtures. The release tests
+also cover changed reviews and account changes before final confirmation.
+No production approval or publication was used for testing.

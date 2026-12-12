@@ -1,9 +1,10 @@
 (() => {
  'use strict';
- const $=id=>document.getElementById(id), dialog=document.querySelector('dialog');
+ const $=id=>document.getElementById(id), dialog=$('prepare-choices') || document.querySelector('dialog');
+ const flow=window.AIWiseReleaseReview;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const area=()=>({scope:$('scope').value,locale:$('locale').value});
- let client, registry, admin=false, review, archive=[], mode='fast', index=0, busy=false, entries=[];
+ let client, registry, overlay=false, admin=false, review, archive=[], mode='fast', index=0, busy=false, entries=[];
  const tell=(message,error=false)=>{$('message').textContent=message;$('message').classList.toggle('error',error);};
  async function rpc(p,wording=false){
   const {data,error}=await client.rpc(wording?'workspace_wording':'workspace_wording_closing',wording?{p_request:p}:{p});
@@ -17,9 +18,10 @@
   finally{busy=false;document.querySelector('main').inert=false;}
  }
  function reset(isArchive){
+  flow?.reset();
   $('filters').hidden=isArchive;$('pending').hidden=$('controls').hidden=$('frames').hidden=true;
   $('layout').className='';$('frames').replaceChildren();$('list').replaceChildren();
-  $('title').textContent=isArchive?'Publication archive':'Close a version · C1–C3';
+  $('title').textContent=isArchive?'Publication archive':'Release overview';
   $('archive').setAttribute('aria-pressed',isArchive);$('review').setAttribute('aria-pressed',!isArchive);
   entries=[];index=0;review=null;
  }
@@ -85,7 +87,7 @@
   index=Math.max(0,Math.min(index,diff.length-1));
   const focus=diff[index];
   $('counter').textContent=(full && focus?(index+1)+' / ':'')+diff.length+' changed';
-  $('stage').disabled=!!review.pending || !entries.length || entries.some(e=>e.stale);
+  $('stage').disabled=!overlay || !!review.pending || !entries.length || entries.some(e=>e.stale);
   $('list').innerHTML=(full && focus?[focus]:visible).map(card).join('') || '<article>No changed wording here. Choose All options to review unstarred alternatives.</article>';
   for(const e of entries){
    e.view.render(picked(e).words);
@@ -107,24 +109,36 @@
  async function load(){
   const old=review,prior=entries;reset(false);tell('Checking saved options and student wording…');
   const args=area();review=await rpc({...args,action:'review'});
+  review.area=args.scope;
   if(review.pending){
+   const scopeName=registry.bachelors.find(b=>b.id===review.pending_scope)?.name || review.pending_scope;
    $('pending').hidden=false;
-   $('pending').innerHTML='<h2>Awaiting final approval · '+esc(review.pending_scope)+' · '+esc(review.pending_locale)+'</h2>'+
-    (review.pending_stale?'<p>Team edits or Beta content changed. Cancel the prepared choices and review again.</p>':'<a class="primary" href="./#beta/current?publish=1">Review and publish to students →</a>')+
+   $('pending').innerHTML='<h2>Awaiting final approval · '+esc(scopeName)+' · '+esc(review.pending_locale.toUpperCase())+'</h2>'+
+    (review.pending_stale?'<p>Team edits or Beta content changed. Cancel the prepared choices and review again.</p>':flow?'':'<a class="primary" href="./#beta/current?publish=1">Review and publish to students →</a>')+
     '<button id="cancel">Cancel prepared choices</button><details><summary>Prepared choices</summary><pre></pre></details>';
    $('pending').querySelector('pre').textContent=review.pending_summary;
    $('cancel').onclick=()=>run(async()=>{await rpc({...area(),action:'cancel',pending:review.pending});await load();});
+  }
+  await flow?.show(client,registry,review,args,overlay);
+  // After staging the editable list would show the current stars, even when
+  // the administrator picked a different option. Only show the frozen copy.
+  if (review.pending) {
+   tell('Preview shows the prepared version. Cancel the prepared choices to change the wording.');
+   return;
   }
   const maps={};
   await Promise.all([...new Set(review.items.map(i=>i.chapter))].map(async ch=>{maps[ch]=await source(ch,args.scope,args.locale);}));
   entries=await Promise.all(review.items.map(it=>entry({...it,locale:args.locale},maps[it.chapter],review.base,review.live)));
   const updated=entries.filter(e=>!prior.some(p=>p.it.id===e.it.id && p.it.version===e.it.version && p.it.star_version===e.it.star_version));
-  if(old && prior.length && prior[0].it.locale===args.locale && old.fingerprint!==review.fingerprint){
+  if(old && prior.length && old.area===args.scope && prior[0].it.locale===args.locale){
    for(const e of entries){const p=prior.find(x=>x.it.id===e.it.id && x.it.version===e.it.version && x.it.star_version===e.it.star_version);if(p && e.options.some(o=>o.id===p.choice))e.choice=p.choice;}
-   mode='all';
-   tell('Review refreshed. Check these updated items before continuing. '+updated.map(label).join(' · '));
+   if(old.fingerprint!==review.fingerprint){
+    mode='all';
+    tell('Review refreshed. Check the latest Beta content and wording before continuing. '+updated.map(label).join(' · '));
+   }else tell('Review refreshed. Your current wording choices are unchanged.');
   }else tell('Common changes apply to all bachelors in this language. Stars are the initial choices. Local drafts are excluded.');
   $('controls').hidden=false;draw();
+  if(!overlay)tell('Closing setup needs attention. Check Setup status before preparing a release.',true);
  }
  $('list').onchange=event=>{
   const input=event.target,e=entries.find(e=>String(e.it.id)===input.dataset.item);
@@ -171,17 +185,26 @@
    try{
     const row=await rpc({...key,action:'load'},true);
     await rpc({action:'restore',archive:v.id,item:it.id,option:option.id,locale:v.locale,base_hash:item.hash,lease:lock.lease,version:row.version,request_id:crypto.randomUUID()});
-    tell('Restored as a new unstarred option. Refresh team wording in the editor.');e.target.disabled=true;
+    tell('Restored as a new unstarred option. Refresh team preview in the editor.');e.target.disabled=true;
    }finally{await rpc({...key,action:'release',lease:lock.lease},true);}
   });
  };
+ // Refresh after returning from an approval or a chapter form without losing
+ // unchanged wording selections. Avoid disrupting a confirmation in progress.
+ const returned=()=>{
+  if(admin && review && !busy && !document.hidden && !document.querySelector('dialog[open]'))run(load);
+ };
+ document.addEventListener('visibilitychange',returned);
+ $('field-dialog')?.addEventListener('close',returned);
  $('archive').onclick=()=>run(showArchive);
  for(const id of ['reload','review'])$(id).onclick=()=>run(load);
  for(const id of ['scope','locale'])$(id).onchange=()=>run(load);
  run(async()=>{
-  client=await AIWiseBackend.getClient();admin=(await rpc({action:'status'})).admin;
+  client=await AIWiseBackend.getClient();
+  const status=await rpc({action:'status'});admin=status.admin;overlay=status.overlay===true;
   registry=await (await fetch('../common/courses/registry.json')).json();
   for(const b of registry.bachelors)$('scope').add(new Option(b.name,b.id));
+  flow?.initialize(registry);
   $('review').hidden=!admin;
   if(admin)await load();else await showArchive();
  });

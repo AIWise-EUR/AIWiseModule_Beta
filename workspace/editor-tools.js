@@ -29,10 +29,14 @@
       hideNotice = setTimeout(() => { notice.hidden = true; }, 6500);
     }
   }).observe(team, {childList:true});
-  const dialog = $('field-dialog'), frame = $('field-frame'), confirm = $('field-confirm');
-  if (dialog) {
+  const release = $('review-link');
+  document.addEventListener('DOMContentLoaded',()=>{
+    window.AIWiseLab?.on('page',state=>{
+      if (release) release.href='closing.html?'+new URLSearchParams({course:state.course,lang:state.language,page:state.chapter});
+    });
+  });
+  if (window.AIWiseFields) {
     const lab = () => window.AIWiseLab;
-    const host = () => frame.contentWindow?.AIWiseFieldHost;
     const menu = $('recovery-menu');
     menu.addEventListener('beforetoggle', e => {
       if (e.newState !== 'open') return;
@@ -42,41 +46,18 @@
     });
     function open(type, slot) {
       const {state, bachelor} = lab();
-      if (!state.model || dialog.open) return;
+      if (!state.model) return;
       const scope = type === 'examples' ? bachelor().id : 'common';
       const chapter = type === 'map' ? 'map' : state.chapter;
-      const url = new URL('field-editor.html', location.href);
-      url.search = new URLSearchParams({scope,chapter,lang:state.language,course:state.course,slot:slot || ''});
       const title = type === 'map' ? 'System map' : chapter.toUpperCase() + ' · ' +
         (type === 'examples' ? bachelor().name + ' examples' : 'Navigation & labels');
-      $('field-title').textContent = title + ' · ' + state.language.toUpperCase();
-      frame.src = url.href;
-      dialog.showModal();
+      window.AIWiseFields.open(title + ' · ' + state.language.toUpperCase(),
+        {scope,chapter,lang:state.language,course:state.course,slot:slot || ''});
     }
     $('example-fields').onclick = () => open('examples');
     $('chapter-fields').onclick = () => open('shared');
     $('system-map').onclick = () => open('map');
-    function finish() {
-      dialog.close();
-      frame.removeAttribute('src');
-    }
-    function back() {
-      if (!dialog.open || confirm.open) return;
-      const guard = host()?.leave();
-      if (guard === 'busy') return;
-      if (guard === 'dirty') confirm.showModal();
-      else finish();
-    }
-    $('field-back').onclick = back;
-    dialog.oncancel = e => { e.preventDefault(); back(); };
-    confirm.querySelector('[data-stay]').onclick = () => confirm.close();
-    confirm.querySelector('[data-discard]').onclick = () => { confirm.close(); finish(); };
-    confirm.querySelector('[data-save]').onclick = async () => {
-      confirm.close();
-      const current = host();
-      if (current && await current.save() && host() === current && current.leave() === 'clean') finish();
-    };
-    window.AIWiseFields = {back, openExample:slot => open('examples',slot)};
+    window.AIWiseFields.openExample = slot => open('examples',slot);
   }
   $('recovery-menu').addEventListener('click', e => {
     if (e.target.closest('button')) $('recovery-menu').hidePopover();
