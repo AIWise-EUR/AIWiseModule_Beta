@@ -1,0 +1,123 @@
+/* Shared by Workspace, Course Profiler and account entry points. Keep room
+   palettes independent of the navigation and account overlays. */
+:is(.workspace-sidebar,.sidebar-rail,.aw-account-dialog,.workspace-access,.invite-entry,.aw-auth-confirm-page) {
+  --ink:#221f33; --ink-2:#38334c; --ink-3:#565069; --signal:#59498c;
+  --line:#221f3317; --paper:#e9e6f3; --paper-2:#e3ddf5; --card:#fff;
+  --pill:rgba(255,255,255,.78); --glass:rgba(241,238,250,.92);
+  --float:0 18px 55px #33235929,inset 0 0 0 1px #ffffffb3;
+  --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --font-heading:var(--font-body);
+  font-family:var(--font-body); color:var(--ink);
+}
+:is(.sidebar-main,.sidebar-panel,.aw-account-dialog,.invite-entry,.aw-auth-confirm-page) {
+  border:0; border-radius:25px; background:var(--glass); box-shadow:var(--float);
+  -webkit-backdrop-filter:blur(28px) saturate(1.4); backdrop-filter:blur(28px) saturate(1.4);
+}
+.sidebar-backdrop,.aw-account-dialog::backdrop {background:#251c422b;backdrop-filter:blur(4px)}
+.sidebar-rail {background:#f2effbc9;backdrop-filter:blur(20px);border:0}
+.sidebar-toggle,.sidebar-expand,.aw-account-close {border-radius:50%;color:var(--ink-3)}
+.sidebar-toggle:hover,.sidebar-expand:hover,.aw-account-close:hover {background:white;color:var(--ink)}
+.workspace-sidebar {--sidebar-main:302px;--sidebar-panel:266px;--sidebar-gap:10px;inset:10px auto 10px 10px}
+.sidebar-main {padding:16px 12px;scrollbar-width:thin;scrollbar-color:#63578740 transparent}
+.sidebar-heading {padding:2px 4px 22px 10px}
+.workspace-sidebar .brand {display:grid;grid-template-columns:auto 1fr;gap:0 10px;line-height:1.2}
+.workspace-sidebar .brand::before,.aw-account-eyebrow::before {
+  content:"";background:url("workspace-mark.svg") center/contain no-repeat;width:32px;height:32px;grid-row:span 2
+}
+.workspace-sidebar .brand strong {font-size:18px;letter-spacing:-.04em}
+.workspace-sidebar .brand span {font:500 12px var(--font-body)}
+.sidebar-heading .sidebar-toggle {background:var(--pill)}
+.sidebar-section-label {font:600 11px var(--font-body);letter-spacing:.08em;margin-bottom:9px}
+.workspace-sidebar .workspace-navigation {gap:3px}
+.workspace-sidebar .workspace-navigation a,.sidebar-panel-list a,.sidebar-bachelor-name.sidebar-expand {
+  font:500 14px/1.35 var(--font-body);min-height:42px;border-radius:16px;overflow-wrap:anywhere
+}
+.workspace-sidebar .workspace-navigation a {padding:9px 12px;gap:11px}
+.workspace-sidebar .sidebar-icon {width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:#706095}
+.workspace-sidebar .sidebar-area.sidebar-row-open:not(.sidebar-bachelor),
+.workspace-sidebar .workspace-navigation a:hover,.sidebar-panel-list a:hover,
+.workspace-sidebar .sidebar-expand[aria-expanded=true] {background:var(--pill);border-radius:16px}
+.workspace-sidebar .sidebar-admin a {background:transparent;box-shadow:none;color:var(--ink-2)}
+.workspace-sidebar .workspace-navigation a[aria-current],.workspace-sidebar .sidebar-panel-list a[aria-current] {
+  background:var(--ink);box-shadow:none;color:#fff
+}
+.workspace-sidebar a[aria-current] .sidebar-icon {color:inherit}
+.workspace-sidebar .sidebar-courses {margin-top:14px;padding-top:12px}
+.workspace-sidebar .sidebar-bachelor-name {margin:0 4px 0 30px;padding:7px 8px 7px 12px;font-size:13px;min-height:36px}
+.workspace-sidebar .sidebar-bachelor-name span {min-width:0;overflow-wrap:anywhere}
+.sidebar-panel {max-height:calc(100dvh - 36px);padding:8px;border-radius:21px}
+.workspace-sidebar :is(a,button):focus-visible {outline:2px solid #7964b6;outline-offset:-3px}
+.sidebar-bottom {padding:14px 0 0;gap:12px}
+.sidebar-resources {padding-top:16px;margin:0}
+.sidebar-module {margin:0 12px 6px;font-weight:550}
+.sidebar-account {padding-top:14px}
+.sidebar-account .aw-account-trigger {border:0;border-radius:16px;background:var(--pill);min-height:48px}
+.sidebar-account .aw-account-trigger:hover {background:#fff}
+html:is([data-workspace-access="none"],[data-workspace-access="checking"]) .sidebar-heading + .sidebar-section-label {display:none}
+html[data-workspace-access="none"] .sidebar-bottom {margin-top:0;padding-top:0}
+html[data-workspace-access="none"] .sidebar-account {border:0;padding-top:0}
+@media(max-width:1000px){.sidebar-rail {border-radius:50%;box-shadow:0 3px 12px #392b6314}}
+@media(max-width:640px){
+  .workspace-sidebar,.workspace-sidebar:not([data-expanded=""]) {width:min(310px,calc(100vw - 32px));inset:8px auto 8px 8px}
+  .workspace-sidebar .sidebar-subitems a {padding:10px 12px;margin:0 0 0 30px}
+  .workspace-sidebar .sidebar-expand:not(.sidebar-bachelor-name) {width:38px;height:38px;margin:0}
+  .workspace-sidebar .sidebar-row-open .sidebar-subitems a:hover {background:var(--paper)}
+}
+
+/* Welcome screen and the same account form opened from the sidebar. */
+#room.workspace-access-page .workspace-access {padding:0;max-width:460px;overflow:hidden;border-radius:30px;box-shadow:var(--float)}
+.access-art {display:grid;place-items:center;background:radial-gradient(#836bc12b 1px,transparent 1.3px) 0 0/16px 16px,linear-gradient(120deg,#ede9fd,#d5caf5 72%,#eae4ff)}
+.access-art img {width:100%;height:clamp(134px,23vh,206px);object-fit:contain}
+.access-content {padding:30px clamp(22px,5vw,42px)}
+.workspace-access .access-content h1 {font-size:clamp(23px,4vw,32px);margin:0 0 10px;letter-spacing:-.045em}
+.access-content .workspace-access-intro {margin:0 auto 24px;max-width:32ch;line-height:1.5;font-size:15px;overflow-wrap:anywhere}
+#room .access-content .button {min-height:48px;font-size:15px}
+#room .access-content [data-register] {margin-top:10px;background:var(--paper);color:var(--ink)}
+.access-content .workspace-access-logo {margin:26px auto 0;width:150px}
+.workspace-access .aw-guide-trigger,.aw-account-header .aw-guide-trigger,.aw-account-close {background:var(--pill);border:0;color:var(--ink)}
+.aw-account-dialog {width:min(458px,calc(100vw - 24px));max-height:calc(100dvh - 24px);scrollbar-width:thin}
+.aw-account-header {display:grid;grid-template-columns:1fr auto auto;align-items:center;border:0;gap:8px;background:none;padding:26px 26px 14px}
+.aw-account-header>div:first-child {display:contents}
+.aw-account-header .aw-account-eyebrow {grid-area:1/1;margin:0}
+.aw-account-header h2 {grid-area:2/1/3/-1}
+.aw-account-header .aw-account-close {grid-area:1/3}
+.aw-account-header .aw-guide-trigger {grid-area:1/2}
+.aw-account-eyebrow {display:flex;align-items:center;gap:7px;font:600 13px var(--font-body);margin:5px 0 18px;color:var(--ink-3)}
+.aw-account-eyebrow::before {width:23px;height:23px;flex:none}
+.aw-account-header h2,.aw-auth-confirm-page h1 {letter-spacing:-.04em;font-size:27px;line-height:1.15}
+.aw-account-body {padding:0 26px 24px;overflow-wrap:anywhere}
+#aw-account-status {color:var(--ink-3);line-height:1.5}
+#aw-account-status:empty,.aw-account-actions:not(:has(button:not([hidden]))) {display:none}
+#aw-signin-form input,#aw-profile-form input {
+  border:0;border-radius:15px;height:48px;padding:10px 16px;background:var(--pill);margin-bottom:6px
+}
+#aw-signin-form label,#aw-profile-form label {font-size:13px;margin-left:4px}
+.aw-account-button,.invite-entry .aw-account-trigger {border:0;border-radius:99px;min-height:46px;color:var(--ink);background:var(--pill);font:600 14px var(--font-body)}
+.aw-account-button.primary,.invite-entry .aw-account-trigger {background:var(--ink);color:white}
+#aw-resend-confirmation {background:transparent;color:var(--signal);font-size:13px}
+.aw-account-switch {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:16px}
+.aw-account-switch p {margin:0;font-size:13px}
+.aw-account-notice,#aw-account-email {background:var(--pill);border-radius:15px;border:0}
+#aw-account-help {margin:6px 4px}
+.aw-account-dialog.aw-my-page {inset:10px 10px 10px auto;max-height:calc(100dvh - 20px);width:min(440px,calc(100vw - 20px));border-radius:25px}
+body:has(.aw-auth-confirm-page),body[data-invitation-entry] {margin:0;display:grid;place-items:center;min-height:100dvh;background:linear-gradient(130deg,#f8f7fc,#e4ddf6)}
+.aw-auth-confirm-page,.invite-entry {background:#ffffffab}
+.aw-auth-confirm-page {margin:20px auto;line-height:1.55}
+.aw-auth-confirm-page a {display:flex;align-items:center;justify-content:center}
+@media(max-width:480px){
+  .aw-account-header {padding:18px 18px 12px}
+  .aw-account-header h2 {font-size:23px}
+  .aw-account-body {padding:0 18px 18px}
+  .aw-account-switch {justify-content:center}
+  .aw-account-switch button {width:100%}
+  .aw-account-eyebrow {font-size:12px}
+}
+@media(hover:hover){
+  #room .access-content .button:hover,.aw-account-button.primary:hover {background:#433a63}
+  #room .access-content [data-register]:hover,.aw-account-button:not(.primary):hover,#aw-resend-confirmation:hover {background:#e0daf4}
+}
+@media(prefers-reduced-motion:no-preference){
+  .workspace-sidebar :is(a,button,.sidebar-area),.sidebar-panel-list a,.aw-account-button,#room .access-content .button {
+    transition:background-color .32s ease,color .26s ease,box-shadow .32s ease
+  }
+}

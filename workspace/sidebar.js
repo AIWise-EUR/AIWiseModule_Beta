@@ -7,15 +7,31 @@
   const chevron = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>';
   // Areas flagged with children open a floating list of their items beside their row; the current item is marked.
   // Under Courses, each bachelor opens the same list with that bachelor's courses.
+  const paths = {
+    home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
+    profiler:'M14 2H5v20h14V7l-5-5v6h5M8 12h7m-7 5h5',
+    manager:'M2 5h8l2 3h10v12H2z',
+    studio:'M14 5 4 15l-1 6 6-1L21 8l-5-5-2 2 5 5M14 21h7',
+    common:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+    tower:'M3 15V4h18v16H3zM3 14h5l2 3h4l2-3h5',
+    beta:'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    published:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20',
+    courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    add:'M12 4v16M4 12h16', drive:'M8 4h8l6 11-4 5H6l-4-5zM8 4l6 11m2-11L6 20m-4-5h20',
+    code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+    team:'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M18 5q5 3 0 6m1 4q3 2 3 5',
+    setup:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
+  };
+  const glyph = id => `<svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
   const areas = [
-    ['home', 'Workspace', `${base}#home`, '▦'],
-    ['profiler', 'Course Profiler', `${base}course-profiler/`, '◇'],
-    ['manager', 'Course Profiler Manager', `${base}#manager`, '▧', true],
-    ['studio', 'Content Studio', `${base}#studio`, '▤', true],
-    ['common', 'Common Studio', `${base}#common`, '▥'],
-    ['tower', 'Control Tower', `${base}#tower`, '⇄'],
-    ['beta', 'Beta', `${base}#beta`, '▣', true],
-    ['published', 'Published ↗', 'https://aiwise-eur.github.io/AI-Wise/', '↗']
+    ['home', 'Workspace', `${base}#home`],
+    ['profiler', 'Course Profiler', `${base}course-profiler/`],
+    ['manager', 'Course Profiler Manager', `${base}#manager`, true],
+    ['studio', 'Content Studio', `${base}#studio`, true],
+    ['common', 'Common Studio', `${base}#common`],
+    ['tower', 'Control Tower', `${base}#tower`],
+    ['beta', 'AI-Wise Preview', `${base}#beta`, true],
+    ['published', 'Published ↗', 'https://aiwise-eur.github.io/AI-Wise/']
   ];
   const commonItems = [['beta/c1', 'C1 · What is GenAI?'], ['beta/c2', 'C2 · GenAI and human cognition'], ['beta/c3', 'C3 · How to engage with GenAI']];
   const parents = ['manager', 'studio', 'beta'];
@@ -26,9 +42,9 @@
   sidebar.setAttribute('aria-label', 'Workspace sidebar');
   sidebar.dataset.expanded = '';
   sidebar.innerHTML = `<div class="sidebar-main"><div class="sidebar-heading"><a class="brand" href="${base}#home" aria-label="AI-Wise workspace home"><strong>AI-Wise</strong><span>Workspace</span></a><button type="button" class="sidebar-toggle" aria-label="Hide sidebar" aria-controls="workspace-sidebar">${icon}</button></div>
-    <p class="sidebar-section-label">Workspaces</p><nav class="workspace-navigation" aria-label="Workspace areas">${areas.map(([id, name, href, glyph, children]) => `<div class="sidebar-area" data-area-row="${id}"><a href="${href}" data-area="${id}"><span class="sidebar-icon" aria-hidden="true">${glyph}</span><span>${name}</span></a>${children ? `<button type="button" class="sidebar-expand" aria-label="Show ${name} items" aria-expanded="false" aria-controls="workspace-sidebar-panel">${chevron}</button><div class="sidebar-subitems" data-subitems="${id}" role="group" aria-label="${name} items" hidden></div>` : ''}</div>`).join('')}</nav>
-    <nav class="workspace-navigation sidebar-courses" aria-label="Courses"><a href="${base}#courses" data-area="courses"><span class="sidebar-icon" aria-hidden="true">▦</span><span>Courses</span></a><div id="sidebar-course-list"><p class="sidebar-course-status">Loading courses…</p></div><a class="sidebar-add-course" href="${base}#courses/new"><span class="sidebar-icon" aria-hidden="true">+</span><span>Add course</span></a></nav>
-    <div class="sidebar-bottom"><section class="sidebar-resources" aria-labelledby="sidebar-resources-label"><p class="sidebar-section-label" id="sidebar-resources-label">Team links</p><nav class="workspace-navigation" aria-label="Team links"><a href="https://liveeur-my.sharepoint.com/:f:/r/personal/101467nli_eur_nl/Documents/AI-wise%20team?d=w292514f0d0f64428bc4aaaa57a8f1e6d&amp;csf=1&amp;web=1&amp;e=LGd3rN" target="_blank" rel="noopener noreferrer"><span class="sidebar-icon" aria-hidden="true">▱</span><span>Shared drive ↗</span></a><a href="https://github.com/AIWise-EUR" target="_blank" rel="noopener noreferrer"><span class="sidebar-icon" aria-hidden="true">⌘</span><span>Team GitHub ↗</span></a></nav></section><a class="sidebar-module" href="${base}../common/lobby.html">Open Beta module ↗</a><section class="sidebar-account" aria-labelledby="sidebar-account-label"><p class="sidebar-section-label" id="sidebar-account-label">Account</p><div data-account-slot></div><nav class="workspace-navigation sidebar-admin" aria-label="Account management"><div class="sidebar-area" data-area-row="team"><a href="${base}#team" data-area="team"><span class="sidebar-icon" aria-hidden="true">♧</span><span>Team management</span></a></div><div class="sidebar-area" data-area-row="setup"><a href="${base}#setup" data-area="setup"><span class="sidebar-icon" aria-hidden="true">✓</span><span>Setup status</span></a></div></nav></section></div></div>
+    <p class="sidebar-section-label">Workspaces</p><nav class="workspace-navigation" aria-label="Workspace areas">${areas.map(([id, name, href, children]) => `<div class="sidebar-area" data-area-row="${id}"><a href="${href}" data-area="${id}">${glyph(id)}<span>${name}</span></a>${children ? `<button type="button" class="sidebar-expand" aria-label="Show ${name} items" aria-expanded="false" aria-controls="workspace-sidebar-panel">${chevron}</button><div class="sidebar-subitems" data-subitems="${id}" role="group" aria-label="${name} items" hidden></div>` : ''}</div>`).join('')}</nav>
+    <nav class="workspace-navigation sidebar-courses" aria-label="Courses"><a href="${base}#courses" data-area="courses">${glyph('courses')}<span>Courses</span></a><div id="sidebar-course-list"><p class="sidebar-course-status">Loading courses…</p></div><a class="sidebar-add-course" href="${base}#courses/new">${glyph('add')}<span>Add course</span></a></nav>
+    <div class="sidebar-bottom"><section class="sidebar-resources" aria-labelledby="sidebar-resources-label"><p class="sidebar-section-label" id="sidebar-resources-label">Team links</p><nav class="workspace-navigation" aria-label="Team links"><a href="https://liveeur-my.sharepoint.com/:f:/r/personal/101467nli_eur_nl/Documents/AI-wise%20team?d=w292514f0d0f64428bc4aaaa57a8f1e6d&amp;csf=1&amp;web=1&amp;e=LGd3rN" target="_blank" rel="noopener noreferrer">${glyph('drive')}<span>Shared drive ↗</span></a><a href="https://github.com/AIWise-EUR" target="_blank" rel="noopener noreferrer">${glyph('code')}<span>Team GitHub ↗</span></a></nav></section><a class="sidebar-module" href="${base}../common/lobby.html">Open Beta module ↗</a><section class="sidebar-account" aria-labelledby="sidebar-account-label"><p class="sidebar-section-label" id="sidebar-account-label">Account</p><div data-account-slot></div><nav class="workspace-navigation sidebar-admin" aria-label="Account management"><div class="sidebar-area" data-area-row="team"><a href="${base}#team" data-area="team">${glyph('team')}<span>Team management</span></a></div><div class="sidebar-area" data-area-row="setup"><a href="${base}#setup" data-area="setup">${glyph('setup')}<span>Setup status</span></a></div></nav></section></div></div>
     <div class="sidebar-panel" id="workspace-sidebar-panel" role="group" aria-labelledby="sidebar-panel-title"><p class="sidebar-section-label" id="sidebar-panel-title"></p><div class="sidebar-panel-list"></div></div>`;
   const rail = document.createElement('div');
   rail.className = 'sidebar-rail';

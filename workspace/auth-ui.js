@@ -112,10 +112,13 @@
     resend.disabled ||= Date.now() < resendAfter;
     resend.textContent = Date.now() < resendAfter ? 'Please wait before resending' : 'Resend confirmation';
   }
+  let returnTo;
   function closeNow() {
     cancelClose?.(); cancelClose = null; window.AIWiseMotion.cancel(dialog);
     dialog.close(); password.value = ''; confirmPassword.value = ''; error.textContent = '';
-    document.querySelector('.sidebar-rail button')?.focus({preventScroll: true});
+    const back = returnTo?.isConnected ? returnTo : document.querySelector('.sidebar-rail button');
+    returnTo = null;
+    back?.focus({preventScroll: true});
   }
   function close() {
     if (!dialog.open || cancelClose) return;
@@ -124,16 +127,18 @@
     dialog.classList.add('aw-leaving');
     cancelClose = window.AIWiseMotion.after(dialog, closeNow);
   }
-  function open() {
+  function open(requestedMode) {
+    returnTo = document.activeElement?.closest('.workspace-access button');
     window.AIWiseSidebar?.close(false);
     cancelClose?.(); cancelClose = null; window.AIWiseMotion.cancel(dialog);
+    if (!state.user && !busy && ['signin','signup'].includes(requestedMode) && requestedMode !== mode) setMode(requestedMode);
     error.textContent = ''; retrySignIn = false; paint(state);
     dialog.showModal(); window.AIWiseMotion.enter(dialog);
     if (state.user && !busy) window.AIWiseAuth.refresh();
-    if (!state.user && !email.disabled) email.focus({preventScroll: true});
+    if (!state.user && !email.disabled) (mode === 'signup' ? signupName : email).focus({preventScroll: true});
     else dialog.querySelector('.aw-account-close').focus({preventScroll: true});
   }
-  trigger.addEventListener('click', () => { if(state.user&&window.AIWiseMyPage)window.AIWiseMyPage.open();else open(); });
+  trigger.addEventListener('click', () => { if(state.user&&window.AIWiseMyPage)window.AIWiseMyPage.open();else open('signin'); });
   window.AIWiseAccount=Object.freeze({open});
   dialog.querySelector('.aw-account-close').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });

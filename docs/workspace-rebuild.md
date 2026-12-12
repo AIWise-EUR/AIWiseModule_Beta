@@ -11,6 +11,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | --- | --- |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
+| Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
@@ -170,3 +171,11 @@ the server does not check the source hash when a closing is prepared, only the c
 screen does; one key covers a block across bachelors; earlier revisions of an option
 are kept but cannot be read; a prepared closing rides along with any Publish and, once
 stale, blocks every Publish until cancelled.
+
+### 2026-12-12 · Sidebar and account entry
+
+The shared sidebar and account dialog use the dashboard palette on Workspace
+and Course Profiler. The entry screen opens sign-in and registration separately.
+Invitation and confirmation pages use the same account styles. The dashboard
+destinations, Supabase authentication and student site are unchanged.
+The previous dashboard release is `ec079bf`. The sidebar and sign-in changes require no new SQL.

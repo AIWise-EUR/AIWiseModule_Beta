@@ -168,8 +168,19 @@
     if(access.status!=='member' || !['admin','member'].includes(access.role)) {
       home.hidden=true;room.hidden=false;window.AIWiseOverview.setHome(false);
       room.classList.add('workspace-access-page');
-      room.innerHTML=`<section class="workspace-access" aria-labelledby="room-title"><img class="workspace-access-logo" src="../common/assets/erasmus-logo.png" alt="Erasmus University Rotterdam"><h1 id="room-title" tabindex="-1">AI-Wise Workspace</h1><button class="button primary" type="button" data-account>${access.user?'Open account':'Sign in or create account'}<span aria-hidden="true"> →</span></button></section>`;
-      room.querySelector('[data-account]').onclick=()=>document.querySelector('.aw-account-trigger').click();
+      room.innerHTML=`<section class="workspace-access" aria-labelledby="room-title">
+        <div class="access-art"><img src="editor-art.svg" alt="" width="300" height="190"></div>
+        <div class="access-content">
+          <h1 id="room-title" tabindex="-1">AI-Wise Workspace</h1>
+          <p class="workspace-access-intro">${access.user ? escape(access.message) : 'Sign in to edit and review course content with your team.'}</p>
+          <button class="button primary" type="button" data-account aria-haspopup="dialog">${access.user?'Open account':'Sign in'}<span aria-hidden="true">→</span></button>
+          ${access.user?'':'<button class="button" type="button" data-register aria-haspopup="dialog">Create account</button>'}
+          <img class="workspace-access-logo" src="../common/assets/erasmus-logo.png" alt="Erasmus University Rotterdam">
+        </div>
+      </section>`;
+      room.querySelector('[data-account]').onclick=()=>window.AIWiseAccount.open('signin');
+      const register=room.querySelector('[data-register]');
+      if(register)register.onclick=()=>window.AIWiseAccount.open('signup');
       document.title='AI-Wise Workspace';return;
     }
     if(access.role==='member' && !['home','beta'].includes((location.hash.slice(1)||'home').split('/')[0]))
