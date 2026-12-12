@@ -88,8 +88,21 @@ const server=http.createServer((req,res)=>{
   t=await table();assert.equal(t.heads.at(-1),'Not saved yet');assert.deepEqual(t.columns.at(-1).filter(Boolean).slice(0,3),['1','3','2 Moved']);
   await page.click('#lab-options [data-save="back"]');await ready('c2');await page.waitForFunction(()=>!document.querySelector('#lab-options .lab-opt-acts'));
   assert.deepEqual(await cards(),first);
+  // 6b. Undo and Redo change the page without the comparison: the star goes with the page, and nothing is asked.
+  await page.click('#lab-options [data-star="2"]');await ready('c2');await page.waitForFunction(()=>/shows option 2/.test(document.querySelector('#lab-options [data-opt-said]')?.textContent||''));
+  await page.click('#lab-options [data-close]');assert.equal((await cards())[0],first[1]);
+  const star=()=>page.evaluate(()=>[...window.AIWiseLab.options.rows.values()][0].star);
+  await page.click('#lab-undo');await ready('c2');await page.waitForFunction(()=>[...window.AIWiseLab.options.rows.values()][0].star===1);
+  assert.deepEqual(await cards(),first,'Undo puts the student site’s arrangement back');
+  await choose(1);await act('options');await page.waitForSelector('#lab-options[open]');
+  t=await table();assert.deepEqual(t.heads.slice(0,4),['On the student site','Option 1 *','Option 2','Option 3'],'The star is on the option the page shows: '+t.heads.join(', '));assert.deepEqual(t.buttons,[],'Nothing is unsaved');
+  await page.click('#lab-options [data-close]');await page.click('#lab-redo');await ready('c2');await page.waitForFunction(()=>[...window.AIWiseLab.options.rows.values()][0].star===2);
+  assert.equal(await star(),2);assert.equal((await cards())[0],first[1],'Redo shows option 2 again');
+  await page.click('#lab-undo');await ready('c2');await page.waitForFunction(()=>[...window.AIWiseLab.options.rows.values()][0].star===1);assert.deepEqual(await cards(),first);
+  await choose(1);await act('options');await page.waitForSelector('#lab-options[open]');
   // 7. Overwriting: option 1 becomes what is on the page.
   await page.click('#lab-options [data-close]');await choose(3);await act('copy');await act('options');await page.waitForSelector('#lab-options[open]');
+  assert.equal((await table()).heads.at(-1),'Not saved yet','An arrangement that is no option leaves the star and is offered for saving');
   await page.click('#lab-options [data-save="over"]');t=await table();assert.equal(t.heads.length,5);assert.equal(t.heads[1],'Option 1 *');assert.equal(t.columns[1].filter(Boolean).length,n+1);assert.match(t.said,/overwritten/);
   await page.click('#lab-options [data-close]');
   // 8. A part with nothing of its shape beside it has no comparison to open.

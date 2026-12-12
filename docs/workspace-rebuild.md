@@ -10,7 +10,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Step | State |
 | --- | --- |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
-| Name | AI-Wise Workspace across the workspace shell, review headings and guides |
+| Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Not implemented in the new editor; requires server schema and account integration |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Not implemented; browser-tab exclusion is only a local recovery safeguard |
@@ -21,7 +21,9 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 
 - Source baseline: `1078ff510f6db5caef676ff4189e5e357e0292bf`.
 - Remote tag: `backup/pre-workspace-rebuild-2026-12-11`.
-- Local bundle: `../backups/aiwise-pre-rebuild-2026-12-11.bundle`, outside the checkout.
+- Local bundle: `aiwise-pre-rebuild-2026-12-11.bundle`, outside the checkout, in the
+  `backups` folder beside Codex's working copy
+  (`~/.codex/.chatgpt-projects/…/backups/`), not beside `Desktop/AIWiseModule_Beta`.
   `git bundle verify` passed and reports a complete history.
 - To inspect the original without disturbing work, clone the bundle into a new
   directory and check out the backup tag. To roll the deployed branch back, make a
@@ -62,6 +64,15 @@ item, and must not overwrite the shared choice (decision 43).
 The two review defects are addressed: choosing an arrangement no longer clears
 unrelated Undo history, and the student-site column gets titles from the original
 model rather than the edited DOM.
+
+Follow-up (Claude, 2026-12-11): keeping Undo across a change of option left the star
+on the option that Undo had just taken off the page. The star now follows the page:
+after any change it sits on the option whose arrangement the row has, in the Lab and
+in this editor alike (`lab/options.js`, `lab-3`).
+
+Follow-up (Claude, 2026-12-11, at the owner's word): archived recovery copies can be
+deleted from the Recovery archive, one at a time, after a second press. The editor
+stays open without sign-in for now (“일단 그대로 두고”); accounts come next.
 
 ## Server phase boundary
 

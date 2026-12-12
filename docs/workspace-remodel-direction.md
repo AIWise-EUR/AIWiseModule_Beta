@@ -441,6 +441,13 @@ The author usually knows where new content belongs. Choose that position first, 
     offered item by item with two choices: save it as a new option, without the star,
     or discard it (“새 안 저장 또는 버리기”). Nothing is overwritten there, so the
     choice between two copies that today's merge window asks for is not needed.
+44. **Today's members are the team members; reviewers are apart.** (2026-12-11)
+    “지금 멤버가 결국 team member 야. 리뷰어는 따로 빼는거고”. An account with the
+    `member` role, which today may only preview and comment, becomes a team member
+    of decision 10: it edits, saves options and moves the star. Someone who only
+    reviews is not a member but a reviewer, kept separately. What a reviewer is (the
+    link of decision 11 only, or also an account) is being asked.
+
 
 
 ### Points for discussion: working together after 2026-12-11
@@ -735,3 +742,13 @@ unsaid, as far as Claude can see. None of it is decided.
 - **2026-12-11** (Codex) Owner authorised the rebuild with a recoverable starting
   point and chose AI-Wise Workspace. Browser recovery is the first isolated slice;
   it does not reintroduce personal shared drafts. See `workspace-rebuild.md`.
+- **2026-12-11** (Claude) After Codex's first step of the rebuild
+  ([workspace-rebuild.md](workspace-rebuild.md)) the owner: the place where Beta is
+  previewed is named Preview (“그건 프리뷰로 해줘”), the whole stays AI-Wise Workspace;
+  archived recovery copies can be deleted; the new editor stays open without sign-in
+  for now, and accounts are to be sorted out next. Noted for that: today a `member`
+  may only preview and comment, and editing is the administrator's, enforced in the
+  database (`supabase/TEAM_ACCESS_SETUP.md`); decisions 10 and 25 have every team
+  member editing.
+- **2026-12-11** (Claude) Sorting out accounts, the owner: today's members become
+  the team members who edit; reviewers are a separate kind (decision 44).

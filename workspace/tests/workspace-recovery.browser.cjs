@@ -89,10 +89,20 @@ const server=http.createServer((req,res)=>{
   // Archive and restore are reversible; original copies are retained.
   await page.click('#recovery-restart');await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="restart"]')]);await ready('c2');await saved();
   assert.equal((await cards()).length,4);
-  await page.click('#recovery-archive');await Promise.all([page.waitForEvent('load'),page.locator('.lab-confirm[open]>button').first().click()]);await ready('c2');await saved();
+  await page.click('#recovery-archive');await Promise.all([page.waitForEvent('load'),page.locator('.lab-confirm[open] .recovery-entry button').first().click()]);await ready('c2');await saved();
   assert.equal((await cards()).length,5);assert.equal(await inner().textContent('.fn-card-title'),'Recovered after quota');
   await Promise.all([page.waitForEvent('load'),page.setInputFiles('#recovery-file',exportedFile)]);await ready('c2');await saved();
   assert.equal(await inner().textContent('.fn-card-title'),'Unsaved quota change','exported unsaved work can be imported');
+  // An archived copy is deleted only after a second press on the same button; the others and the working copy stay.
+  const kept=()=>page.evaluate(key=>({archived:Object.keys(localStorage).filter(k=>k.startsWith(key+':archive:')).length,working:!!localStorage.getItem(key)}),key);
+  const before=await kept();assert(before.archived>=2,'there are archived copies to delete: '+before.archived);
+  await page.click('#recovery-archive');assert.equal(await page.locator('.lab-confirm[open] .recovery-entry').count(),before.archived);
+  await page.locator('.lab-confirm[open] .recovery-delete').first().click();assert.deepEqual(await kept(),before,'one press deletes nothing');
+  assert.match(await page.locator('.lab-confirm[open] .recovery-delete').first().textContent(),/Press again/);
+  await page.locator('.lab-confirm[open] .recovery-delete').first().click();
+  assert.deepEqual(await kept(),{archived:before.archived-1,working:true});assert.equal(await page.locator('.lab-confirm[open] .recovery-entry').count(),before.archived-1);
+  await page.locator('.lab-confirm[open]>button').last().click();assert.equal(await page.locator('.lab-confirm[open]').count(),0);
+  assert.equal(await inner().textContent('.fn-card-title'),'Unsaved quota change','the working copy is untouched');
   // An incompatible source fingerprint is never replayed or overwritten.
   await page.evaluate(key=>{const data=JSON.parse(localStorage.getItem(key));for(const k in data.base)data.base[k]='changed';localStorage.setItem(key,JSON.stringify(data));},key);
   await page.reload();await page.waitForFunction(()=>document.querySelector('#recovery-status').textContent.startsWith('Recovery paused'));

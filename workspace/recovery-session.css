@@ -8,3 +8,8 @@
 .lab-confirm>button{display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:16px;background:var(--pill);cursor:pointer}
 
 body[data-recovery-required]:not([data-recovery-ready]) :is(.lab-dock,#lab-frame){pointer-events:none}
+.recovery-entry{display:flex;gap:8px;margin-top:8px}
+.recovery-entry button{flex:1;margin:0;padding:10px;border:0;border-radius:16px;background:var(--pill);cursor:pointer}
+.recovery-entry .recovery-delete{flex:none;color:#9c291b}
+.recovery-entry .recovery-delete[data-sure]{background:#9c291b;color:#fff}
+@media(max-width:700px){.recovery-entry button{min-height:44px}}

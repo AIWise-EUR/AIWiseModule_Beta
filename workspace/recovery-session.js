@@ -145,8 +145,9 @@
   archive.setAttribute('aria-labelledby','recovery-archive-title'); document.body.append(archive);
   document.querySelector('#recovery-archive').addEventListener('click', () => {
     archive.replaceChildren();
+    const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => archive.close());
     const title = document.createElement('h2'); title.id = 'recovery-archive-title'; title.textContent = 'Browser recovery archive'; archive.append(title);
-    const note = document.createElement('p'); note.textContent = 'Restoring an entry first archives your current work. These are browser recovery copies, not published versions.'; archive.append(note);
+    const note = document.createElement('p'); note.textContent = 'Restoring an entry first archives your current work. Deleting an entry cannot be undone. These are browser recovery copies, not published versions.'; archive.append(note);
     try {
       const keys = Object.keys(localStorage).filter(key => key.startsWith(KEY + ':archive:'));
       for (const key of keys.reverse()) {
@@ -162,11 +163,22 @@
             if (dirty && lab) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), JSON.stringify(envelope()));
             localStorage.setItem(KEY, raw); dirty = false; location.reload();
           } catch { say('Could not restore safely. Export your work first; the archive is preserved.', true); }
-        }); archive.append(button);
+        });
+        /* Owner, 2026-12-11: archived copies can be deleted. One entry at a time, and only after a second press on the same
+           button, since nothing brings a deleted copy back. The copy being worked on is never deleted here. */
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'recovery-delete'; remove.textContent = 'Delete';
+        remove.setAttribute('aria-label', 'Delete the archived copy of ' + data.savedAt);
+        remove.addEventListener('click', () => {
+          if (!remove.dataset.sure) { remove.dataset.sure = 'true'; remove.textContent = 'Delete for good? Press again'; return; }
+          try { localStorage.removeItem(key); row.remove(); say('Archived copy deleted.'); if (!archive.querySelector('.recovery-entry')) { const empty = document.createElement('p'); empty.textContent = 'No recovery copies are archived.'; note.after(empty); } close.focus(); }
+          catch { say('Could not delete this archived copy.', true); }
+        });
+        remove.addEventListener('blur', () => { delete remove.dataset.sure; remove.textContent = 'Delete'; });
+        const row = document.createElement('div'); row.className = 'recovery-entry'; row.append(button, remove); archive.append(row);
       }
       if (!keys.length) { const empty = document.createElement('p'); empty.textContent = 'No recovery copies have been archived yet.'; archive.append(empty); }
     } catch { note.textContent = 'Browser archive storage is unavailable.'; }
-    const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => archive.close()); archive.append(close);
+    archive.append(close);
     archive.showModal(); close.focus();
   });
   addEventListener('storage', event => { if (event.key === KEY && event.newValue !== lastRaw) pause('Recovery changed in another tab. Export this work before reloading.'); });

@@ -152,8 +152,25 @@
     dialog.querySelector('[data-close]')?.focus();
   });
   dialog.addEventListener('close', () => { shown = null; });
-  lab.on('page', draw);
-  lab.on('edits', draw);
+  /* The star says which option the page shows. Undo and Redo change the page without
+     passing through here, so after any change the star goes to the option the row's
+     arrangement now is. Where it is none of them, the star stays and the comparison
+     says "Not saved yet". Only the rows of the language being worked in are looked at:
+     the list of operations is that language's. */
+  function follow() {
+    let moved = false;
+    for (const row of rows.values()) {
+      if (row.key.split('|')[1] !== state.language) continue;
+      const now = essence(split(row).mine);
+      if (essence(row.options.find(option => option.id === row.star).ops) === now) continue;
+      const match = row.options.find(option => essence(option.ops) === now);
+      if (match) { row.star = match.id; if (row === shown) row.said = 'The page now shows option ' + match.id + '.'; moved = true; }
+    }
+    if (moved) hub.emit('options');
+    draw();
+  }
+  lab.on('page', follow);
+  lab.on('edits', follow);
   lab.options = {open, rows, arrange,
     capture: () => [...rows].map(([key, row]) => [key, {...copy({...row, letters: undefined}), letters: [...row.letters]}]),
     restore: saved => { rows.clear(); for (const [key, row] of saved || []) rows.set(key, {...row, letters: new Map(row.letters)});

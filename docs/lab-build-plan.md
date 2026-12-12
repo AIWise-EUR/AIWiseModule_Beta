@@ -1299,3 +1299,9 @@ their standing as decision or candidate, under
   student-site comparison titles use the baseline model. A separate Workspace
   editor hosts browser recovery via optional hooks; Lab remains nonpersistent.
   See `workspace-rebuild.md` for backup, scope and pending server work.
+- **2026-12-11** (Claude) Found while checking the deployed pages after Codex's
+  `72b7092`: with Undo no longer cleared when an option is chosen, Undo put the
+  earlier arrangement back on the page while the star stayed on the option left, and
+  the comparison then asked to save. `options.js` (`lab-3`) now moves the star to the
+  option the row's arrangement is after every change; where it is none, the star
+  stays and “Not saved yet” shows, as before. `lab-options.browser.cjs` has the case.

@@ -210,7 +210,7 @@
         destination('Course Profiler Manager', c.activities ? 'Review the course and activity prompts.' : 'A course profile and activity package still need to be connected.', `#courses/${c.id}/manager`, 'Open course materials') +
         destination('Content Studio', hasStudio(c) ? 'Edit the ' + esc(c.bachelor_name) + ' examples in AI Orientation. Every course of this bachelor shows them.' : 'The Orientation editor is not connected for this course yet.', hasStudio(c) ? studioHref(c) : '', 'Open editor') +
         destination('AI Activities', c.activities ? 'Inspect the seven existing activity pages.' : 'Activity pages still need to be connected.', c.activities ? '#manager/activities' : '', 'View activities') +
-        destination('AI-Wise Workspace', c.connected ? 'Preview this course in the current Beta module.' : 'A Beta module is not connected yet.', c.connected ? '#beta/' + c.id : '', 'Open Beta') +
+        destination('AI-Wise Preview', c.connected ? 'Preview this course in the current Beta module.' : 'A Beta module is not connected yet.', c.connected ? '#beta/' + c.id : '', 'Open Preview') +
         destination('Control Tower', 'The course request view is not connected yet.', '', '') +
         destination('AI-Wise Published', c.connected ? 'Open the student site.' : 'A student release is not connected for this course.', c.connected ? 'https://aiwise-eur.github.io/AI-Wise/' : '', 'Open student site') +
         destination('Common Studio', 'Shared content used across courses.', '#common', 'Open shared content') + '</div>', false);

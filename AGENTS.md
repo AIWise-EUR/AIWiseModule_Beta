@@ -13,7 +13,7 @@ publisher bot.
 - `supabase/` — migrations, Edge Functions, setup notes, tests
 - `content/approved/` — approved content committed by the bot; do not edit by hand
 - `checks/` — test runner and read-only live check
-- `lab/` — prototypes for the Workspace remodel; unlinked, read-only, not part of the Workspace or the student site. One exception: `lab/group-model.js` is also loaded by `workspace/page-editing.js` when its switch is on
+- `lab/` — prototypes for the Workspace remodel; `lab/group-view.html` is unlinked, saves nothing, and is not part of the student site. Its scripts are shared: `workspace/editor.html` (the new editor, see [docs/workspace-rebuild.md](docs/workspace-rebuild.md)) loads all of them except `together.js`, and `workspace/page-editing.js` loads `lab/group-model.js` when its switch is on. A change in `lab/` changes the editor
 - `docs/` — working records for larger changes
 
 ## Before you change anything
