@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" fill="none">
+  <defs>
+    <linearGradient id="paper" x2=".75" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f5f1ff"/></linearGradient>
+    <linearGradient id="lilac" x2="1" y2=".85"><stop stop-color="#ebe7ff"/><stop offset="1" stop-color="#a79adc"/></linearGradient>
+    <linearGradient id="pen"><stop stop-color="#564391"/><stop offset=".25" stop-color="#8d79cf"/><stop offset=".42" stop-color="#ad9bea"/><stop offset=".82" stop-color="#7460b5"/><stop offset="1" stop-color="#54458e"/></linearGradient>
+    <linearGradient id="metal"><stop stop-color="#9488ad"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#ada3cb"/></linearGradient>
+    <filter id="shadow" x="-70%" y="-65%" width="250%" height="250%"><feDropShadow dx="2" dy="12" stdDeviation="10" flood-color="#463879" flood-opacity=".2"/></filter>
+    <path id="spark" d="M0-17Q2-2 15 0Q2 2 0 17Q-2 2-15 0Q-2-2 0-17"/>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="121" y="48" width="162" height="192" rx="19" fill="#a898de" transform="rotate(-16 202 144)"/>
+    <rect x="136" y="43" width="162" height="192" rx="19" fill="url(#lilac)" stroke="#eeeaff" transform="rotate(-5 217 139)"/>
+    <g transform="rotate(8 232 137)">
+      <rect x="148" y="34" width="168" height="201" rx="20" fill="url(#paper)" stroke="white" stroke-width="2"/>
+      <g stroke-linecap="round">
+        <path d="M174 65h60" stroke="#665698" stroke-width="9"/>
+        <path d="M174 88h114M174 102h86M174 176h106M174 190h66" stroke="#dad4ee" stroke-width="6"/>
+        <rect x="171" y="121" width="120" height="34" rx="8" fill="#e6dfff"/>
+        <path d="M183 138h71" stroke="#9988d6" stroke-width="6"/>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(345 72) rotate(40)" filter="url(#shadow)">
+    <rect x="-14" y="-14" width="28" height="162" rx="13" fill="url(#pen)"/>
+    <path d="M-14 16h28v9h-28z" fill="url(#metal)"/>
+    <path d="M-14 135h28l-12 37h-4z" fill="url(#metal)"/>
+    <path d="M-5 163h10l-4 11h-2z" fill="#332e4c"/>
+  </g>
+  <use href="#spark" transform="translate(90 65)" fill="#9381ce"/>
+  <use href="#spark" transform="translate(365 179) scale(.78)" fill="white"/>
+  <use href="#spark" transform="translate(67 93) scale(.5)" fill="white"/>
+</svg>

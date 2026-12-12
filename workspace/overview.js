@@ -25,7 +25,7 @@
     'Look for the ⓘ button beside a page title when you need a quick explanation.',
     'Set your display name from the account button in the sidebar.',
     'After creating an account, confirm your email. Team access needs administrator approval.',
-    'Use Map or List on the home screen to choose how you navigate.',
+    'Open the Workspace editor to compare wording and share chapter layouts.',
     'Open Courses to add a course or change its name.'
   ];
   let index = Math.floor(Math.random() * tips.length), timer, home = false, paused = reduced.matches;

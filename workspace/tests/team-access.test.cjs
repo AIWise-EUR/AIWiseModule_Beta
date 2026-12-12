@@ -32,7 +32,7 @@ test('member deep links cannot render administrator areas; Beta preview remains 
  assert.deepEqual(f.calls,[]);assert.deepEqual(f.renders,[]);
  await f.route('#beta/c1');assert.deepEqual(f.renders,['beta']);
 });
-test('admin retains campus and Studio; team loads only through guarded RPC',async()=>{
+test('admin retains dashboard and Studio; team loads only through guarded RPC',async()=>{
  const f=fixture('admin','#home');await tick();assert.equal(f.document.getElementById('home').hidden,false);
  await f.route('#studio/aws1');assert.deepEqual(f.renders,['studio']);
  await f.route('#team');assert.equal(f.calls[0].name,'workspace_list_team');assert.match(f.document.getElementById('room').textContent,/Team management/);

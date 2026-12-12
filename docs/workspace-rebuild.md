@@ -11,6 +11,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | --- | --- |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
+| Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
@@ -134,3 +135,13 @@ language options and a team star. The editor saves structural actions and
 plain Common wording on new items. Loading is explicit and undoable. Row
 comparisons remain browser-local. Structural closing and publication remain
 future work. Owner SQL and combined live verification pending.
+
+### 2026-12-12 · Dashboard
+
+The starting point is commit `e075bdc`, tag `backup/pre-dashboard-2026-12-12`.
+A full Git bundle was verified in the adjacent backups directory as
+`aiwise-pre-dashboard-2026-12-12.bundle`. This backup covers repository files.
+The dashboard puts editing, closing and review first, retains the original
+management destinations and groups published course links in a disclosure.
+The hidden campus supplies the separate course maps in courses.js.
+Account and review gates are unchanged. No SQL or student deployment is required.

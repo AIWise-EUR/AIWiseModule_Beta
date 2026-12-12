@@ -42,7 +42,7 @@
   <script src="draft-recovery.js?v=box-order-v1" defer></script>
   <script src="approval-review.js?v=box-order-v1" defer></script>
   <script src="content-studio.js?v=editor-targets-v1" defer></script>
-  <script src="overview.js?v=bachelor-courses-v1" defer></script>
+  <script src="overview.js?v=dashboard-1" defer></script>
   <script src="beta-anchors.js?v=review-details-v1" defer></script>
   <script src="beta-feedback.js?v=publish-cycles-v1" defer></script>
   <script src="beta-mentions.js?v=review-details-v1" defer></script>
@@ -61,19 +61,20 @@
   <script src="team-management.js?v=join-requests-v1" defer></script>
   <link rel="stylesheet" href="setup-status.css?v=setup-status-v1">
   <script src="setup-status.js?v=setup-status-v4" defer></script>
-  <script src="workspace.js?v=workspace-name-v2" defer></script>
+  <script src="workspace.js?v=dashboard-1" defer></script>
   <script src="share-links.js?v=course-language-links-v1" defer></script>
 <link rel="stylesheet" href="controls.css?v=workspace-guides-v1">
 <link rel="stylesheet" href="my-page.css?v=my-page-v1">
 <script src="my-page.js?v=publish-cycles-v1" defer></script>
 <script src="select-controls.js?v=workspace-guides-v1" defer></script>
 <link rel="stylesheet" href="tutorials.css?v=workspace-guides-v1">
-<script src="tutorial-content.js?v=workspace-name-v2" defer></script>
+<script src="tutorial-content.js?v=dashboard-1" defer></script>
 <script src="tutorials.js?v=workspace-name-v2" defer></script>
 <link rel="stylesheet" href="feedback-flow.css?v=feedback-flow-v1">
 <script src="page-feedback.js?v=feedback-flow-v1" defer></script>
   <link rel="stylesheet" href="studio-editing.css?v=sat-phases-v1">
   <link rel="stylesheet" href="draft-recovery.css?v=recovery-decisions-v2">
+  <link rel="stylesheet" href="dashboard.css?v=1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to workspace</a>
@@ -84,10 +85,51 @@
       <p><strong>Workspace update in progress.</strong> Parts of the Workspace are being rebuilt. The first phase runs until <time datetime="2026-12-10">Thursday 10 December</time>. Screens and menus may change during this time. If something does not work, please report it with the Feedback button.</p>
     </aside>
     <section id="home" aria-labelledby="home-title">
-      <div class="home-heading"><div class="home-status-heading"><p class="eyebrow" id="home-greeting">Hello</p><h1 id="home-title">Workspace status</h1><p id="workspace-status-summary">Loading local activity…</p><div class="home-update-row"><a id="workspace-update" href="#updates">Workspace tips</a><span id="workspace-update-count"></span><div class="update-controls"><button class="button" id="update-prev" type="button" aria-label="Previous tip">‹</button><button class="button" id="update-pause" type="button" aria-label="Pause automatic tips" aria-pressed="false">Pause</button><button class="button" id="update-next" type="button" aria-label="Next tip">›</button><button class="button" id="updates-open" type="button" aria-haspopup="dialog" aria-controls="updates-dialog">View all</button></div></div></div>
-        <div class="view-switch" role="group" aria-label="Workspace view"><button id="map-view" type="button" aria-pressed="true">▦ Map</button><button id="list-view" type="button" aria-pressed="false">☷ List</button></div>
+      <header class="home-heading">
+        <h1 id="home-title"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 17C-4 17 2-4 13 4q5 4 5 13M19 18C19-4 40 2 32 13q-4 5-13 5M18 19c22 0 16 21 5 13q-5-4-5-13M17 18C17 40-4 34 4 23q4-5 13-5" fill="currentColor"/></svg>AI-Wise Workspace</h1>
+        <span id="home-greeting">Hello</span>
+      </header>
+      <section class="dash-hero" aria-labelledby="editor-title">
+        <div>
+          <h2 id="editor-title">Workspace editor</h2>
+          <p>Edit chapters, compare wording and share layouts with your team.</p>
+          <div class="dash-actions"><a href="editor.html">Open editor <svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="closing.html">Closing &amp; archive</a></div>
+        </div>
+        <img src="editor-art.svg" alt="" width="440" height="280">
+      </section>
+      <nav class="dash-cards" aria-label="Preview and release">
+        <a href="#beta"><span class="dash-tile"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></span><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg><strong>AI-Wise Preview</strong><span>Explore the module and leave feedback.</span></a>
+        <a href="#tower/release"><span class="dash-tile"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2h8v5H8zM8 14l3 3 5-6"/></svg></span><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg><strong>Review &amp; publish</strong><span>Check the release before publishing.</span></a>
+        <a href="https://aiwise-eur.github.io/AI-Wise/"><span class="dash-tile"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20"/></svg></span><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg><strong>Published site</strong><span>Open the module students see.</span></a>
+      </nav>
+      <div class="dash-lower">
+        <section aria-labelledby="tools-title">
+          <h2 id="tools-title">Workspace tools</h2>
+          <div class="dash-tools">
+          <a href="#courses"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Courses<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#tower"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 15V4h18v16H3zM3 14h5l2 3h4l2-3h5"/></svg>Control Tower<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#common"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Common Studio<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#studio"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5 4 15l-1 6 6-1L21 8l-5-5-2 2 5 5M14 21h7"/></svg>Content Studio<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#profiler"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5v6h5M8 12h7m-7 5h5"/></svg>Course Profiler<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#manager"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h8l2 3h10v12H2z"/></svg>Course Profiler Manager<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#team"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M18 5q5 3 0 6m1 4q3 2 3 5"/></svg>Team management<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#setup"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Setup status<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          </div>
+        </section>
+        <section aria-labelledby="activity-title">
+          <h2 id="activity-title">Tips &amp; activity</h2>
+          <div class="dash-activity">
+            <p id="workspace-status-summary">Loading local activity…</p>
+            <div class="home-update-row"><a id="workspace-update" href="#updates">Workspace tips</a><span id="workspace-update-count"></span><div class="update-controls"><button class="button" id="update-prev" type="button" aria-label="Previous tip">‹</button><button class="button" id="update-pause" type="button" aria-label="Pause automatic tips" aria-pressed="false">Pause</button><button class="button" id="update-next" type="button" aria-label="Next tip">›</button><button class="button" id="updates-open" type="button" aria-haspopup="dialog" aria-controls="updates-dialog">View all</button></div></div>
+          </div>
+        </section>
       </div>
-      <div id="map-container" class="map-container" role="region" aria-label="Campus map. Scroll horizontally on small screens." tabindex="0">
+      <details class="dash-share">
+        <summary><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 1 0-7l3-3a5 5 0 0 1 7 7l-2 2M14 10a5 5 0 0 1 0 7l-3 3a5 5 0 0 1-7-7l2-2"/></svg> Share course links</summary>
+        <section class="share-links" aria-label="Published course share links"></section>
+      </details>
+      <!-- Courses still use their own map. Keep its source inert on the dashboard. -->
+      <div hidden>
         <div class="campus">
           <div class="product-zone"><span>Product Review &amp; Release</span></div>
           <svg class="roads" viewBox="0 0 1200 780" preserveAspectRatio="none" aria-hidden="true">
@@ -107,13 +149,9 @@
           <a class="approval-gate" href="#tower/release" aria-label="Review Beta to Published release submissions"><span>Approval</span><svg viewBox="0 0 85 60" aria-hidden="true"><rect x="8" y="15" width="18" height="40" rx="3"/><path d="M26 29h47v10H26z"/><path class="gate-stripes" d="m35 29-7 10m23-10-7 10m23-10-7 10"/></svg></a>
           <div class="published-group">
           <a class="destination published" href="https://aiwise-eur.github.io/AI-Wise/"><svg viewBox="0 0 270 200" aria-hidden="true"><use href="#published-product"/></svg><strong>AI-Wise Published</strong><span>Open student site ↗</span></a>
-            <section class="share-links" aria-label="Published course share links"></section>
           </div>
         </div>
       </div>
-      <div id="area-list" class="area-list" hidden></div>
-      <p><a class="button" href="editor.html">Try the new Workspace editor</a> <small>Browser recovery preview · not shared or published</small></p>
-      <div class="map-caption"><span><i class="status-dot"></i> Create in Manager &amp; Studios</span><span>Control Tower → Beta → approval → Published</span></div>
     </section>
     <section id="room" hidden aria-labelledby="room-title"></section>
     <noscript><p>This workspace requires JavaScript. You can still <a href="../common/lobby.html">open the Beta module</a>.</p></noscript>

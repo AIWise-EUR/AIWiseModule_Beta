@@ -39,19 +39,9 @@
   let currentPrompt = '';
   let renderedHash = location.hash;
 
-  document.getElementById('area-list').innerHTML = Object.entries(areas).map(([id,a]) => `${id === 'published' ? '<div class="published-list-group">' : ''}<a class="card link" href="${id==='published'?publishedUrl:'#'+id}"><svg viewBox="0 0 ${id==='tower'?'180 240':id==='beta'||id==='published'?'270 200':'240 180'}" aria-hidden="true"><use href="#${a.icon}"/></svg><h2>${a.name}</h2><p>${a.note}</p><span class="arrow">${a.action} ${id==='published'?'↗':'→'}</span></a>${id === 'published' ? '<section class="share-links" aria-label="Published course share links"></section></div>' : ''}`).join('');
-  function setView(view) {
-    document.getElementById('map-container').hidden = view !== 'map';
-    document.getElementById('area-list').hidden = view !== 'list';
-    window.AIWiseMotion.enter(document.getElementById(view === 'map' ? 'map-container' : 'area-list'));
-    for (const mode of ['map','list']) document.getElementById(mode+'-view').setAttribute('aria-pressed', String(mode===view));
-  }
-  setView(window.matchMedia('(max-width: 700px)').matches ? 'list' : 'map');
-  document.getElementById('map-view').addEventListener('click',()=>setView('map'));
   // The home greeting names the signed-in person once accounts carry a display name; until then it stays a plain Hello.
   const greeting = document.getElementById('home-greeting');
   window.AIWiseAuth?.subscribe(auth => { const name = auth.user?.name?.trim(); greeting.textContent = name ? `Hello, ${name}` : 'Hello'; });
-  document.getElementById('list-view').addEventListener('click',()=>setView('list'));
 
   // Explanations sit behind the ⓘ button beside the title; the page itself shows only what can be acted on.
   const hint = (...texts) => texts.filter(Boolean).map(text => `<p>${escape(text)}</p>`).join('');
@@ -163,7 +153,7 @@
     if(!areas[area]) {renderNotFound();return;}
     shell(area,'Records Office',hint(areas[area].name+' · Internal history','Saved checkpoints, previous versions, review notes, and restoration history will be available here. No history is being recorded by this navigation prototype.'),empty('Version records not connected','')+'<div class="toolbar">'+button('Return to '+areas[area].name,'#'+area)+'</div>',false);
   }
-  function renderNotFound() {shell(null,'Area not found','',lead('That workspace address is not available.')+button('Back to map','#home'),false);}
+  function renderNotFound() {shell(null,'Area not found','',lead('That workspace address is not available.')+button('Back to workspace','#home'),false);}
   function route(focus=true, accessChanged=false) {
     if (!accessChanged && (!window.AIWiseBetaSpace.canLeave() || !window.AIWiseTeam.canLeave() || !window.AIWiseControlTower.canLeave() || !window.AIWiseContentStudio.canLeave() || !window.AIWiseCourses.canLeave() || !window.AIWiseBetaReview.canLeave())) { history.replaceState(null, '', location.pathname + location.search + renderedHash); return; }
     window.AIWiseBetaSpace.dispose();
@@ -201,7 +191,7 @@
     window.AIWiseOverview.setHome(isHome);
     if(area==='beta') {document.title='AI-Wise Preview · Review';renderBeta(part);}
     else if(reviewer) {
-      shell(null,'AI-Wise Preview','',`<div class="beta-welcome"><svg viewBox="0 0 270 200" aria-hidden="true"><use href="#beta-screen"/></svg><h2>Preview and share feedback</h2><p>Explore the module, highlight content and leave comments for the team.</p>${button('Open Beta review','#beta',true)}</div>`,false);
+      shell(null,'AI-Wise Preview','',`<div class="beta-welcome"><img src="editor-art.svg" width="300" height="190" alt=""><h2>Preview and share feedback</h2><p>Explore the module, highlight content and leave comments for the team.</p>${button('Open Beta review','#beta',true)}</div>`,false);
       document.title='AI-Wise Preview';
     }
     else if(isHome) { document.title='AI-Wise Workspace'; window.AIWiseMotion.enter(home); }
