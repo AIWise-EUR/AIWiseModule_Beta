@@ -19,23 +19,47 @@
   q('span').textContent=c.notice || (ok ? (left<=300?'Are you there?':'Editing this block') :
     c.holder ? 'Read only · '+c.holder+' is editing' : 'Checking editing access…');
   const seconds=left>300?left-300:left;
-  q('time').textContent=ok && (!c.hidden || left<=300) ? Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
-  q('[data-clock]').hidden=!ok;
+  const pad=n=>String(n).padStart(2,'0');
+  const hours=seconds>=3600?Math.floor(seconds/3600)+':':'';
+  q('time').textContent=ok ? hours+pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60) : '';
+  const warning=ok && left<=300;
+  const compact=ok && !warning && !c.expanded;
+  panel.toggleAttribute('data-warning',warning);
+  panel.toggleAttribute('data-small',compact);
+  q('span').hidden=compact;
+  q('[data-info-open]').hidden=compact;
+  q('[data-clock]').hidden=!ok || compact;
+  q('[data-hide]').hidden=!ok;
+  q('[data-hide]').title=compact?'Show timer controls':'Hide timer controls';
+  q('[data-hide]').setAttribute('aria-expanded',String(!compact));
+  q('[data-hide]').disabled=warning;
+  if(!ok || compact)q('#timer-times:popover-open')?.hidePopover();
+  if(compact)q('#timer-info:popover-open')?.hidePopover();
+  for(const button of q('[data-clock]').querySelectorAll('button'))button.disabled=!!c.busy;
   q('[data-revoke]').hidden=!(!ok && c.admin && c.generation);
   q('[data-retry]').hidden=ok || !!c.busy;
   q('[data-continue]').textContent=left<=300?'I’m here':'Reset timer';
-  q('[data-hide]').textContent=c.hidden?'Show timer':'Hide timer';
+
   if(box && lab().state.editing){
    let pending=false;
-   box.querySelectorAll('textarea').forEach(field=>{
+   box.querySelectorAll('textarea,[data-paragraph]').forEach(field=>{
     const item=lab().hub.items()[field.dataset.item];
     const recover=item && recovered(item);
     pending ||= !!recover;
-    field.readOnly=!ok || !!recover;
+    const locked=!ok || !!recover;
+    if(field.hasAttribute('data-paragraph')){
+     const mode=locked?'false':'plaintext-only';
+     if(field.contentEditable!==mode)field.contentEditable=mode;
+     field.setAttribute('aria-readonly',String(locked));
+    }else field.readOnly=locked;
    });
    const styles=box.querySelector('[data-styles]');
    if(styles)styles.inert=!ok || pending;
-   if(pending && ok)q('span').textContent='Recovered wording · select each changed part and open Team wording options.';
+   if(pending && ok){
+    panel.removeAttribute('data-small');
+    q('span').hidden=false;
+    q('span').textContent='Recovered wording · select each changed part and open Team wording options.';
+   }
   }
   window.AIWiseWording?.syncAccess?.();
  }
@@ -45,7 +69,9 @@
   return window.AIWiseWording.rpc({...c.key,action:'release',lease}).catch(()=>{});
  }
  function close(){
-  const c=current;current=null;panel.hidden=true;
+  const c=current;current=null;
+  panel.querySelectorAll(':popover-open').forEach(el=>el.hidePopover());
+  panel.hidden=true;
   if(c?.lease)closing=release(c);
  }
  async function update(action,extra={}){
@@ -69,7 +95,7 @@
    c.notice=c.lost?'Editing access ended. Your unsaved wording is kept in this browser.':
     !result.held?'Available · choose Edit to continue.':'';
    if(result.mine && action==='acquire' && lab().state.editing){
-    paint();lab().state.box.querySelector('[data-current] textarea')?.focus({preventScroll:true});
+    paint();lab().state.box.querySelector('[data-current] textarea,[data-current] [data-paragraph]')?.focus({preventScroll:true});
    }
   }catch(error){
    if(c!==current)return;
@@ -100,11 +126,26 @@
   const b=e.target.closest('button');if(!b || !current)return;
   if(b.hasAttribute('data-revoke'))update('revoke',{generation:current.generation});
   if(b.hasAttribute('data-retry'))update(current.lease?'status':'acquire');
-  if(b.hasAttribute('data-snooze'))update('snooze',{minutes:Number(q('select').value)});
+  if(b.hasAttribute('data-snooze'))update('snooze',{minutes:duration});
   if(b.hasAttribute('data-continue'))update('cancel');
-  if(b.hasAttribute('data-hide')){current.hidden=!current.hidden;paint();}
+  if(b.hasAttribute('data-hide')){current.expanded=!current.expanded;paint();}
  };
- for(let m=30;m<=360;m+=30)q('select').add(new Option(m/60+' h',String(m)));
+ let duration=30;
+ for(let m=30;m<=360;m+=30){
+  const option=document.createElement('button');
+  option.textContent=m===30?'30 min':m/60+' h';
+  option.setAttribute('aria-pressed',String(m===duration));
+  option.onclick=()=>{
+   duration=m;
+   q('[data-duration]').textContent=option.textContent;
+   q('[data-duration]').setAttribute('aria-label','Snooze duration, '+option.textContent);
+   q('#timer-times [aria-pressed=true]').setAttribute('aria-pressed','false');
+   option.setAttribute('aria-pressed','true');
+   q('#timer-times').hidePopover();
+   q('[data-duration]').focus();
+  };
+  q('#timer-times div').append(option);
+ }
  setInterval(()=>{
   const c=current;if(!c)return;
   if(c.lease && Date.now()>=c.until){c.lease=null;c.lost=true;c.notice='Time expired. Reopen to recover your wording.';}

@@ -92,23 +92,23 @@ const server=http.createServer((req,res)=>{
   await inner().dblclick('.fn-card-title');
   await inner().evaluate(()=>{const f=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-current] textarea');f.value='Unsaved quota change';f.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(()=>document.querySelector('#recovery-status').textContent.startsWith('Not saved'));
-  const downloading=page.waitForEvent('download');await page.click('#recovery-export');const download=await downloading;assert.match(download.suggestedFilename(),/recovery/);const exportedFile=await download.path();
+  const downloading=page.waitForEvent('download');await page.click('#recovery-menu-open');await page.click('#recovery-export');const download=await downloading;assert.match(download.suggestedFilename(),/recovery/);const exportedFile=await download.path();
   await page.evaluate(()=>{Storage.prototype.setItem=window.originalSet;});
   await inner().evaluate(()=>{const f=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-current] textarea');f.value='Recovered after quota';f.dispatchEvent(new Event('input',{bubbles:true}));});await saved();
   await inner().evaluate(()=>document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-close]').click());
   await page.click('#popup-confirm [data-keep]');
   await shot('workspace-recovery-desktop');
   // Archive and restore are reversible; original copies are retained.
-  await page.click('#recovery-restart');await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="restart"]')]);await ready('c2');await saved();
+  await page.click('#recovery-menu-open');await page.click('#recovery-restart');await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="restart"]')]);await ready('c2');await saved();
   assert.equal((await cards()).length,4);
-  await page.click('#recovery-archive');await Promise.all([page.waitForEvent('load'),page.locator('.lab-confirm[open] .recovery-entry button').first().click()]);await ready('c2');await saved();
+  await page.click('#recovery-menu-open');await page.click('#recovery-archive');await Promise.all([page.waitForEvent('load'),page.locator('.lab-confirm[open] .recovery-entry button').first().click()]);await ready('c2');await saved();
   assert.equal((await cards()).length,5);assert.equal(await inner().textContent('.fn-card-title'),'Recovered after quota');
   await Promise.all([page.waitForEvent('load'),page.setInputFiles('#recovery-file',exportedFile)]);await ready('c2');await saved();
   assert.equal(await inner().textContent('.fn-card-title'),'Unsaved quota change','exported unsaved work can be imported');
   // An archived copy is deleted only after a second press on the same button; the others and the working copy stay.
   const kept=()=>page.evaluate(key=>({archived:Object.keys(localStorage).filter(k=>k.startsWith(key+':archive:')).length,working:!!localStorage.getItem(key)}),key);
   const before=await kept();assert(before.archived>=2,'there are archived copies to delete: '+before.archived);
-  await page.click('#recovery-archive');assert.equal(await page.locator('.lab-confirm[open] .recovery-entry').count(),before.archived);
+  await page.click('#recovery-menu-open');await page.click('#recovery-archive');assert.equal(await page.locator('.lab-confirm[open] .recovery-entry').count(),before.archived);
   await page.locator('.lab-confirm[open] .recovery-delete').first().click();assert.deepEqual(await kept(),before,'one press deletes nothing');
   assert.match(await page.locator('.lab-confirm[open] .recovery-delete').first().textContent(),/Press again/);
   await page.locator('.lab-confirm[open] .recovery-delete').first().click();

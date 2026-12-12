@@ -12,3 +12,34 @@
 .editor-logo{position:relative;width:180px}
 /* The background colour makes each piece opaque, so where pieces overlap the ink is drawn once, not twice. */
 .editor-logo i{position:absolute;background:url(../common/assets/erasmus-logo.png) no-repeat var(--bg);will-change:opacity}
+
+/* One row, with a persistent return tab when the module fills the window. */
+.workspace-recovery{height:44px;flex:none;flex-wrap:nowrap;gap:6px;padding:0 10px;background:var(--bg)}
+#editor-tools{display:flex;align-items:center;gap:6px;flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;height:100%}
+#editor-tools>*{flex:none}
+#editor-tools strong{margin:0 8px}
+#editor-tools #status-open{margin-left:auto;flex:0 1 auto;min-width:110px;overflow:hidden;text-overflow:ellipsis;background:transparent;color:var(--soft)}
+#status-open::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:currentColor}
+.workspace-recovery.warning #status-open,.workspace-recovery.warning #fold-tools{color:var(--warn)}
+#fold-tools{display:grid;place-items:center;padding:0;width:32px;height:32px;flex:none}
+.workspace-recovery.folded{height:0}
+.folded #editor-tools{opacity:0;visibility:hidden}
+.folded #fold-tools{position:fixed;right:16px;top:0;z-index:40;width:42px;height:24px;border-radius:0 0 14px 14px;background:var(--surface);box-shadow:0 3px 14px #211d3b22}
+.folded #fold-tools svg{transform:rotate(180deg)}
+.editor-pop{position:fixed;inset:auto;margin:0;border:0;padding:14px;border-radius:22px;background:rgba(241,239,248,.96);backdrop-filter:var(--blur);box-shadow:var(--float);color:var(--ink);width:min(310px,calc(100vw - 16px));overflow:auto;font:13px/1.5 system-ui,sans-serif;text-align:left}
+.editor-pop strong{font-size:15px}
+#recovery-menu:popover-open{display:grid;gap:6px}
+#recovery-menu span{margin:2px 6px 6px}
+#recovery-restart{color:var(--warn)}
+.workspace-recovery :is(button,a):hover,#editor-tools #status-open:hover{background:white;color:var(--dark)}
+@media(max-width:1100px){#editor-tools strong{display:none}}
+@media(max-width:760px){.workspace-recovery{height:50px}#editor-tools{scrollbar-width:none}#editor-tools #status-open{min-width:160px}#fold-tools{min-height:32px}}
+@media(prefers-reduced-motion:no-preference){
+ .workspace-recovery{transition:height .32s cubic-bezier(.2,.8,.2,1)}
+ #editor-tools{transition:opacity .2s,visibility .2s}
+ .workspace-recovery :is(button,a),#block-key button{transition:background-color .28s,color .28s}
+ .editor-pop{transition:opacity .22s,transform .25s,display .22s allow-discrete,overlay .22s allow-discrete}
+ .editor-pop:not(:popover-open){opacity:0;transform:translateY(-4px)}
+ @starting-style{.editor-pop:popover-open{opacity:0;transform:translateY(-4px)}}
+}
+#editor-notice{position:fixed;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(540px,90vw);z-index:35;pointer-events:none;border-radius:18px;background:var(--dark);color:white;padding:10px 16px;font-size:13px;box-shadow:var(--float)}

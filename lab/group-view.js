@@ -421,9 +421,11 @@
     .styles .note, .styles .reset { grid-column: 1 / -1; margin: 0; justify-self: start; }
     @media (max-height: 480px) { .box { display: block; overflow: auto; } .body { overflow: visible; } }
     @media (max-width: 480px) { .tag.has-more { display: none; } }
-    textarea { display: block; width: 100%; margin: 0 0 5px; padding: 8px 14px; resize: none; border: 1px solid transparent; border-radius: 18px; background: var(--pill); font-size: 15px; }
-    textarea.is-bold { font-weight: 700; }
-    textarea.is-link { color: #0b57a4; text-decoration: underline; }
+    textarea, [data-paragraph] { display: block; width: 100%; margin: 0 0 5px; padding: 8px 14px; resize: none; border: 1px solid transparent; border-radius: 18px; background: var(--pill); font-size: 15px; }
+    [data-paragraph] { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 40px; }
+    [data-paragraph] .italic { font-style: italic; }
+    [data-paragraph] .bold, textarea.is-bold { font-weight: 700; }
+    [data-paragraph] .link, textarea.is-link { color: #0b57a4; text-decoration: underline; }
     .tag.is-off { background: rgba(34, 31, 51, .1); }
     .linkrow { grid-column: 1 / -1; display: flex; gap: 6px; }
     .linkrow[hidden] { display: none; }
@@ -449,7 +451,7 @@
     .who .reset { margin: 0 0 0 4px; }
     .bachelors button { flex: 1 1 100%; text-align: start; }
     .foot { margin: 10px 0 0; font-size: 12px; }
-    :is(button, textarea, input):focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
+    :is(button, textarea, input, [data-paragraph]):focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
     /* Where glass is not drawn, or not wanted, the window is plain. */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .box { background: #f1eff8; } }
     @media (prefers-reduced-transparency: reduce) { .box { background: #f1eff8; -webkit-backdrop-filter: none; backdrop-filter: none; } }
@@ -570,7 +572,7 @@
       place();
     });
     // The styles sit at the foot of the window but belong to the part the cursor is in, so Tab goes from that part to its styles and from there on to the next part.
-    const stops = node => [...node.querySelectorAll('textarea, input, button')].filter(el => !el.disabled && !el.closest('[hidden]'));
+    const stops = node => [...node.querySelectorAll('textarea, [data-paragraph], input, button')].filter(el => !el.disabled && !el.closest('[hidden]'));
     shadow.addEventListener('keydown', event => {
       const strip = box.querySelector('[data-styles]'), now = box.querySelector('[data-current]');
       if (event.key !== 'Tab' || !strip || !now) return;
@@ -589,6 +591,16 @@
     // Typing changes the wording on the page as it is typed. The popup is left as it is, so the cursor stays where it was.
     shadow.addEventListener('input', event => {
       const item = items()[event.target.dataset?.item], at = event.target.dataset?.word;
+      if (item?.live && event.target.hasAttribute('data-paragraph')) {
+        if (window.AIWiseKeys && !window.AIWiseKeys.canType(item)) {
+          event.target.replaceChildren(); window.AIWiseParagraph.mount(event.target,item); return;
+        }
+        item.words = window.AIWiseParagraph.read(event.target);
+        item.live.forEach((text,i) => { text.nodeValue = edge(item.values[i], item.words[i]); });
+        if (item === picked()) box.querySelector('[data-reset]').hidden = !changed(item);
+        remember(item); window.AIWiseKeys?.typed(item); paint(); place();
+        return;
+      }
       if ((!item?.live && !item?.example) || at === undefined) return;
       if (window.AIWiseKeys && !window.AIWiseKeys.canType(item)) {
         event.target.value = (item.words || originalWords(item))[at]; return;
@@ -605,14 +617,17 @@
     });
     // The words selected in a wording box: what Emphasis and Link apply to.
     const selected = event => {
-      const field = event.target, part = items()[field.dataset?.item];
-      if (!field.matches?.('textarea') || !part?.live || part.example) return;
-      state.range = field.selectionEnd > field.selectionStart ? {item: part.index, run: Number(field.dataset.word), start: field.selectionStart, end: field.selectionEnd} : null;
+      const field = event.target.closest?.('textarea,[data-paragraph]'), part = items()[field?.dataset.item];
+      if (!field || !part?.live || part.example) return;
+      if (field.hasAttribute('data-paragraph')) {
+        const segments = window.AIWiseParagraph.selection(field);
+        state.range = segments.length ? {item:part.index,segments} : null;
+      } else state.range = field.selectionEnd > field.selectionStart ? {item: part.index, run: Number(field.dataset.word), start: field.selectionStart, end: field.selectionEnd} : null;
       const on = !!state.range && state.range.item === state.selected;
       state.box.querySelectorAll('[data-mark]').forEach(button => { button.disabled = !on; });
       if (!on) { const row = state.box.querySelector('.linkrow'); if (row) row.hidden = true; }
     };
-    for (const type of ['select', 'keyup', 'pointerup']) shadow.addEventListener(type, selected);
+    for (const type of ['select', 'keyup', 'pointerup', 'input']) shadow.addEventListener(type, selected);
     shadow.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('.linkrow input')) { event.preventDefault(); state.box.querySelector('[data-link-add]').click(); } });
     shadow.addEventListener('focusin', event => {
       const section = event.target.closest?.('[data-part]');
@@ -645,7 +660,14 @@
         const row = state.box.querySelector('.linkrow'), how = marking ? marking.dataset.mark : 'link';
         if (!range || range.item !== item.index) return;
         if (marking && how === 'link') { row.hidden = false; row.querySelector('input').focus(); return; }
-        if (more()?.mark(item, range.run, range.start, range.end, how, row.querySelector('input').value.trim())) { state.range = null; remember(item); popup(); focusWindow(); paint(); later(); }
+        // Cut from the end so earlier run indices remain stable.
+        const href = row.querySelector('input').value.trim();
+        let applied = false;
+        for (const segment of [...(range.segments || [range])].reverse()) {
+          if (how === 'link' && item.live[segment.run]?.parentElement.closest('a')) continue;
+          if (more()?.mark(item, segment.run, segment.start, segment.end, how, href)) applied = true;
+        }
+        if (applied) { state.range = null; remember(item); popup(); focusWindow(); paint(); later(); }
         return;
       }
       if (!item || (!style && !scope)) return;
@@ -815,10 +837,11 @@
       + state.registry.bachelors.map(b => '<button type="button" data-bachelor="' + escape(b.id) + '" aria-pressed="' + (state.bachelorChosen && b.id === bachelor().id) + '">' + escape(b.name) + (b.id === bachelor().id ? ' · shown now' : '') + '</button>').join('')
       + '</div><p class="note">Another bachelor shows this page with that bachelor’s own wording. What you typed stays for this visit.</p></section>';
     if (differs) html += '<p class="who">Editing for ' + escape(bachelor().name) + '. <button type="button" class="reset" data-rechoose>Change bachelor</button></p>';
-    // One box per piece of wording. A part with emphasised words has several, the emphasised ones shown in bold.
+    // Examples retain their separate labels. The Workspace joins inline runs in a single field.
     if (item.example) html += item.example.map(({key}, i) =>
       '<label class="sub" for="lab-example-' + at + '-' + key + '">' + (key === 'bad' ? 'Weak prompt' : 'Improved prompt') + '</label>'
       + '<textarea id="lab-example-' + at + '-' + key + '" rows="2" data-item="' + at + '" data-word="' + i + '"></textarea>').join('');
+    else if (window.AIWiseParagraph && item.live?.length > 1) html += '<div data-paragraph data-item="' + at + '" contenteditable="plaintext-only" role="textbox" aria-labelledby="' + label + '"></div>';
     else if (item.live) html += item.live.map((text, i) => '<textarea data-item="' + at + '" data-word="' + i + '" rows="1" aria-labelledby="' + label + '"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : /^Link/.test(item.keys[i]) ? ' class="is-link"' : '') + '>' + escape(item.words?.[i] ?? item.values[i].trim()) + '</textarea>').join('');
     else html += '<p class="wording">' + escape(clip(item.text || 'Empty for this bachelor.', 160)) + '</p>' + (item.text ? '<p class="note">This part has several fields of its own. They cannot be typed in this prototype yet.</p>' : '');
     return html + '</section>';
@@ -860,6 +883,7 @@
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
       + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWisePopup ? ' Save shares wording. Formatting stays in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Team wording options to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
+    box.querySelectorAll('[data-paragraph]').forEach(field => window.AIWiseParagraph.mount(field, items()[field.dataset.item]));
     box.querySelectorAll('textarea').forEach(field => {
       const part = items()[field.dataset.item];
       if (part.example) field.value = part.words?.[field.dataset.word] ?? part.example[field.dataset.word].value;
@@ -896,7 +920,7 @@
     // it keeps clear of them: it takes the room above or below them, whichever they leave.
     let top = 0, bottom = viewport.clientHeight, left = 0, right = viewport.clientWidth;
     const pane = !windowPosition && docked();
-    box.style.maxHeight = '';
+    box.style.maxHeight = Math.max(0, viewport.clientHeight - 2 * margin) + 'px';
     if (pane && pane.right > centred && pane.left < centred + box.offsetWidth) {
       // Lying flat it leaves room above or below; standing upright, to one side.
       if (pane.upright) { if (pane.left + pane.right > viewport.clientWidth) right = pane.left; else left = pane.right; }
@@ -905,13 +929,13 @@
       if (bottom - top >= 260) box.style.maxHeight = bottom - top - 2 * margin + 'px'; else { top = 0; bottom = viewport.clientHeight; }
       box.style.maxWidth = Math.max(0, right - left - 2 * margin) + 'px';
     }
-    const x = windowPosition ? centred : left + clamp((right - left - box.offsetWidth) / 2, right - left - box.offsetWidth);
+    const x = windowPosition ? clamp(windowPosition.x, viewport.clientWidth - box.offsetWidth) : left + clamp((right - left - box.offsetWidth) / 2, right - left - box.offsetWidth);
     const freeY = bottom - top - box.offsetHeight;
     const y = top + clamp(windowPosition?.y ?? freeY / 2, freeY);
     host.style.left = x + 'px';
     host.style.top = y + 'px';
   }
-  const focusWindow = () => (state.box.querySelector('[data-current] textarea, [data-current] [data-bachelor]') || state.box.querySelector('[data-close]'))?.focus({preventScroll: true});
+  const focusWindow = () => (state.box.querySelector('[data-current] textarea, [data-current] [data-paragraph], [data-current] [data-bachelor]') || state.box.querySelector('[data-close]'))?.focus({preventScroll: true});
   function select(index, editing = false) {
     state.selected = index; state.editing = editing; if (!editing) state.choosing = false;
     state.jump = editing;
@@ -1112,7 +1136,7 @@
   if (dock) {
     dock.addEventListener('pointerdown', event => {
       if (!floating() || !event.isPrimary || event.button !== 0) return;
-      if (event.target !== grip && event.target.closest('button, select, label, input, a')) return;
+      if (event.target !== grip && event.target.closest('button, select, label, input, a, #block-key')) return;
       const [dx, dy] = handle();
       hold = {id: event.pointerId, dx: event.clientX - size.at.left - dx, dy: event.clientY - size.at.top - dy};
       dock.setPointerCapture(event.pointerId); dock.classList.add('is-moving');
@@ -1169,11 +1193,16 @@
       tab.addEventListener('lostpointercapture', () => setTimeout(() => { pull = null; }));
     }
     new ResizeObserver(moor).observe(dock);
+    const banner = $('.lab-banner');
+    if (banner) new ResizeObserver(() => {
+      if (docking?.top !== undefined && !upright && !hold) docking.top = roof() + GAP;
+      moor();
+    }).observe(banner);
     addEventListener('resize', () => { aim = null; moor(); });
     moor();
   }
   // Escape closes the window from the lab's own controls too, not only from inside the page.
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.editing && !document.querySelector('dialog[open]')) { event.preventDefault(); requestClose(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.editing && !document.querySelector('dialog[open], .editor-pop:popover-open')) { event.preventDefault(); requestClose(); } });
   // The frame can also move by itself: a reader may follow the page's own links. The lab follows, and keeps the course fixed.
   frame.addEventListener('load', () => {
     let where;

@@ -7,20 +7,32 @@
 <title>AI-Wise Workspace</title>
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
-<link rel="stylesheet" href="wording-options.css?v=wording-3">
-<link rel="stylesheet" href="editor-shell.css?v=shell-3">
+<link rel="stylesheet" href="wording-options.css?v=wording-4">
+<link rel="stylesheet" href="editor-shell.css?v=shell-4">
 </head>
 <body data-mode="read" data-recovery-required>
-<div class="lab-banner workspace-recovery"><a class="editor-home" href="./"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>Home</a><strong>AI-Wise Workspace</strong> · Editor preview
-<span id="recovery-status" role="status">Opening recovery storage…</span>
+<header class="lab-banner workspace-recovery">
+<div id="editor-tools"><a class="editor-home" href="./"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>Home</a><strong>AI-Wise Workspace</strong>
+<button popovertarget="recovery-menu" id="recovery-menu-open">Recovery ▾</button>
+<a href="closing.html" target="_blank" rel="noopener">Closing &amp; archive</a>
+<button id="layout-open" disabled>Team layouts</button>
+<button id="wording-open">Team wording options</button>
+<button id="wording-reload">Refresh team wording</button>
+<button popovertarget="editor-status" id="status-open"><span id="recovery-status" role="status">Opening recovery storage…</span></button>
+</div>
+<button id="fold-tools" aria-controls="editor-tools" aria-expanded="true" aria-label="Hide toolbar" title="Hide toolbar"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5-5 5 5"/></svg></button>
+<div id="recovery-menu" class="editor-pop" popover>
 <span>Recovery copies stay in this browser. They are not shared or published.</span>
 <button type="button" id="recovery-export">Export recovery copy</button>
 <button type="button" id="recovery-import">Import recovery file</button>
 <input type="file" id="recovery-file" accept="application/json,.json" hidden>
 <button type="button" id="recovery-archive">Recovery archive</button>
 <button type="button" id="recovery-restart">Archive and start fresh</button>
-<a href="closing.html" target="_blank" rel="noopener">Closing &amp; archive</a></div>
-<div class="wording-toolbar"><button id="layout-open" type="button" disabled>Team layouts</button><button id="wording-open" type="button">Team wording options</button><button id="wording-reload" type="button">Refresh team wording</button><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
+</div>
+<div id="editor-status" class="editor-pop" popover><strong>Workspace status</strong>
+<p id="local-detail"></p><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
+</header>
+<div id="editor-notice" role="status" hidden></div>
 <dialog id="layout-dialog" class="wording-dialog" aria-label="Team layouts"></dialog>
 <dialog id="popup-confirm" class="wording-dialog" aria-labelledby="popup-confirm-title">
   <h2 id="popup-confirm-title">Save your changes?</h2>
@@ -48,11 +60,28 @@
 </div>
 <div class="lab-tools" role="toolbar" aria-label="Editing tools" hidden></div>
 <section id="block-key" hidden aria-label="Block editing access">
- <span role="status"></span> <time></time>
+ <div class="timer-head">
+  <button data-hide aria-expanded="false" aria-controls="timer-actions" title="Show timer controls">
+   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4l3 2"/></svg><time></time>
+  </button>
+  <span role="status"></span>
+  <button data-info-open aria-label="About the editing timer" title="About the editing timer" popovertarget="timer-info">i</button>
+ </div>
+ <div id="timer-actions" data-clock hidden>
+  <button data-continue>Reset timer</button>
+  <button data-duration popovertarget="timer-times" aria-label="Snooze duration, 30 minutes">30 min</button>
+  <button data-snooze>Snooze</button>
+ </div>
  <button data-retry hidden>Edit</button><button data-revoke hidden>Revoke key</button>
- <div data-clock hidden><button data-continue>Reset timer</button>
- <select aria-label="Do not ask for"></select><button data-snooze>Snooze</button>
- <button data-hide>Hide timer</button></div>
+ <div popover id="timer-times" class="editor-pop" aria-label="Snooze duration"><strong>Snooze for</strong><div></div></div>
+ <div popover id="timer-info" class="editor-pop">
+  <strong>Editing timer</strong>
+  <p>Only one person can edit this block at a time. After 30 minutes of inactivity, you have 5 minutes to respond before someone else can edit it.</p>
+  <p><b>Reset timer</b> ends a snooze and starts a fresh 30 minutes. During the warning, choose <b>I’m here</b> to keep editing.</p>
+  <p>Pick a <b>duration</b>, then choose <b>Snooze</b> to delay the next reminder. Tap the clock to hide or show the controls. The timer keeps running.</p>
+  <p><b>Edit</b> requests access again. Admins can use <b>Revoke key</b> to end another editor’s access to this block.</p>
+  <button popovertarget="timer-info" popovertargetaction="hide">Got it</button>
+ </div>
 </section>
 
 </div>
@@ -67,11 +96,13 @@
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
-<script src="block-keys.js?v=keys-1"></script>
+<script src="editor-tools.js?v=1"></script>
+<script src="block-keys.js?v=keys-2"></script>
 <script src="wording-options.js?v=wording-4"></script>
 <script src="recovery-session.js?v=recovery-3"></script>
 <script src="../lab/group-model.js?v=lab-8"></script>
-<script src="../lab/group-view.js?v=lab-40"></script>
+<script src="paragraph.js?v=1"></script>
+<script src="../lab/group-view.js?v=lab-41"></script>
 <script src="../lab/actions.js?v=lab-17"></script>
 <script src="../lab/course-menu.js?v=lab-1"></script>
 <script src="../lab/options.js?v=lab-4"></script>

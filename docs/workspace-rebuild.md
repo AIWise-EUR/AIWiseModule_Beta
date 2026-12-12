@@ -13,7 +13,8 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
-| Editor popup | Explicit team Save, local recovery status, Cancel and close confirmation for edits |
+| Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
+| Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
@@ -207,3 +208,17 @@ Each confirmed save commits independently. New options start unstarred,
 and overwriting preserves the existing star. A failed save retains local
 edits. Added parts use the full chapter layout dialog. Formatting and local
 scope changes remain browser-only. No SQL or student site change.
+
+### 2026-12-12 · Editor space and inline wording
+
+The editor toolbar folds to a return tab. Recovery actions live in a menu
+and the status button shows both local recovery and team wording details.
+The editing timer starts compact. It expands beside the horizontal dock and
+below the vertical dock. The last five minutes reveal the warning even when
+collapsed. The server's editing rules and duration choices are unchanged.
+
+Workspace joins the text runs in a paragraph into one plain-text editing
+surface with styled spans. The team save still sends the original number
+of strings. Source spacing at the edges of these fields is template-owned.
+New formatting is local. The standalone Lab keeps its old fields.
+No SQL or student site changes.
