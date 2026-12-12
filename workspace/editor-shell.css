@@ -4,14 +4,11 @@
 .workspace-recovery a.editor-home:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 
 /* The frame fades out while it loads (group-view.css); the logo sits over that empty space and touches nothing else. */
-.editor-loading{position:absolute;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s .25s}
-.editor-loading svg{width:min(320px,60%);height:auto}
-/* A load that finishes within .8s shows no logo; the writing starts when the logo appears. */
+/* It leaves at once when the page is ready: the pieces carry the editor background, which must not fade over the arriving page. */
+.editor-loading{position:absolute;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden}
+/* A load that finishes within .8s shows no logo; loading-screen.js starts the writing after the same wait. */
 .lab-main:has(#lab-frame[data-loading]) .editor-loading{opacity:1;visibility:visible;transition:opacity .2s ease .8s,visibility 0s .8s}
-.editor-loading path{stroke-dasharray:1;stroke-dashoffset:0}
-@media(prefers-reduced-motion:no-preference){
-  .lab-main:has(#lab-frame[data-loading]) .editor-loading path{animation:editor-write 2.6s cubic-bezier(.45,.05,.3,1) .8s infinite backwards}
-  .lab-main:has(#lab-frame[data-loading]) .editor-loading image{animation:editor-write-fade 2.6s linear .8s infinite backwards}
-}
-@keyframes editor-write{0%{stroke-dashoffset:1}70%,100%{stroke-dashoffset:0}}
-@keyframes editor-write-fade{0%,86%{opacity:1}100%{opacity:0}}
+/* 180px keeps the 521px image sharp on dense screens. Each piece is its own layer, so only opacity changes while it is written. */
+.editor-logo{position:relative;width:180px}
+/* The background colour makes each piece opaque, so where pieces overlap the ink is drawn once, not twice. */
+.editor-logo i{position:absolute;background:url(../common/assets/erasmus-logo.png) no-repeat var(--bg);will-change:opacity}

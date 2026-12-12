@@ -186,11 +186,15 @@ The previous dashboard release is `ec079bf`. The sidebar and sign-in changes req
 The editor banner starts with a dark Home button to the Workspace dashboard; the
 "Workspace home" link at the end of the row is gone. While the module page loads
 (first open, course, language or chapter change) the Erasmus logo is written over
-the empty frame and repeats until the page is ready. It is a mask line over
-`common/assets/erasmus-logo.png` in `workspace/editor.html`, styled in
-`workspace/editor-shell.css`, and follows the frame's existing `data-loading`
-mark, so `lab/` is unchanged. With reduced motion the logo shows without
-movement. A load that finishes within 0.8 seconds shows no logo. No SQL.
+the empty frame and repeats until the page is ready. A load that finishes within
+0.8 seconds shows no logo.
+
+`workspace/loading-screen.js` cuts `common/assets/erasmus-logo.png` into short
+pieces along the pen's way and changes only their opacity, so the writing stays
+smooth while the page is busy loading. The logo is 180px wide, which keeps the
+image sharp on dense screens. Styles are in `workspace/editor-shell.css`. It
+follows the frame's existing `data-loading` mark, so `lab/` is unchanged. With
+reduced motion the logo shows without movement. No SQL.
 
 ### 2026-12-12 · Popup saves
 
