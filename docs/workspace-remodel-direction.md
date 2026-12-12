@@ -71,7 +71,8 @@ From the notes, in the owner's words where possible.
     *2026-12-11:* there are no proposals to apply (decision 25). A team member edits,
     saves options and moves the star; an administrator also closes a version, which
     publishes it (decision 30).
-11. **External reviewers.** The team sends an external-only link. The visitor picks a
+11. **External reviewers.** *2026-12-13: the link stays, and a reviewer can also have an
+    account; see decision 46.* The team sends an external-only link. The visitor picks a
     name, with no password, previews and comments. A visitor sees only their own
     comments; the team sees all of them. Drafts, proposals and the map are not shown.
     Assumed by Claude and not objected to: an administrator can switch the link off or
@@ -458,6 +459,16 @@ The author usually knows where new content belongs. Choose that position first, 
     structured examples and the system map. Earlier drafts with page wording
     need separation before sharing. See [team chapter options](workspace-rebuild.md).
 
+46. **A reviewer has an account.** (2026-12-13) “계정도 주기”. Answers the question left
+    in decision 44: a reviewer is not only a visitor on the link of decision 11 but a
+    third kind of account beside team member and administrator. Today the database
+    allows only `member` and `admin`, and nothing for reviewers is built. A reviewer
+    previews and comments, nothing else (“미리보기와 댓글만”): no editor, options, star,
+    Tools, Control Tower or publishing. A reviewer sees every comment (“모든 댓글 보기”),
+    which replaces “a visitor sees only their own comments” of decision 11. The
+    passwordless link of decision 11 stays beside the account (“링크 그대로 두기”, after
+    first saying to drop it).
+
 
 
 ### Points for discussion: working together after 2026-12-11
@@ -782,3 +793,5 @@ unsaid, as far as Claude can see. None of it is decided.
   [rebuild record](workspace-rebuild.md).
 - 2026-12-12 (Claude) Decision 45: sentences are changed by double-click; the chapter
   fields are for what cannot be double-clicked. The overlap is not closed yet.
+- 2026-12-13 (Claude) Decision 46: a reviewer has an account and only previews and
+  comments. Not built.
