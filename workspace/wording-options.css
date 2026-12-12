@@ -1,0 +1,9 @@
+.wording-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.6rem 1rem;background:#f1eef9;color:#252136;font-size:.85rem}
+.wording-toolbar span{flex:1 1 22rem}
+.wording-toolbar button,.wording-dialog button{border:0;border-radius:999px;padding:.55rem .9rem;background:#fff;color:#252136;cursor:pointer;transition:background .3s ease}
+.wording-toolbar button:hover,.wording-dialog button:hover{background:#ddd7ed}
+.wording-dialog{width:min(640px,90vw);max-height:80vh;overflow:auto;border:1px solid #ffffffc0;border-radius:24px;padding:24px;background:#f1eef9;color:#252136;box-shadow:0 24px 80px #211d3b40}
+.wording-dialog::backdrop{background:#211d3b55;backdrop-filter:blur(4px)}
+.wording-dialog section{margin:12px 0;padding:16px;background:#ffffff90;border-radius:16px}
+.wording-dialog p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.wording-dialog button:disabled{opacity:.5;cursor:default}.wording-buttons{display:flex;gap:8px;flex-wrap:wrap}

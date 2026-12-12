@@ -154,9 +154,18 @@
     } catch (error) { return unknown('page-version.unreadable', title, causeText.unreachable, 'Reload the page if anything behaves unexpectedly.'); }
   }
 
+  async function wording(io) {
+    try {
+      const r = await io.rpc('workspace_wording', {p_request: {action: 'capabilities'}});
+      return r?.wording_options === 1 && r?.revisions === 1 && r?.stars === 1
+        ? ok('wording-options', 'Shared wording options and stars', 'Installed. Block keys and publishing are separate later steps.')
+        : problem('wording-options.outdated', 'Shared wording options and stars', 'The server feature is not ready.', 'Apply WORDING_OPTIONS_SETUP.sql. ' + owner, note('WORDING_OPTIONS_SETUP.md'));
+    } catch (error) { return failed('wording-options', 'Shared wording options and stars', error, {action: 'Apply WORDING_OPTIONS_SETUP.sql.', link: note('WORDING_OPTIONS_SETUP.md')}); }
+  }
+
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities]],
+    ['Editing features', [capabilities, wording]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],
@@ -188,7 +197,7 @@
     const get = async (url, as) => { const response = await fetch(url, {cache: 'no-store', credentials: 'omit', signal}); if (!response.ok) throw Object.assign(Error('HTTP ' + response.status), {status: response.status}); return response[as](); };
     return {
       connection: () => window.AIWiseBackend.checkConnection(),
-      rpc: async name => unwrap(await (await client()).rpc(name).abortSignal(signal)),
+      rpc: async (name, args) => unwrap(await (await client()).rpc(name, args).abortSignal(signal)),
       rows: async (table, columns, filter = {}) => {
         let query = (await client()).from(table).select(columns);
         for (const [column, values] of Object.entries(filter)) query = query.in(column, values);

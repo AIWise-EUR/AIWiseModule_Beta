@@ -12,9 +12,9 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
-| Shared options, immutable revisions, team saves | Not implemented in the new editor; requires server schema and account integration |
+| Shared options, immutable revisions, team saves | SQL and editor integration prepared 2026-12-12; owner application and two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Not implemented; browser-tab exclusion is only a local recovery safeguard |
-| Item options, shared stars and cross-language notices | Structural options retained; remaining shared model not implemented |
+| Item options, shared stars and cross-language notices | Wording options and stars prepared; structural options remain local and cross-language notices are later work |
 | Closing, immutable publication snapshot, archive and summary | Not implemented in the new editor; existing publishing system remains intact |
 
 ## Restore points
@@ -98,3 +98,11 @@ before requesting that step. There is no server migration to apply in this phase
 All 70 repository test files passed. All four existing Lab Chrome suites and the new recovery suite passed. Browser scenarios cover reopen, EN/NL separation,
 structural options, two tabs, quota failure, export, archive restore and source
 mismatch. The existing Lab suites cover compatibility with the original preview.
+
+## 2026-12-12 — wording storage preparation
+
+Latest `development` (14f05cb) incorporated, including the arrangement-star Undo fix. Complete Git bundle verified at `../backups/aiwise-pre-wording-2026-12-12.bundle`. This is code only; a live DB backup must still be confirmed by the owner before applying SQL. Live metadata was inspected read-only.
+
+[Owner setup](../supabase/WORDING_OPTIONS_SETUP.md): additive private storage, membership-gated RPC, immutable wording revisions, optimistic item versions, idempotent requests, per-language Common/bachelor stars. New editor offers explicit team wording saves and refresh; existing local recovery remains separate. No live SQL, account change, publication or lock deployment was performed.
+
+Validation: the new disposable PostgreSQL test passed (including installer rerun, revoked/pending/anonymous access, stale versions, language/scope separation and immutable history); mock-RPC Chrome flow passed (save, overwrite, star, conflict, SQL missing). Repository checks passed. Live writes were not exercised.

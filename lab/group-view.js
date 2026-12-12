@@ -209,6 +209,8 @@
       // What was done earlier in this visit is shown again by replaying the list. It is held in memory only.
       // Stage 3: what an administrator applied in this visit (state.settled, kept by together.js) stands as the page's own
       // wording for everyone. It is replayed first, and is not part of the author's draft: not listed, not undone.
+      await window.AIWiseWording?.apply(state, model);
+      if (state.model !== model) return; // A course/language switch may finish while team wording is loading.
       const mine = [...state.settled.filter(op => op.language === state.language), ...state.ops].filter(op => op.chapter === chapter && (!op.who || op.who === bachelor().id));
       // First what changes the page's parts themselves: what was added, moved, taken out, given another kind or marked inside its wording.
       more()?.replay(mine);
@@ -842,7 +844,7 @@
       + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
-      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + ' Preview only: nothing is saved.</p></div>'
+      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWiseWording ? ' Typing stays in browser recovery. Use Team wording options to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
     box.querySelectorAll('textarea').forEach(field => {
       const part = items()[field.dataset.item];

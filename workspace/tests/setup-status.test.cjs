@@ -14,7 +14,7 @@ const areas=['common/c1','common/c2','common/c3','common/map',...registry.bachel
 // A healthy project; each test overrides one part.
 function healthy(overrides={}){
  const data={
-  rpc:{workspace_studio_capabilities:{blocks:1,sat_phases:1,approval_merge:1,example_boxes:1,bidirectional_layout:1},workspace_github_status:true,workspace_release_status:true},
+  rpc:{workspace_wording:{wording_options:1,revisions:1,stars:1},workspace_studio_capabilities:{blocks:1,sat_phases:1,approval_merge:1,example_boxes:1,bidirectional_layout:1},workspace_github_status:true,workspace_release_status:true},
   rows:{workspace_content_scopes:[{id:'common',kind:'common',name:'Common',retired:false},...registry.bachelors.map(b=>({id:b.id,kind:'bachelor',name:b.name,retired:false}))],
    workspace_content_sources:areas.flatMap(a=>['en','nl'].map(locale=>{const [course,chapter]=a.split('/');return {course,chapter,locale};})),workspace_github_jobs:[]},
   invoke:{'workspace-courses':{ok:true,capability:'workspace-courses-v1'}},
@@ -31,12 +31,12 @@ const flat=sections=>sections.flatMap(s=>s.results),find=(sections,code)=>flat(s
 test('a healthy project reports every item ready, one per capability flag',async()=>{
  const {S}=load(),sections=await S.run(healthy());
  // Values come from another realm, so compare their serialized form.
- assert.equal(JSON.stringify(S.summary(sections)),JSON.stringify({total:13,ok:13,problem:0,unknown:0}));
+ assert.equal(JSON.stringify(S.summary(sections)),JSON.stringify({total:14,ok:14,problem:0,unknown:0}));
  assert.equal(flat(sections).filter(r=>r.code.startsWith('capability.')).map(r=>r.code).join(),S.features.map(f=>'capability.'+f.flag).join());
 });
 
 test('the capability drift of 2026-11-04 is named per feature with its setup note',async()=>{
- const {S}=load(),sections=await S.run(healthy({rpc:{workspace_studio_capabilities:{blocks:1,sat_phases:1},workspace_github_status:true,workspace_release_status:true}}));
+ const {S}=load(),sections=await S.run(healthy({rpc:{workspace_wording:{wording_options:1,revisions:1,stars:1},workspace_studio_capabilities:{blocks:1,sat_phases:1},workspace_github_status:true,workspace_release_status:true}}));
  const approval=find(sections,'capability.approval_merge');
  assert.equal(approval.code,'capability.approval_merge.absent');assert.equal(approval.status,'problem');
  assert.match(approval.detail,/older setup script/);assert.match(approval.detail,/Control Tower/);
@@ -46,7 +46,7 @@ test('the capability drift of 2026-11-04 is named per feature with its setup not
 });
 
 test('a flag reported as 0 is distinguished from one missing from the report',async()=>{
- const {S}=load(),sections=await S.run(healthy({rpc:{workspace_studio_capabilities:{blocks:0,sat_phases:1,approval_merge:1,example_boxes:1,bidirectional_layout:1},workspace_github_status:true,workspace_release_status:true}}));
+ const {S}=load(),sections=await S.run(healthy({rpc:{workspace_wording:{wording_options:1,revisions:1,stars:1},workspace_studio_capabilities:{blocks:0,sat_phases:1,approval_merge:1,example_boxes:1,bidirectional_layout:1},workspace_github_status:true,workspace_release_status:true}}));
  assert.equal(find(sections,'capability.blocks').code,'capability.blocks.off');
 });
 
@@ -85,7 +85,7 @@ test('an undeployed function, a refused account and a network failure are three 
 });
 
 test('a missing database function is "not installed"; it is never reported as ready',async()=>{
- const {S}=load(),sections=await S.run(healthy({rpc:{workspace_studio_capabilities:{code:'PGRST202'},workspace_github_status:{code:'42883'},workspace_release_status:true}}));
+ const {S}=load(),sections=await S.run(healthy({rpc:{workspace_wording:{wording_options:1,revisions:1,stars:1},workspace_studio_capabilities:{code:'PGRST202'},workspace_github_status:{code:'42883'},workspace_release_status:true}}));
  assert.ok(flat(sections).filter(r=>r.code.startsWith('capability.')).every(r=>r.status==='problem'&&r.code.endsWith('.not-installed')));
  assert.equal(find(sections,'beta-sync').code,'beta-sync.not-installed');
 });
@@ -94,7 +94,7 @@ test('failed Beta sync jobs and a switched-off sync are separate problems',async
  const {S}=load(),io=healthy(),base={workspace_content_scopes:await io.rows('workspace_content_scopes'),workspace_content_sources:await io.rows('workspace_content_sources')};
  let sections=await S.run(healthy({rows:{...base,workspace_github_jobs:[{submission_id:'x',status:'failed',error_code:'github_404'}]}}));
  assert.equal(find(sections,'beta-sync').code,'beta-sync.failed-jobs');assert.match(find(sections,'beta-sync').detail,/1 approved copy has not reached GitHub \(github_404\)/);
- sections=await S.run(healthy({rpc:{workspace_studio_capabilities:(await io.rpc('workspace_studio_capabilities')),workspace_github_status:false,workspace_release_status:false}}));
+ sections=await S.run(healthy({rpc:{workspace_wording:{wording_options:1,revisions:1,stars:1},workspace_studio_capabilities:(await io.rpc('workspace_studio_capabilities')),workspace_github_status:false,workspace_release_status:false}}));
  assert.equal(find(sections,'beta-sync').code,'beta-sync.disabled');assert.equal(find(sections,'student-publishing').code,'student-publishing.disabled');
 });
 
@@ -116,7 +116,7 @@ test('a tab opened before the latest deployment is told to reload',async()=>{
 test('one check that throws does not hide the others, and the report is plain text',async()=>{
  const {S}=load(),io=healthy();io.registry=()=>{throw Error('registry unavailable');};
  const sections=await S.run(io),s=S.summary(sections);
- assert.equal(s.total,13);assert.ok(s.ok>=9);
+ assert.equal(s.total,14);assert.ok(s.ok>=9);
  const text=S.report(sections,'2026-11-30 12:00 UTC');
  assert.match(text,/^AI-Wise Workspace setup status · 2026-11-30 12:00 UTC/);assert.doesNotMatch(text,/<[a-z]/);
  assert.match(text,/\[Ready\] Boxes and text formatting \(capability\.blocks\)/);
