@@ -189,4 +189,4 @@ the empty frame and repeats until the page is ready. It is a mask line over
 `common/assets/erasmus-logo.png` in `workspace/editor.html`, styled in
 `workspace/editor-shell.css`, and follows the frame's existing `data-loading`
 mark, so `lab/` is unchanged. With reduced motion the logo shows without
-movement. No SQL.
+movement. A load that finishes within 0.8 seconds shows no logo. No SQL.
