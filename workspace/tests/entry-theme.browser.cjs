@@ -62,21 +62,23 @@ const server=http.createServer((req,res)=>{
   }else{
    await page.waitForSelector('html[data-workspace-access="'+role+'"]');
    await page.click('.sidebar-rail button');
-   const studio='[data-area-row="studio"]';
+   const editor='[data-area-row="editor"]';
    if(role==='member'){
-    assert.ok(await page.isHidden(studio));
+    assert.ok(await page.isHidden(editor));
     assert.ok(await page.isVisible('[data-area-row="beta"]'));
     assert.ok(await page.isHidden('.sidebar-admin'));
    }else{
-    await page.focus(studio+' a');
+    await page.focus(editor+' a');
     await page.keyboard.press('ArrowRight');
     await page.waitForSelector('.sidebar-panel a');
+    assert.equal(await page.locator('.sidebar-panel a').count(),3);
+    assert.equal(await page.locator('.sidebar-panel a').last().getAttribute('href'),'editor.html?mode=edit&launch=1&page=c3');
     await shot('sidebar');
     await page.keyboard.press('Escape');
     await page.setViewportSize({width:360,height:760});
     await page.click('.sidebar-rail button');
-    await page.click(studio+' .sidebar-expand');
-    await page.waitForSelector(studio+' [data-sub]');
+    await page.click(editor+' .sidebar-expand');
+    await page.waitForSelector(editor+' [data-sub]');
     await shot('sidebar-mobile');
     assert.ok(await page.evaluate(()=>document.querySelector('.sidebar-main').scrollWidth<=document.querySelector('.sidebar-main').clientWidth));
     await page.goto(origin+'/workspace/course-profiler/');

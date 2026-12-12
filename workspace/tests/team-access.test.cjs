@@ -106,3 +106,15 @@ test('template deep links preserve the slot identity instead of depending on ite
  await f.route('#studio/psychology/c2/c3.template_compare.md');
  assert.equal(opened.length,2);
 });
+
+test('structured examples keep their bachelor and slot when opened from Workspace editor',async()=>{
+ const f=fixture('admin','#home');await tick();
+ const opened=[];f.window.AIWiseContentStudio.render=(...args)=>opened.push(args.slice(1));
+ for(const slot of ['c2.examples','c2.sat_example','c3.amd_example','c3.full_example']){
+  const chapter=slot.slice(0,2);
+  await f.route('#studio/dpas/'+chapter+'/'+slot);
+  assert.deepEqual(opened.at(-1),['dpas',chapter,slot]);
+ }
+ await f.route('#studio/dpas/c3/c2.examples');
+ assert.equal(opened.length,4);
+});

@@ -13,7 +13,7 @@
 <body data-mode="read" data-recovery-required>
 <header class="lab-banner workspace-recovery">
 <div id="editor-tools"><a class="editor-home" href="./"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>Home</a><strong>AI-Wise Workspace</strong>
-<button popovertarget="recovery-menu" id="recovery-menu-open">Recovery ▾</button>
+<button popovertarget="recovery-menu" id="recovery-menu-open">Tools ▾</button>
 <a href="closing.html" target="_blank" rel="noopener">Closing &amp; archive</a>
 <button id="layout-open" disabled>Team layouts</button>
 <button id="wording-open">Team wording options</button>
@@ -22,12 +22,18 @@
 </div>
 <button id="fold-tools" aria-controls="editor-tools" aria-expanded="true" aria-label="Hide toolbar" title="Hide toolbar"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5-5 5 5"/></svg></button>
 <div id="recovery-menu" class="editor-pop" popover>
+<strong>Recovery</strong>
 <span>Recovery copies stay in this browser. They are not shared or published.</span>
 <button type="button" id="recovery-export">Export recovery copy</button>
 <button type="button" id="recovery-import">Import recovery file</button>
 <input type="file" id="recovery-file" accept="application/json,.json" hidden>
 <button type="button" id="recovery-archive">Recovery archive</button>
 <button type="button" id="recovery-restart">Archive and start fresh</button>
+<strong>Previous tools</strong>
+<span>These open in another tab. Drafts and review requests stay separate from editor saves.</span>
+<a id="chapter-fields" href="./#common" target="_blank" rel="noopener">Shared text &amp; navigation ↗</a>
+<a id="example-fields" href="./#studio" target="_blank" rel="noopener">Bachelor examples ↗</a>
+<a id="system-map" href="./#common/map" target="_blank" rel="noopener">System map ↗</a>
 </div>
 <div id="editor-status" class="editor-pop" popover><strong>Workspace status</strong>
 <p id="local-detail"></p><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
@@ -96,20 +102,20 @@
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
-<script src="editor-tools.js?v=1"></script>
+<script src="editor-tools.js?v=2"></script>
 <script src="block-keys.js?v=keys-2"></script>
 <script src="wording-options.js?v=wording-4"></script>
 <script src="recovery-session.js?v=recovery-3"></script>
 <script src="../lab/group-model.js?v=lab-8"></script>
 <script src="paragraph.js?v=1"></script>
-<script src="../lab/group-view.js?v=lab-41"></script>
+<script src="../lab/group-view.js?v=lab-42"></script>
 <script src="../lab/actions.js?v=lab-17"></script>
 <script src="../lab/course-menu.js?v=lab-1"></script>
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/contents.js?v=lab-18"></script>
 <script src="../lab/side-area.js?v=lab-20"></script>
 <script src="arrangements.js?v=2"></script>
-<script src="popup-save.js?v=1"></script>
+<script src="popup-save.js?v=2"></script>
 <script src="loading-screen.js?v=1"></script>
 </body>
 </html>

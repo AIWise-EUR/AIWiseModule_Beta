@@ -29,6 +29,16 @@
       hideNotice = setTimeout(() => { notice.hidden = true; }, 6500);
     }
   }).observe(team, {childList:true});
+  $('recovery-menu').addEventListener('beforetoggle', e => {
+    const lab = window.AIWiseLab;
+    if (e.newState !== 'open' || !lab?.state.model || !$('chapter-fields')) return;
+    const {language, chapter} = lab.state;
+    const root = './?lang=' + language + '#';
+    $('chapter-fields').href = root + 'common/' + chapter;
+    $('system-map').href = root + 'common/map';
+    $('example-fields').hidden = chapter === 'c1';
+    $('example-fields').href = root + 'studio/' + lab.bachelor().id + '/' + chapter;
+  });
   $('recovery-menu').addEventListener('click', e => {
     if (e.target.closest('button')) $('recovery-menu').hidePopover();
   });

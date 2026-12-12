@@ -14,6 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
+| Editor integration | Home, sidebar and course launchers unified. Previous Studio drafts, structured examples and review requests remain separate. |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
@@ -222,3 +223,23 @@ surface with styled spans. The team save still sends the original number
 of strings. Source spacing at the edges of these fields is template-owned.
 New formatting is local. The standalone Lab keeps its old fields.
 No SQL or student site changes.
+
+### 2026-12-12 · Unified editor entry
+
+Before the navigation change, verified a complete local Git bundle at
+`../backups/pre-editor-integration-04f8c67.bundle` (HEAD `04f8c67`).
+This backs up tracked code and its history only. Browser storage and team
+records are unchanged.
+
+Home opens the recovered editing view. The sidebar offers C1–C3 and each
+registered course opens C2 for its full bachelor.course ID. Shortcuts consume
+`launch=1` after restoring both languages. An unavailable course stops the
+launch to avoid editing a different course during a deployment.
+
+Course Profiler Manager is hidden from the primary menus. The teacher's
+Course Profiler remains, as do the prompt and activity links. The previous
+Studio routes are still used for existing drafts and Control Tower requests.
+Tools in the editor links to the system map, interface wording and prior
+chapter forms. Complex examples open their specific form in another tab.
+These forms still use their own draft and submission process. No conversion
+to wording options, SQL changes or student publication in this step.

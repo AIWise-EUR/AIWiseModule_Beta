@@ -10,9 +10,7 @@
   const paths = {
     home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
     profiler:'M14 2H5v20h14V7l-5-5v6h5M8 12h7m-7 5h5',
-    manager:'M2 5h8l2 3h10v12H2z',
-    studio:'M14 5 4 15l-1 6 6-1L21 8l-5-5-2 2 5 5M14 21h7',
-    common:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+    editor:'M14 5 4 15l-1 6 6-1L21 8l-5-5-2 2 5 5M14 21h7',
     tower:'M3 15V4h18v16H3zM3 14h5l2 3h4l2-3h5',
     beta:'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
     published:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20',
@@ -26,15 +24,13 @@
   const areas = [
     ['home', 'Workspace', `${base}#home`],
     ['profiler', 'Course Profiler', `${base}course-profiler/`],
-    ['manager', 'Course Profiler Manager', `${base}#manager`, true],
-    ['studio', 'Content Studio', `${base}#studio`, true],
-    ['common', 'Common Studio', `${base}#common`],
+    ['editor', 'Workspace editor', `${base}editor.html?mode=edit`, true],
     ['tower', 'Control Tower', `${base}#tower`],
     ['beta', 'AI-Wise Preview', `${base}#beta`, true],
     ['published', 'Published ↗', 'https://aiwise-eur.github.io/AI-Wise/']
   ];
   const commonItems = [['beta/c1', 'C1 · What is GenAI?'], ['beta/c2', 'C2 · GenAI and human cognition'], ['beta/c3', 'C3 · How to engage with GenAI']];
-  const parents = ['manager', 'studio', 'beta'];
+  const parents = ['beta'];
   let subitems = {};
   const sidebar = document.createElement('aside');
   sidebar.id = 'workspace-sidebar';
@@ -91,9 +87,7 @@
   function currentParent() {
     if (profiler) return '';
     const [area = '', part, third] = location.hash.slice(1).split('/');
-    if (area === 'courses' && third === 'manager') return 'manager';
     if (area === 'courses' && part && !third) { const course = window.AIWiseCourseRegistry.course(part); return course ? bachelorKey(course.bachelor) : ''; }
-    if (area === 'profiler' && ['prompts', 'activities'].includes(part)) return 'manager';
     if (area === 'records') return parents.includes(part) ? part : '';
     return parents.includes(area) ? area : '';
   }
@@ -126,7 +120,7 @@
   });
   function subitem([hash, label, title]) {
     const link = document.createElement('a');
-    link.href = `${base}#${hash}`; link.dataset.sub = hash; link.textContent = label;
+    link.href = hash.startsWith('editor/') ? base + 'editor.html?mode=edit&launch=1&page=' + hash.slice(7) : base + '#' + hash; link.dataset.sub = hash; link.textContent = label;
     if (title) link.title = title;
     return link;
   }
@@ -237,8 +231,7 @@
   }
   function collectSubitems(courses) {
     subitems = {
-      manager: courses.map(c => [`courses/${c.id}/manager`, c.short_name, c.full_name]),
-      studio: window.AIWiseCourseRegistry.bachelors().map(b => [`studio/${b.id}`, b.name, b.name + ' examples']),
+      editor: commonItems.map(([path,label]) => ['editor/'+path.split('/')[1], label]),
       beta: [...commonItems, ...courses.filter(c => c.connected).map(c => [`beta/${c.id}`, c.short_name, c.full_name])]
     };
     for (const bachelor of window.AIWiseCourseRegistry.bachelors())

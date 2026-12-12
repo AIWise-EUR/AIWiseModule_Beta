@@ -14,14 +14,13 @@
   let cancelClose = null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const tips = [
-    'Choose a course in Content Studio to edit that course’s examples.',
-    'Open Common Studio to preview and edit the shared C1, C2 and C3 content.',
-    'The item menu includes both C2 and C3. Pick an item to jump straight to it.',
-    'Click an outlined item in the preview to open its editor.',
-    'Need more space? Drag the editor’s left edge to widen it.',
-    'Save draft keeps your edits in this browser. Beta stays unchanged.',
-    'Reset draft restores only the course and chapter you are editing.',
-    'Use Open in Beta to explore the module outside the editor.',
+    'Open Workspace editor for shared chapters and bachelor examples.',
+    'Use Map to jump to another section or chapter.',
+    'Choose the course and language together in the floating controls.',
+    'Double-click a part in Edit mode to open its wording.',
+    'Fold the top toolbar to give the chapter more room.',
+    'Save shares a wording option with the team. The star marks the preferred wording.',
+    'Browser recovery keeps your work on this device. Export a copy before changing devices.',
     'Look for the ⓘ button beside a page title when you need a quick explanation.',
     'Set your display name from the account button in the sidebar.',
     'After creating an account, confirm your email. Team access needs administrator approval.',
@@ -112,7 +111,7 @@
     window.AIWiseMotion.cancel(dialog); dialog.classList.remove('updates-closing');
     const data = collect();
     dialog.innerHTML = `<div class="updates-heading"><div><p class="eyebrow">AI-Wise Workspace</p><h2 id="updates-title">Tips &amp; activity</h2></div><button class="button" id="updates-close" type="button" aria-label="Close tips and activity" autofocus>×</button></div><p id="updates-summary">${esc(data.summary)}</p><div class="updates-body"><h3 class="section-label">Quick tips</h3><ol class="workspace-tips">${tips.map(tip => `<li>${esc(tip)}</li>`).join('')}</ol><h3 class="section-label">Recent activity</h3>` +
-      (data.entries.length ? '<div class="item-list">' + data.entries.map(item => `<a class="item-link" href="${esc(item.href)}"><span>${esc(item.title)}<small>${item.href.startsWith('#tower/request/') ? 'Open request →' : item.href.startsWith('#common/') ? 'Open Common Studio →' : item.href.startsWith('#studio/') ? 'Open Content Studio →' : 'Open Control Tower →'}</small></span><small>${Number.isFinite(Date.parse(item.at)) ? esc(new Date(item.at).toLocaleString()) : 'Check workspace'}</small></a>`).join('') + '</div>' : '<div class="empty-state"><h3>No recorded activity yet</h3><p>Saved drafts and Control Tower requests will appear here.</p></div>') + '</div>';
+      (data.entries.length ? '<div class="item-list">' + data.entries.map(item => `<a class="item-link" href="${esc(item.href)}"><span>${esc(item.title)}<small>${item.href.startsWith('#tower/request/') ? 'Open request →' : /#(common|studio)\//.test(item.href) ? 'Open previous draft →' : 'Open Control Tower →'}</small></span><small>${Number.isFinite(Date.parse(item.at)) ? esc(new Date(item.at).toLocaleString()) : 'Check workspace'}</small></a>`).join('') + '</div>' : '<div class="empty-state"><h3>No recorded activity yet</h3><p>Saved drafts and Control Tower requests will appear here.</p></div>') + '</div>';
     document.getElementById('updates-close').addEventListener('click', close);
     if (!dialog.open) dialog.showModal();
     window.AIWiseMotion.enter(dialog);

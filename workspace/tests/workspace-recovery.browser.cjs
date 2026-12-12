@@ -75,6 +75,20 @@ const server=http.createServer((req,res)=>{
   assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse hersteltekst');
   await page.click('#lab-course-trigger');await page.click('#lab-course-menu [data-value="psychology.aws1"]');await ready('c2');await saved();
   assert.equal(await inner().textContent('.fn-card-title'),'Recovery title');
+  // Explicit shortcuts override only the view. Both recovered language visits survive.
+  const launch='&mode=edit&launch=1';
+  await page.goto(origin+'/workspace/editor.html?page=c3&course=pedagogical-sciences.inleiding&lang=nl'+launch);
+  await ready('c3');await saved();
+  assert.equal(await page.inputValue('#lab-course'),'pedagogical-sciences.inleiding|nl');
+  assert.equal(new URL(page.url()).searchParams.has('launch'),false);
+  await page.click('#recovery-menu-open');
+  assert.equal(await page.getAttribute('#example-fields','href'),'./?lang=nl#studio/pedagogical-sciences/c3');
+  await page.goto(origin+'/workspace/editor.html?page=c2&course=psychology.aws1'+launch);
+  await ready('c2');await saved();
+  assert.equal(await inner().textContent('.fn-card-title'),'Nederlandse hersteltekst');
+  await page.goto(origin+'/workspace/editor.html?page=c2&lang=en'+launch);
+  await ready('c2');await saved();
+  assert.equal(await inner().textContent('.fn-card-title'),'Recovery title');
   // Real work only: no fabricated team proposals/options in the rollout editor.
   await choose(1);await act('options');await page.waitForSelector('#lab-options[open]');
   assert.equal(await page.locator('#lab-options [data-star]').count(),1);

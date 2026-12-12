@@ -31,7 +31,7 @@ const server = http.createServer(async (req, res) => {
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port, browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
   try {
-    let account = 0; async function context() {const c=await browser.newContext({viewport:{width:1280,height:1000},reducedMotion:'reduce'});await c.addInitScript(id=>window.testAccount=id,'test-admin-'+(++account));await c.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin?r.continue():u.hostname==='cvcvdiohckwgpgoxibia.supabase.co'&&u.pathname==='/rest/v1/workspace_beta_content'?r.fulfill({status:200,contentType:'application/json',body:'[]'}):r.abort();});return c;}
+    let account = 0; async function context() {const c=await browser.newContext({viewport:{width:1280,height:1000},reducedMotion:'reduce'});await c.addInitScript(id=>window.testAccount=id,'test-admin-'+(++account));await c.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin?r.continue():u.hostname==='cvcvdiohckwgpgoxibia.supabase.co'&&['/rest/v1/workspace_beta_content','/rest/v1/workspace_content_sources'].includes(u.pathname)?r.fulfill({status:200,contentType:'application/json',body:'[]'}):r.abort();});return c;}
     const first=await context(), page=await first.newPage(), errors=[];page.on('pageerror',e=>errors.push(e.message));
     const original=JSON.stringify({schema:1,courses:[{id:'test-skills',short_name:'Skills',full_name:'Test Skills'}]});
     await first.addInitScript(value=>localStorage.setItem('aiwise_workspace_courses_v1',value),original);
@@ -50,7 +50,7 @@ const server = http.createServer(async (req, res) => {
     await page.getByRole('heading',{name:'Course registered with team'}).waitFor();assert.equal(writes,1);
     assert.equal(await page.evaluate(()=>localStorage.getItem('aiwise_workspace_courses_v1')),original);
     assert.equal(await page.evaluate(()=>AIWiseCourses.list().filter(c=>c.slug==='test-skills'||c.id==='test-skills').length),1);
-    assert.equal(await page.getByRole('link',{name:'Open Content Studio',exact:true}).getAttribute('href'),'#studio/psychology');
+    assert.equal(await page.getByRole('link',{name:'Open editor',exact:true}).getAttribute('href'),'editor.html?mode=edit&launch=1&page=c2&course=psychology.test-skills');
     await page.screenshot({path:'/tmp/aiwise-shared-course-success.png',fullPage:true});
     await page.evaluate(()=>location.hash='#studio');
     await page.locator('#studio-courses').getByRole('link',{name:'Test Skills',exact:true}).waitFor();

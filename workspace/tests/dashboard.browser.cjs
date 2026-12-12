@@ -36,7 +36,8 @@ const server=http.createServer((req,res)=>{
    await page.close();continue;
   }
   await page.waitForSelector('#home:not([hidden]) .dash-hero');
-  assert.equal(await page.getAttribute('.dash-actions a','href'),'editor.html');
+  assert.equal(await page.getAttribute('.dash-actions a','href'),'editor.html?mode=edit');
+  assert.equal(await page.locator('#home a:is([href="#studio"],[href="#common"],[href="#manager"]),.sidebar-area:is([data-area-row="manager"],[data-area-row="common"],[data-area-row="studio"])').count(),0);
   assert.ok(await page.evaluate(()=>document.querySelector('.dash-hero img').naturalWidth>0));
   assert.ok(await page.isHidden('#home .campus'));
   for(const width of [1360,768,390,320]){
@@ -51,6 +52,10 @@ const server=http.createServer((req,res)=>{
   await page.click('#updates-close');
   await page.evaluate(()=>location.hash='#courses/psychology.aws1');
   await page.waitForSelector('#room .course-campus .studio',{state:'attached'});
+  const href='editor.html?mode=edit&launch=1&page=c2&course=psychology.aws1';
+  assert.equal(await page.getAttribute('#room .course-campus .studio','href'),href);
+  await page.click('#course-list-view');
+  assert.equal(await page.getByRole('link',{name:'Open editor',exact:true}).getAttribute('href'),href);
   await page.close();
  }
  assert.deepEqual(errors,[]);

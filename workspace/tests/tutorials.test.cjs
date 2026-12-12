@@ -13,7 +13,7 @@ function fixture(options={}){
 }
 const dismiss=f=>f.document.querySelector('.aw-guide-skip').click();
 test('first approved login shows a role-specific welcome, once per account and browser; reopen stays available',async()=>{
- const f=fixture();await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Welcome to your workspace/);f.document.querySelector('[data-guide-next]').click();assert.equal(f.document.querySelector('h2').textContent,'Two studios, one module');dismiss(f);f.refresh();await settle();assert.equal(f.document.querySelector('.aw-guide'),null);
+ const f=fixture();await settle();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Welcome to your workspace/);f.document.querySelector('[data-guide-next]').click();assert.equal(f.document.querySelector('h2').textContent,'One editor for chapters and examples');dismiss(f);f.refresh();await settle();assert.equal(f.document.querySelector('.aw-guide'),null);
  f.document.querySelector('[data-guide-trigger]').click();assert.match(f.document.querySelector('.aw-guide-count').textContent,/Workspace home/);dismiss(f);
  const same=fixture({store:f.store});await settle();assert.equal(same.document.querySelector('.aw-guide'),null);
  same.state({status:'member',role:'member',user:{id:'two'}});await settle();assert.match(same.document.querySelector('.aw-guide-count').textContent,/Welcome to AI-Wise Preview/);assert.doesNotMatch(same.document.querySelector('.aw-guide').textContent,/Control Tower|Publish/);dismiss(same);

@@ -101,5 +101,15 @@
   lab.on('edits',paint);
   lab.on('loading',end);
   new MutationObserver(paint).observe(document.querySelector('#recovery-status'),{childList:true,attributes:true});
-  window.AIWisePopup = {mount,end,confirmClose};
+  // Complex examples still need their typed fields and chapter submission flow.
+  // Resolve against Workspace, as the popup itself lives inside the module frame.
+  function specialField(item) {
+    const url = new URL('./', window.location.href);
+    url.searchParams.set('lang', state.language);
+    url.hash = 'studio/' + lab.bachelor().id + '/' + state.chapter + '/' + encodeURIComponent(item.slot);
+    return '<p class="wording">' + lab.escape(lab.clip(item.text || 'Empty example',160)) + '</p>' +
+      '<p class="note"><a class="reset" target="_blank" rel="noopener" href="' + lab.escape(url.href) +
+      '">Edit example fields ↗</a> Opens the previous editor in a new tab. Save its draft separately.</p>';
+  }
+  window.AIWisePopup = {mount,end,confirmClose,specialField};
 })();

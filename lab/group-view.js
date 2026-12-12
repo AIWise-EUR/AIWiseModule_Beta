@@ -843,6 +843,7 @@
       + '<textarea id="lab-example-' + at + '-' + key + '" rows="2" data-item="' + at + '" data-word="' + i + '"></textarea>').join('');
     else if (window.AIWiseParagraph && item.live?.length > 1) html += '<div data-paragraph data-item="' + at + '" contenteditable="plaintext-only" role="textbox" aria-labelledby="' + label + '"></div>';
     else if (item.live) html += item.live.map((text, i) => '<textarea data-item="' + at + '" data-word="' + i + '" rows="1" aria-labelledby="' + label + '"' + (/^Emphasis/.test(item.keys[i]) ? ' class="is-bold"' : /^Link/.test(item.keys[i]) ? ' class="is-link"' : '') + '>' + escape(item.words?.[i] ?? item.values[i].trim()) + '</textarea>').join('');
+    else if (window.AIWisePopup?.specialField && item.slot) html += window.AIWisePopup.specialField(item);
     else html += '<p class="wording">' + escape(clip(item.text || 'Empty for this bachelor.', 160)) + '</p>' + (item.text ? '<p class="note">This part has several fields of its own. They cannot be typed in this prototype yet.</p>' : '');
     return html + '</section>';
   }
@@ -1276,6 +1277,26 @@
     state.registry = registry; state.schema = schema;
     if (window.AIWiseWorkspaceRecovery && document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
     await window.AIWiseWorkspaceRecovery?.start(window.AIWiseLab);
+    // A course or chapter shortcut changes the view once, after restoring all
+    // language visits. Ordinary reloads and imported copies resume as before.
+    if (window.AIWiseWorkspaceRecovery && params.get('launch') === '1' && !modeSwitch.disabled) {
+      const requested = params.get('course');
+      if (requested && !registry.courses.some(c => courseId(c) === requested)) {
+        const status = document.getElementById('recovery-status');
+        status.dataset.warning = 'true';
+        status.textContent = 'Course unavailable. Wait for deployment and reload. Your recovery copy is unchanged.';
+        modeSwitch.disabled = true;
+        frame.removeAttribute('data-loading');
+        say(status.textContent, true);
+        return;
+      }
+      if (requested) state.course = requested;
+      if (Object.hasOwn(G.PAGES, params.get('page'))) state.chapter = params.get('page');
+      if (['en','nl'].includes(params.get('lang'))) switchLanguage(params.get('lang'));
+      const address = new URL(location.href);
+      address.searchParams.delete('launch');
+      window.history.replaceState(null, '', address);
+    }
     courseSelect.innerHTML = registry.bachelors.map(b => [['en', 'English'], ['nl', 'Nederlands']].map(([locale, name]) => '<optgroup label="' + escape(b.name + ' · ' + name) + '">' + registry.courses.filter(c => c.bachelor === b.id).map(c => '<option value="' + escape(courseId(c) + (locale === 'nl' ? '|nl' : '')) + '">' + escape(c.short_name + ' · ' + locale.toUpperCase()) + '</option>').join('') + '</optgroup>').join('')).join('');
     state.course = courseId(course()); courseSelect.value = courseChoice();
     courseSelect.setAttribute('aria-label', 'Course and language');

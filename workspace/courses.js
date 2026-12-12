@@ -34,15 +34,16 @@
     return [...merged.values()];
   }
   // Course examples are edited once per bachelor and shown in every course of that bachelor.
-  const hasStudio = course => !!course.bachelor && !!window.AIWiseContentStudio?.supports(course.bachelor);
-  const studioHref = course => '#studio/' + course.bachelor;
+  const canEdit = course => course.connected && !!course.bachelor;
+  const editorHref = id => 'editor.html?mode=edit&launch=1&page=c2&course=' + encodeURIComponent(id) +
+    (new URLSearchParams(location.search).get('lang') === 'nl' ? '&lang=nl' : '');
   function get(id) { return list().find(c => c.id === id); }
   const addCard = () => '<a class="card link course-add" href="#courses/new"><span class="course-plus" aria-hidden="true">+</span><h3>Add course</h3><p>Register a course in Courses.</p><span class="arrow">Go to Courses →</span></a>';
   function cards(area) {
     try {
       return list().map(c => {
-        const editable = area === 'studio' && hasStudio(c);
-        const href = editable ? studioHref(c) : '#courses/' + c.id;
+        const editable = area === 'studio' && canEdit(c);
+        const href = editable ? editorHref(c.id) : '#courses/' + c.id;
         return `<a class="card link" href="${href}"><span class="badge">${editable ? 'Available' : c.connected ? 'Existing course' : 'Setup needed'}</span><h3>${esc(c.full_name)}</h3><p>${editable ? 'Edit the ' + esc(c.bachelor_name) + ' examples in the C2 and C3 module previews.' : esc(c.short_name) + ' · Manage course information and connections.'}</p><span class="arrow">${editable ? 'Open editor' : 'Manage course'} →</span></a>`;
       }).join('') + addCard();
     } catch (error) { return `<p class="notice">${esc(error.message)}</p>` + addCard(); }
@@ -50,10 +51,11 @@
   function courseMap(course) {
     const campus = document.querySelector('#home .campus').cloneNode(true);
     campus.classList.add('course-campus');
+    // An older cached home may still contain the retired destinations.
+    campus.querySelectorAll('.profiler-manager,.common-studio').forEach(node => node.remove());
+    campus.querySelector('.studio strong').textContent = 'Workspace editor';
     const targets = {
-      'profiler-manager': {href: `#courses/${course.id}/manager`, note: `${course.short_name} · Course materials`},
-      studio: {href: hasStudio(course) ? studioHref(course) : '', note: hasStudio(course) ? `${course.bachelor_name} · C2 and C3 content` : 'Course editor not connected'},
-      'common-studio': {href:'#common', note:'Shared across all courses'},
+      studio: {href: canEdit(course) ? editorHref(course.id) : '', note: canEdit(course) ? `${course.short_name} · Chapters & examples` : 'Course editor not connected'},
       tower: {href:'', note:'Course request view not connected'},
       beta: {href:course.connected ? `#beta/${course.id}` : '', note:course.connected ? `${course.short_name} · Working version` : 'Course preview not connected'},
       published: {href:course.connected ? 'https://aiwise-eur.github.io/AI-Wise/' : '', note:course.connected ? `${course.short_name} · Student site ↗` : 'Course release not connected'}
@@ -61,7 +63,6 @@
     for (const [name, target] of Object.entries(targets)) {
       const node = campus.querySelector('.destination.' + name);
       node.querySelector('span').textContent = target.note;
-      if (name === 'common-studio') node.classList.add('course-shared');
       if (target.href) node.setAttribute('href', target.href);
       else {
         const placeholder = document.createElement('div');
@@ -91,7 +92,7 @@
   function dirty() { return !!form && values() !== initial; }
   function canLeave() { if (saving) return false; return !dirty() || window.confirm('Leave without saving these course details?'); }
   function dispose() { generation++; form = null; initial = ''; snapshot = null; saving = false; }
-  const sharedNote = '<p>Register a course in the team list and connect it to its bachelor’s Content Studio. Examples are shared by all courses in that bachelor. Student publication is a separate step.</p>';
+  const sharedNote = '<p>Register a course in the team list and connect it to its bachelor’s examples. Examples are shared by all courses in that bachelor. Student publication is a separate step.</p>';
   const refreshToolbar = () => '<div class="toolbar"><button id="shared-courses-refresh" class="button" type="button">Refresh shared list</button><span id="shared-courses-status" role="status"></span></div>';
   function mountRefresh(updated) {
     const button = document.getElementById('shared-courses-refresh'), status = document.getElementById('shared-courses-status');
@@ -181,11 +182,11 @@
             } catch { /* Team save succeeded; a visible local backup is safe. */ }
           }
           saving = false; initial = values();
-          const link = document.createElement('a'); link.className = 'button primary'; link.href = '#studio/' + input.bachelor; link.textContent = 'Open Content Studio';
+          const link = document.createElement('a'); link.className = 'button primary'; link.href = editorHref(registeredId); link.textContent = 'Open editor';
           const hub = document.createElement('a'); hub.className = 'button'; hub.href = '#courses/' + registeredId; hub.textContent = 'Open course';
           activeForm.replaceChildren();
           const heading = document.createElement('h2'); heading.textContent = registered ? 'Shared names saved' : 'Course registered with team';
-          const note = document.createElement('p'); note.textContent = 'This course is connected to its bachelor’s Content Studio. Beta module menus update after deployment. The student site changes only after a separate publish.';
+          const note = document.createElement('p'); note.textContent = 'Open the editor after deployment to see this course and its bachelor’s examples. The student site changes only after a separate publish.';
           const actions = document.createElement('div'); actions.className = 'toolbar'; actions.append(link, hub); activeForm.append(heading, note, actions); initial = values();
           if (result.commit) { const commit = document.createElement('a'); commit.href = 'https://github.com/AIWise-EUR/AIWiseModule_Beta/commit/' + result.commit; commit.textContent = 'View saved change ↗'; commit.target = '_blank'; commit.rel = 'noopener noreferrer'; actions.append(commit); }
           window.dispatchEvent(new Event('aiwise:courses-changed'));
@@ -206,18 +207,17 @@
         return;
       }
       const destination = (title, description, href, action) => `<div class="card"><h3>${title}</h3><p>${description}</p>${href ? `<a class="button" href="${href}">${action}</a>` : '<span class="badge">Setup needed</span>'}</div>`;
-      shell('courses', c.full_name, `<p>${esc(c.full_name)} materials · Common Studio is shared across courses and shown in grayscale. Unconnected areas are labeled on the map.</p>`, `<div class="toolbar course-view-toolbar"><div class="view-switch" role="group" aria-label="Course view"><button id="course-map-view" type="button" aria-pressed="true">▦ Map</button><button id="course-list-view" type="button" aria-pressed="false">☷ List</button></div><a class="button" href="#courses/${c.id}/edit">${c.connected ? 'Edit course details' : 'Register with team'}</a><a class="button" href="#courses">All courses</a></div>` + courseMap(c) + `<div id="course-material-list" class="cards course-hub" hidden>` +
-        destination('Course Profiler Manager', c.activities ? 'Review the course and activity prompts.' : 'A course profile and activity package still need to be connected.', `#courses/${c.id}/manager`, 'Open course materials') +
-        destination('Content Studio', hasStudio(c) ? 'Edit the ' + esc(c.bachelor_name) + ' examples in AI Orientation. Every course of this bachelor shows them.' : 'The Orientation editor is not connected for this course yet.', hasStudio(c) ? studioHref(c) : '', 'Open editor') +
+      shell('courses', c.full_name, `<p>${esc(c.full_name)} materials · Use the Workspace editor for shared chapters and bachelor examples.</p>`, `<div class="toolbar course-view-toolbar"><div class="view-switch" role="group" aria-label="Course view"><button id="course-map-view" type="button" aria-pressed="true">▦ Map</button><button id="course-list-view" type="button" aria-pressed="false">☷ List</button></div><a class="button" href="#courses/${c.id}/edit">${c.connected ? 'Edit course details' : 'Register with team'}</a><a class="button" href="#courses">All courses</a></div>` + courseMap(c) + `<div id="course-material-list" class="cards course-hub" hidden>` +
+        destination('Workspace editor', canEdit(c) ? 'Edit shared chapters and the ' + esc(c.bachelor_name) + ' examples in AI Orientation.' : 'The Orientation editor is not connected for this course yet.', canEdit(c) ? editorHref(c.id) : '', 'Open editor') +
+        (c.activities ? destination('Preset prompts', 'Inspect course and activity prompts.', '#manager/prompts', 'View prompts') : '') +
         destination('AI Activities', c.activities ? 'Inspect the seven existing activity pages.' : 'Activity pages still need to be connected.', c.activities ? '#manager/activities' : '', 'View activities') +
         destination('AI-Wise Preview', c.connected ? 'Preview this course in the current Beta module.' : 'A Beta module is not connected yet.', c.connected ? '#beta/' + c.id : '', 'Open Preview') +
         destination('Control Tower', 'The course request view is not connected yet.', '', '') +
-        destination('AI-Wise Published', c.connected ? 'Open the student site.' : 'A student release is not connected for this course.', c.connected ? 'https://aiwise-eur.github.io/AI-Wise/' : '', 'Open student site') +
-        destination('Common Studio', 'Shared content used across courses.', '#common', 'Open shared content') + '</div>', false);
+        destination('AI-Wise Published', c.connected ? 'Open the student site.' : 'A student release is not connected for this course.', c.connected ? 'https://aiwise-eur.github.io/AI-Wise/' : '', 'Open student site') + '</div>', false);
       wireCourseViews();
       return;
     }
-    shell(null, 'Courses', '<p>Team courses connect to their bachelor’s Content Studio. Browser-only entries need registration; their original copies are preserved.</p>', refreshToolbar() + '<div id="course-dashboard" class="cards course-dashboard">' + dashboardCards() + '</div>', false);
+    shell(null, 'Courses', '<p>Team courses share their bachelor’s examples. Register browser-only courses to connect them. Their original copies are preserved.</p>', refreshToolbar() + '<div id="course-dashboard" class="cards course-dashboard">' + dashboardCards() + '</div>', false);
     mountRefresh(() => { document.getElementById('course-dashboard').innerHTML = dashboardCards(); });
   }
   function missing(shell) { shell(null, 'Course not found', '', '<p class="room-lead">This course is not in the loaded course list. Open All courses to refresh it.</p><a class="button" href="#courses">All courses</a>', false); }
