@@ -17,7 +17,7 @@
 <a href="closing.html" target="_blank" rel="noopener">Closing &amp; archive</a>
 <button id="layout-open" disabled>Team layouts</button>
 <button id="wording-open">Team wording options</button>
-<button id="wording-reload">Refresh team wording</button>
+<button id="wording-reload">Refresh team preview</button>
 <button popovertarget="editor-status" id="status-open"><span id="recovery-status" role="status">Opening recovery storage…</span></button>
 </div>
 <button id="fold-tools" aria-controls="editor-tools" aria-expanded="true" aria-label="Hide toolbar" title="Hide toolbar"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5-5 5 5"/></svg></button>
@@ -30,8 +30,8 @@
 <button type="button" id="recovery-archive">Recovery archive</button>
 <button type="button" id="recovery-restart">Archive and start fresh</button>
 <strong>Chapter drafts</strong>
-<span>Save these fields in this browser and send a chapter for review when ready.</span>
-<button id="chapter-fields">Shared text &amp; navigation</button>
+<span>Double-click sentences on the page. Use these tools for other fields.</span>
+<button id="chapter-fields">Navigation &amp; labels</button>
 <button id="example-fields">Bachelor examples</button>
 <button id="system-map">System map</button>
 </div>
@@ -115,13 +115,15 @@
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
-<script src="editor-tools.js?v=3"></script>
+<script src="editor-tools.js?v=4"></script>
 <script src="block-keys.js?v=keys-2"></script>
-<script src="wording-options.js?v=wording-4"></script>
+<script src="../pipelines/course-loader.js" data-render-only></script>
+<script src="chapter-options.js?v=1"></script>
+<script src="wording-options.js?v=wording-5"></script>
 <script src="recovery-session.js?v=recovery-3"></script>
 <script src="../lab/group-model.js?v=lab-8"></script>
 <script src="paragraph.js?v=2"></script>
-<script src="../lab/group-view.js?v=lab-43"></script>
+<script src="../lab/group-view.js?v=lab-44"></script>
 <script src="../lab/actions.js?v=lab-17"></script>
 <script src="../lab/course-menu.js?v=lab-1"></script>
 <script src="../lab/options.js?v=lab-4"></script>

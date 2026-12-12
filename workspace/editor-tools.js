@@ -48,7 +48,7 @@
       const url = new URL('field-editor.html', location.href);
       url.search = new URLSearchParams({scope,chapter,lang:state.language,course:state.course,slot:slot || ''});
       const title = type === 'map' ? 'System map' : chapter.toUpperCase() + ' · ' +
-        (type === 'examples' ? bachelor().name + ' examples' : 'Shared text & navigation');
+        (type === 'examples' ? bachelor().name + ' examples' : 'Navigation & labels');
       $('field-title').textContent = title + ' · ' + state.language.toUpperCase();
       frame.src = url.href;
       dialog.showModal();

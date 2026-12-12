@@ -59,3 +59,26 @@ body {background:var(--paper);font:14px/1.45 var(--font-body);padding:0 14px 14p
 .cs-fields :is(textarea,input,select) {max-width:100%}
 .cs-example-nav #cs-example,.cs-example-nav .button {height:38px;min-height:38px}
 .cs-actions .button {height:38px}
+#chapter-options {width:min(540px,96vw);max-height:94dvh;overflow:auto;background:var(--paper);color:var(--ink);border:none;border-radius:24px;padding:20px;box-shadow:0 20px 60px #221f3333}
+#chapter-options::backdrop {background:#201b394f;backdrop-filter:blur(5px)}
+#chapter-options h2 {font-size:21px;margin:0 0 6px}
+#chapter-options p {font-size:13px;color:var(--ink-3);margin:10px 0}
+#chapter-options [role=status] {font-weight:600;color:var(--ink)}
+#chapter-options :is(button,input) {border:0;border-radius:20px;background:white;color:var(--ink);padding:10px 14px;font:500 13px var(--font-body);transition:background .25s}
+#chapter-options input {flex:1;min-width:140px}
+#chapter-options button:enabled {cursor:pointer}
+#chapter-options button:hover:enabled {background:#e0dbf5}
+#chapter-options [data-share]:enabled,#chapter-options [data-close] {background:var(--ink);color:white}
+#chapter-options :disabled {color:var(--ink-3);background:#e5e1ef;opacity:1}
+#chapter-options :is(.chapter-share,section,footer) {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#chapter-options [data-list] {margin:16px 0;display:grid;gap:8px}
+#chapter-options section {background:#ffffff82;border-radius:16px;padding:12px}
+#chapter-options section strong {width:100%;overflow-wrap:anywhere}
+#chapter-options small {margin-right:auto}
+#chapter-options footer {justify-content:flex-end}
+@media(max-width:500px){#cs-studio .cs-toolbar .cs-actions{flex-wrap:wrap;gap:4px}.cs-actions .button{padding:6px 10px;font-size:12px}}
+
+#chapter-options [data-compare]:not(:empty){padding:12px;border-radius:14px;background:#e6e0f6;margin-top:12px}
+#chapter-options details {padding:6px;overflow-wrap:anywhere}
+#chapter-options summary {cursor:pointer}
+#chapter-options button[data-share]:enabled:hover,#chapter-options button[data-close]:hover {background:#453c63}

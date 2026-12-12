@@ -14,7 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
-| Editor integration | Chapter drafts and review requests open in the Editor. Browser drafts remain separate from team wording and layout options. |
+| Editor integration | Chapter drafts open in Editor. Named chapter options, star previews and separate page wording (decision 45) prepared. Owner SQL pending. |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
@@ -286,3 +286,37 @@ tried against the live database. Three small fixes, no SQL:
 Left for the owner: the same sentence can be changed by two routes (chapter fields
 through Control Tower, wording options through closing) and neither knows about
 the other.
+
+### 2026-12-12 · Team chapter options
+
+Starting point `fc34486` is preserved in the verified local bundle
+`../backups/pre-team-fields-fc34486.bundle`. This backs up Git history only.
+The [owner setup](../supabase/CHAPTER_OPTIONS_SETUP.md) is pending.
+
+Administrators can explicitly share an existing saved chapter from its field
+panel. Each save makes a named, immutable option for a chapter, scope and
+language. A separate star selects the team preview. Browser copies, recovery
+archives and review metadata are excluded. Existing local drafts win on
+entry. Loading another option is an edit which the user must save or discard.
+The local save backs up the previous draft when replacing it this way.
+
+Decision 45 resolves the overlap identified above. Double-click a sentence
+on the page for wording options. Tools → Navigation & labels now omits
+ordinary page text. Bachelor examples excludes plain titles and prompt
+pairs edited on the page. The system map keeps its own fields. The new RPC
+rejects changes to page wording. Previous Studio routes remain available.
+In the Editor, earlier drafts with changed page text must be separated
+before sharing or sending for review. Team options shows those changes.
+The user can copy them into the wording editor. Save draft backs up the
+original, and discarding the separation leaves the original in place.
+
+Refresh team preview displays matching navigation labels and complex
+examples alongside the independent wording stars. Check the full layout,
+formatting and map in the chapter panel. Control Tower approval and the
+wording archive remain separate. No live SQL or student site change.
+The pre-integration Git backup is `../backups/pre-chapter-options-c9d7870.bundle`.
+The browser tests use two isolated profiles and a disposable PostgreSQL
+database. They do not verify the live Supabase project.
+
+Rollback by reverting the UI change and disabling the two new functions
+as described in the setup note. Keep the private event history intact.

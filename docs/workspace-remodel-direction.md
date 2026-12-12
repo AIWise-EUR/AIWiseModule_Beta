@@ -454,7 +454,9 @@ The author usually knows where new content belongs. Choose that position first, 
     double-clicked. Checked on C2: 156 of 158 parts can be double-clicked; the two
     that cannot are the bachelor examples. "Bachelor examples" and "System map" do
     not overlap with wording options; "Shared text & navigation" does, for nearly
-    all of its 63 items. Not built yet: the overlap is still editable by both routes.
+    all of its 63 items. The Editor now limits Tools to navigation, labels,
+    structured examples and the system map. Earlier drafts with page wording
+    need separation before sharing. See [team chapter options](workspace-rebuild.md).
 
 
 

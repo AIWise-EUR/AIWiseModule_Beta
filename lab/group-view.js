@@ -209,7 +209,7 @@
       // What was done earlier in this visit is shown again by replaying the list. It is held in memory only.
       // Stage 3: what an administrator applied in this visit (state.settled, kept by together.js) stands as the page's own
       // wording for everyone. It is replayed first, and is not part of the author's draft: not listed, not undone.
-      await window.AIWiseWording?.apply(state, model);
+      await window.AIWiseWording?.apply(state, model, blocks);
       if (state.model !== model) return; // A course/language switch may finish while team wording is loading.
       const draft = window.AIWiseLayouts?.draft() || state.ops;
       const mine = [...state.settled.filter(op => op.language === state.language), ...draft].filter(op => op.chapter === chapter && (!op.who || op.who === bachelor().id));

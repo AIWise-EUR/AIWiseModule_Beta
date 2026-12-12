@@ -38,9 +38,10 @@
  };
  function message(text) {if(status) status.textContent=text;}
  // Called before local operations replay. Local unsaved wording wins over the team star.
- api.apply=async(state,model)=>{
+ api.apply=async(state,model,blocks)=>{
   const epoch=++generation, ch=state.chapter, loc=state.language, sc=state.course.split('.')[0];
   state.settled=state.settled.filter(op=>!op.sharedWording);
+  const preview=window.AIWiseChapterOptions?.preview(state,model,blocks).catch(()=>[]);
   try {
    const flags=await rpc({action:'capabilities'});
    if(epoch!==generation)return;
@@ -59,8 +60,9 @@
    }
    if(epoch!==generation) return;
    state.settled.push(...additions);
-   message(stale?'Some source text changed; those team options need reconciliation.':'Team wording loaded. Local changes take priority; use Refresh team wording to check newer saves.');
-  } catch(error) {message(error.message);}
+   message(stale?'Some source text changed; those team options need reconciliation.':'Team wording loaded. Local changes take priority; use Refresh team preview to check newer saves.');
+  } catch(error) {if(epoch===generation)message(error.message);}
+  await preview;
  };
  function validContext(ctx) {return ctx && lab.state.model===ctx.model && lab.state.chapter===ctx.identity.chapter && lab.state.language===ctx.identity.locale;}
  api.eligible=eligible;

@@ -12,11 +12,26 @@
 <link rel="stylesheet" href="content-studio.css">
 <link rel="stylesheet" href="studio-editing.css">
 <link rel="stylesheet" href="draft-recovery.css">
-<link rel="stylesheet" href="field-editor.css?v=1">
+<link rel="stylesheet" href="field-editor.css?v=3">
 </head>
 <body>
 <div id="field-status" role="status">Checking editing access…</div>
 <div id="field-work"></div>
+<dialog id="chapter-options" aria-labelledby="chapter-choice-title">
+  <h2 id="chapter-choice-title">Team chapter options</h2>
+  <strong data-context></strong>
+  <p>Share the saved fields from this panel. Star an option for the team preview. Page wording, review and publication stay separate.</p>
+  <p role="status"></p>
+  <form>
+    <div class="chapter-share">
+      <input required maxlength="80" placeholder="Name this option" aria-label="Option name">
+      <button type="submit" data-share disabled>Save as new option</button>
+    </div>
+    <div data-compare></div>
+    <div data-list></div>
+    <footer><button type="button" data-refresh>Refresh</button><button type="button" data-close>Close</button></footer>
+  </form>
+</dialog>
 <script src="motion.js"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
@@ -29,13 +44,14 @@
 <script src="layout-sync.js"></script>
 <script src="shared-studio.js"></script>
 <script src="control-tower.js"></script>
-<script src="common-studio.js"></script>
+<script src="common-studio.js?v=fields-3"></script>
 <script src="editor-targets.js"></script>
 <script src="studio-editing.js"></script>
 <script src="draft-storage.js"></script>
 <script src="draft-recovery.js"></script>
 <script src="preview-sections.js"></script>
-<script src="content-studio.js?v=fields-1"></script>
-<script src="field-editor.js?v=1"></script>
+<script src="chapter-options.js?v=1"></script>
+<script src="content-studio.js?v=fields-2"></script>
+<script src="field-editor.js?v=3"></script>
 </body>
 </html>

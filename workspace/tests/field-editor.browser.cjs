@@ -58,6 +58,10 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c2' && document.querySelector('#recovery-status').textContent.startsWith('Recovery saved'));
   await open('example-fields');
   await shot('fields-example');
+  await field.locator('[data-chapter-open]').click();
+  await field.locator('#chapter-options [role=status]').filter({hasText:'unavailable'}).waitFor();
+  assert.ok(await field.locator('[data-share]').isDisabled());
+  await field.locator('#chapter-options [data-close]').click();
   const title=await input.inputValue()+' test';
   await input.fill(title);
   await field.locator('body').evaluate(()=>window.disconnect());
@@ -112,7 +116,9 @@ const server=http.createServer((req,res)=>{
   await page.setViewportSize({width:1380,height:850});
   await open('chapter-fields');
   assert.match(await field.locator('.cs-fields').innerText(),/Shared headings/);
+  await field.locator('[data-chapter-open]').click();
   await field.locator('body').evaluate(()=>window.revoke());
+  assert.equal(await field.locator('#chapter-options').isVisible(),false);
   await field.getByText(/Administrator access required/).waitFor();
   await back();await closed();
   await page.goto(origin+'/workspace/editor.html?page=c3&lang=nl&course=psychology.aws1&mode=edit&launch=1');

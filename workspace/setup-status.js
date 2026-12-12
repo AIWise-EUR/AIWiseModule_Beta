@@ -175,6 +175,15 @@
     } catch(error) {return failed('arrangements',title,error,{action:'Apply ARRANGEMENTS_SETUP.sql.',link:note(file)});}
   }
 
+  async function chapterOptions(io) {
+    const title='Team chapter options', link=note('CHAPTER_OPTIONS_SETUP.md');
+    try {
+      const result=await io.rpc('workspace_chapter_options',{p:{action:'status'}});
+      return result?.chapter_options===1 ? ok('chapter-options',title,'Installed.') :
+        problem('chapter-options.outdated',title,'Chapter sharing is unavailable.',owner,link);
+    } catch(error) {return failed('chapter-options',title,error,{action:'Apply CHAPTER_OPTIONS_SETUP.sql.',link});}
+  }
+
   async function closing(io) {
     const title='Wording closing and archive', file='WORDING_SETUP.md';
     try {
@@ -186,7 +195,7 @@
   }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording, closing, layouts]],
+    ['Editing features', [capabilities, wording, closing, layouts, chapterOptions]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],

@@ -13,6 +13,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
   if(u.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:`
    window.__requests=[];window.__rows=[];
    window.AIWiseBackend={getClient:async()=>({rpc:(name,args)=>({abortSignal:async()=>{
+    if(name==='workspace_chapter_options')return {data:{}};
     const r=args.p_request;window.__requests.push(r);
     if(window.__failure)return {error:window.__failure};
     const key=r.chapter+'|'+r.locale+'|'+r.scope+'|'+r.item_key;

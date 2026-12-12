@@ -29,6 +29,7 @@
       s.commonBlocks.forEach((block, index) => {
         const node = s.chapter === 'map' && block.node.hasAttribute('data-anatomy-copy') ? doc.querySelector('[data-id="'+block.node.getAttribute('data-anatomy-copy')+'"]') || block.node : block.node;
         block.target = node;
+        if (s.fieldHost && !s.fieldHost.editable(block.path)) return;
         if (node.closest('[hidden]') || node.ownerDocument.head.contains(node)) return;
         node.id = node.id || 'cs-item-' + index;
         node.dataset.csCommonItem = index;
@@ -52,7 +53,7 @@
         const id = use.getAttribute('href') || use.getAttribute('xlink:href');
         const symbol = id?.startsWith('#') && doc.getElementById(id.slice(1));
         const index = symbol ? s.commonBlocks.findIndex(block => block.node.contains(symbol)) : -1;
-        if (index < 0) return;
+        if (index < 0 || (s.fieldHost && !s.fieldHost.editable(s.items[index].path))) return;
         const button = doc.createElement('button'); button.type = 'button'; button.className = 'cs-edit-label';
         button.textContent = 'Edit shared diagram labels';
         button.addEventListener('click', event => { event.stopPropagation(); openEditor(s, index); });
@@ -71,7 +72,7 @@
     window.AIWiseStudioBlocks?.common(doc,s.values,s.commonBlocks);
     doc.querySelectorAll('[data-studio-box][data-review-common-key]').forEach(node => {
       const index = s.commonBlocks.findIndex(block => block.path === node.dataset.reviewCommonKey);
-      if (index < 0) return;
+      if (index < 0 || (s.fieldHost && !s.fieldHost.editable(s.items[index].path))) return;
       const button = doc.createElement('button'); button.type = 'button'; button.className = 'cs-edit-label';
       button.textContent = 'Edit added box';
       button.addEventListener('click', event => { event.stopPropagation(); openEditor(s, index); });

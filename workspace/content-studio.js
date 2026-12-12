@@ -103,7 +103,7 @@
       button.title = window.AIWiseAuth?.snapshot().role !== 'admin' ? 'Administrator access is required to submit content.' : button.disabled ? 'Save this chapter’s draft before sending it for review.' : 'Send the saved chapter to the review queue.';
     });
   }
-  const canSubmit = s => !s.storageBusy && s.ready && !s.blocked && !s.sourceStale && !s.layoutPeerChanged && !s.translationSync?.pending.length && !s.needsUpgrade && !!s.raw && !dirty() && window.AIWiseAuth?.snapshot().status === 'member' && window.AIWiseAuth?.snapshot().role === 'admin';
+  const canSubmit = s => !s.storageBusy && s.ready && !s.blocked && !s.sourceStale && !s.layoutPeerChanged && !s.translationSync?.pending.length && !s.needsUpgrade && !!s.raw && !dirty() && (!s.fieldHost || !window.AIWiseChapterOptions.legacy(s).length) && window.AIWiseAuth?.snapshot().status === 'member' && window.AIWiseAuth?.snapshot().role === 'admin';
   function openSubmission(s) {
     if (!canSubmit(s)) return;
     try {
@@ -144,6 +144,45 @@
     }
     return {...shared, chapter: s.chapter, baseSlots: s.base, slots: s.values};
   }
+  // Treat a loaded team copy like an edit until the user explicitly saves it.
+  function loadTeamChapter(s, option, automatic) {
+    if (s !== session || s.blocked || s.storageBusy || dirty() || !valid(option.slots, s.base))
+      throw Error('Cannot safely load these chapter fields. Your draft is unchanged.');
+    if (s.layoutPeerChanged || s.layoutProblem) throw Error('Review the other language before loading.');
+    if (s.layoutPlan) window.AIWiseLayoutSync.project(s.base,option.slots,s.layoutPlan.peer_base,option.maps);
+    else if (Object.keys(option.maps).length) throw Error('Language layout is unavailable.');
+    const previous = {values:s.values,index:s.index,layoutPlan:s.layoutPlan,slideIndex:s.slideIndex};
+    try {
+      const current = s.items[s.index];
+      // Postgres JSONB orders object keys by length. Keep the form's field order.
+      const ordered = (value,base) => {
+        if (Array.isArray(value)) return value.map((v,i)=>ordered(v,base?.[i] || base?.[0]));
+        if (!value || typeof value!=='object') return value;
+        const keys=new Set([...Object.keys(base || {}),...Object.keys(value)]);
+        return Object.fromEntries([...keys].filter(k=>Object.hasOwn(value,k)).map(k=>[k,ordered(value[k],base?.[k])]));
+      };
+      s.values = ordered(option.slots,s.base);
+      if (s.layoutPlan) s.layoutPlan = {...s.layoutPlan,maps:clone(option.maps)};
+      updatePreview(s);
+      const index = s.items.findIndex(it=>it.path===current.path && it.example===current.example);
+      s.index = index < 0 ? 0 : index;
+      chooseItem(s,s.index,true);
+    } catch (e) {
+      Object.assign(s,previous);
+      updatePreview(s);
+      chooseItem(s,s.index,true);
+      throw e;
+    }
+    s.undo=[]; s.redo=[];
+    if (automatic) s.saved=clone(s.values);
+    else {
+      s.needsUpgrade=true;
+      if (s.raw !== null) s.layoutBackupNeeded=true;
+    }
+    message(s,(automatic?'★ Team preview · ':'Loaded · ')+option.name+' · Save draft to keep this copy in your browser.');
+    controls(s);
+  }
+
   async function save(s) {
     if (s !== session || s.blocked || !s.ready || s.storageBusy) return;
     storageBusy(s,true);
@@ -325,14 +364,21 @@
     if (s.fieldHost && s.dialog.open) openEditor(s, index);
     else selectItem(s, index, scroll);
   }
+  // Keep source indices stable for preview nodes, recovery and saved layouts.
+  function visibleItems(s) {
+    return s.items.flatMap((item,i) => !s.fieldHost || s.fieldHost.editable(item.path) ? [i] : []);
+  }
   function selectItem(s, index, scroll = false) {
+    const visible = visibleItems(s);
+    if (s.fieldHost && !visible.includes(index)) index = visible[0];
+    const pos = visible.indexOf(index);
     s.index = Math.max(0, Math.min(index, s.items.length - 1));
     const item = s.items[s.index];
-    s.host.querySelector('[data-cs-count]').textContent = `${s.chapter==='map'?'System map':s.chapter.toUpperCase()} · ${s.index + 1} / ${s.items.length}`;
+    s.host.querySelector('[data-cs-count]').textContent = `${s.chapter==='map'?'System map':s.chapter.toUpperCase()} · ${pos + 1} / ${visible.length}`;
     s.host.querySelector('[data-cs-title]').textContent = itemTitle(s, item);
-    s.host.querySelector('[data-cs-prev]').disabled = s.index === 0;
-    s.host.querySelector('[data-cs-next]').disabled = s.index === s.items.length - 1;
-    s.host.querySelectorAll('[data-cs-choice]').forEach((button, i) => button.setAttribute('aria-pressed', String(i === s.index)));
+    s.host.querySelector('[data-cs-prev]').disabled = pos <= 0;
+    s.host.querySelector('[data-cs-next]').disabled = pos === visible.length - 1;
+    s.host.querySelectorAll('[data-cs-choice]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.csChoice) === s.index)));
     const target = targetNode(s, s.index);
     if (item.example !== undefined) showExample(s, item.example);
     const pane = target?.closest('.technique-pane');
@@ -366,7 +412,10 @@
       heading.textContent = s.isCommon ? (chapter==='map'?'':chapter.toUpperCase() + ' · ') + common().names[chapter] : chapter === 'c2' ? 'C2 · GenAI and human cognition' : 'C3 · How to engage with GenAI';
       group.appendChild(heading);
       const sections=new Map();
+      let ordinal=0;
       s.catalog[chapter].forEach((item, i) => {
+        if (s.fieldHost && !s.fieldHost.editable(item.path)) return;
+        ordinal++;
         const sectionName=item.section||(item.example!==undefined?'Worked examples':item.path.includes('sat_')?'Self–AI–Team':item.path.includes('template')?'Prompt templates':item.path.includes('full_example')?'Full worked example':'Techniques & practice');
         if(!sections.has(sectionName)){const section=document.createElement('details');section.className='cs-picker-section';const summary=document.createElement('summary');summary.textContent=sectionName;section.append(summary);sections.set(sectionName,section);group.append(section);}
         const section=sections.get(sectionName);if(chapter===s.chapter&&i===s.index)section.open=true;
@@ -375,7 +424,7 @@
         if (chapter === s.chapter) button.dataset.csChoice = String(i);
         const title = s.isCommon ? item.title : chapter === s.chapter ? itemTitle(s, item) : item.example === undefined
           ? label(item.path) : s.otherExamples?.[item.example]?.title || get(s.source, item.path)[item.example].title || 'Untitled example';
-        button.textContent = `${i + 1}. ${title}`;
+        button.textContent = `${ordinal}. ${title}`;
         button.setAttribute('aria-pressed', String(chapter === s.chapter && i === s.index));
         button.addEventListener('click', () => {
           if (chapter === s.chapter) { closePicker(s, true); chooseItem(s, i, true); }
@@ -407,8 +456,9 @@
     s.items.forEach((item, i) => {
       const node = item.example === undefined ? doc.querySelector(`[data-slot="${item.path}"]`) : doc.querySelectorAll('.carousel-card')[item.example];
       node.id = 'cs-item-' + i;
+      if (s.fieldHost && !s.fieldHost.editable(item.path)) return;
       const targets = [node];
-      if (item.titlePath) targets.push(doc.querySelector(`[data-slot="${item.titlePath}"]`));
+      if (item.titlePath && !s.fieldHost) targets.push(doc.querySelector(`[data-slot="${item.titlePath}"]`));
       targets.forEach(target => {
         target.classList.add('cs-editable'); target.tabIndex = 0;
         target.setAttribute('role', 'button'); target.setAttribute('aria-label', 'Edit ' + itemTitle(s, item));
@@ -423,6 +473,10 @@
     refreshPicker(s); s.frame.contentWindow.scrollTo(0, y);
   }
   function openEditor(s, index) {
+    if (s.fieldHost && !s.fieldHost.editable(s.items[index].path)) {
+      message(s,'Double-click this sentence on the Editor page to edit it.');
+      return;
+    }
     if (s.blocked) { s.recoveryUI?.open(); return; }
     if(s.feedback?.canLeave&&!s.feedback.canLeave())return;
     closePicker(s); selectItem(s, index, true);
@@ -470,7 +524,7 @@
       return group;
     }
     const value = currentValue(s, item);
-    if (item.titlePath) container.appendChild(field(s.values[item.titlePath], [], 'title', item.titlePath));
+    if (item.titlePath && !s.fieldHost) container.appendChild(field(s.values[item.titlePath], [], 'title', item.titlePath));
     if (typeof value === 'string') container.appendChild(field(value, [], 'Text'));
     else if (s.isCommon) { Object.entries(value).forEach(([name, text]) => container.appendChild(field(text, [name], name))); }
     else if (item.example !== undefined) {
@@ -680,6 +734,7 @@
         const annotation = s.commonBlocks?.findIndex(b => b.node.hasAttribute('data-anatomy-copy'));
         const index = s.chapter === 'map' ? annotation : labels;
         openEditor(s, index >= 0 ? index : s.index);
+        window.AIWiseChapterOptions?.mount(s, {dirty,load:(option,auto)=>loadTeamChapter(s,option,auto)});
       }
       else if (s.focusCopy) { const key=s.focusCopy; s.focusCopy=null; s.openSharedHeading(key); }
     } catch { message(s, 'The preview could not be prepared. Reload to try again; saved drafts are unchanged.', true); }
@@ -975,9 +1030,14 @@
           button.disabled = false;
         }
       });
-      host.querySelector('[data-cs-prev]').addEventListener('click', () => chooseItem(s, s.index - 1, true));
+      const step = offset => {
+        const visible = visibleItems(s);
+        const next = visible[visible.indexOf(s.index) + offset];
+        if (next !== undefined) chooseItem(s, next, true);
+      };
+      host.querySelector('[data-cs-prev]').addEventListener('click', () => step(-1));
       host.querySelector('[data-cs-edit]').addEventListener('click',()=>openEditor(s,s.index));
-      host.querySelector('[data-cs-next]').addEventListener('click', () => chooseItem(s, s.index + 1, true));
+      host.querySelector('[data-cs-next]').addEventListener('click', () => step(1));
       const trigger = host.querySelector('#cs-example'), menu = host.querySelector('#cs-examples-menu');
       const openPicker = () => { s.cancelPickerClose?.(); s.cancelPickerClose = null; menu.classList.remove('cs-closing'); menu.inert = false; menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); const search = menu.querySelector('input'); if (search) { search.value = ''; search.dispatchEvent(new Event('input')); search.focus({preventScroll: true}); } menu.scrollTop = 0; };
       trigger.addEventListener('click', () => trigger.getAttribute('aria-expanded') === 'true' ? closePicker(s) : openPicker());

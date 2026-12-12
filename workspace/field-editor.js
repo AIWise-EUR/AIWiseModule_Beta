@@ -8,9 +8,15 @@
   let owner, form, revoked = false;
   const host = window.AIWiseFieldHost = {
     course: params.get('course'),
+    // Keep aligned with the scope check in CHAPTER_OPTIONS_SETUP.sql.
+    editable(path) {
+      if (scope === 'common') return chapter === 'map' || path.startsWith(chapter+'.extra-');
+      return ['c2.examples','c2.sat_example','c3.amd_example','c3.template_compare.md',
+        'c3.template_compare.xml','c3.full_example'].includes(path);
+    },
     bind(actions) { form = actions; },
     leave() {
-      if (work.querySelector('dialog[open]:not(.cs-editor)')) return 'busy';
+      if (document.querySelector('dialog:modal')) return 'busy';
       return form?.leave() || 'clean';
     },
     save() { return form?.save(); },
@@ -33,7 +39,7 @@
     work.querySelector('#cs-studio').append(panes);
     panes.append(work.querySelector('.cs-preview'), editor);
     editor.querySelector('#cs-editor-help').textContent =
-      'Save draft keeps this chapter in this browser. Send it for review separately.';
+      'Save draft keeps a browser copy. Double-click sentences on the Editor page to change wording.';
     editor.querySelector('[data-cs-close]').textContent = 'Preview';
     work.querySelector('[data-cs-submit]').textContent = 'Send for review';
     work.querySelector('[data-cs-edit]').textContent = 'Edit fields';
@@ -51,6 +57,9 @@
   }
   window.AIWiseAuth.subscribe(account => {
     if (revoked || account.status === 'checking') return;
+    if (account.status !== 'member' || account.role !== 'admin' || (owner && owner !== account.user?.id)) {
+      document.getElementById('chapter-options')?.close();
+    }
     // A failed membership refresh is inconclusive. Keep the form in memory
     // until the same administrator reconnects or access is explicitly lost.
     if (['access-error','error','setup-needed'].includes(account.status)) {
