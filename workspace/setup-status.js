@@ -164,9 +164,17 @@
     } catch (error) { return failed('wording-options', 'Shared wording options and stars', error, {action: 'Apply WORDING_OPTIONS_SETUP.sql.', link: note('WORDING_OPTIONS_SETUP.md')}); }
   }
 
+  async function closing(io) {
+    const title='Wording closing and archive', file='WORDING_CLOSING_SETUP.md';
+    try {
+      const r=await io.rpc('workspace_wording_closing',{p:{action:'status'}});
+      return r?.closing===1 ? ok('wording-closing',title,'Installed.') :
+        problem('wording-closing.outdated',title,'Closing is unavailable.',owner,note(file));
+    } catch(error) {return failed('wording-closing',title,error,{action:'Apply WORDING_CLOSING_SETUP.sql.',link:note(file)});}
+  }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording]],
+    ['Editing features', [capabilities, wording, closing]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],

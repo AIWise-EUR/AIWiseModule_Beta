@@ -19,7 +19,7 @@ new table, policy or function will need SQL applied by the owner.
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
 | Recovery foundation | Separate Workspace editor with browser recovery implemented; wording saves installed; block keys prepared for owner installation. [Rebuild record](workspace-rebuild.md) |
-| Working together: one working copy, options and a star per box, a key, closing a version; presence, map, external links | Wording installed, block keys prepared; closing and presence pending. Decided 2026-12-11 (decisions 25 to 30), replacing personal drafts and proposals. The lab's stage 3 still shows the earlier model and is to be rebuilt |
+| Working together: one working copy, options and a star per box, a key, closing a version; presence, map, external links | Wording and block keys installed. Shared wording closing prepared, SQL pending. Presence beyond the current block remains open. Decided 2026-12-11 (decisions 25 to 30), replacing personal drafts and proposals. The lab's stage 3 still shows the earlier model and is to be rebuilt |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
 ## What the owner wants changed
@@ -756,3 +756,7 @@ unsaid, as far as Claude can see. None of it is decided.
 - 2026-12-12 (Codex): owner authorised backup and wording-options/star storage preparation, with SQL applied by the owner. Latest development incorporated; verified Git bundle created. Additive SQL and editor connection prepared; database backup confirmation and live two-account checks remain pending. See [setup](../supabase/WORDING_OPTIONS_SETUP.md).
 
 - 2026-12-12 (Codex) Prepared decisions 28, 29, 33, 38, 42 and 43 for shared wording. See [keys setup](../supabase/BLOCK_KEYS_SETUP.md). Live installation and two-account test pending.
+
+- 2026-12-12 (Codex) Prepared C1–C3 wording review, candidate recheck, archive and
+  administrator restore. Existing Publish approval remains the transaction boundary.
+  [Setup](../supabase/WORDING_CLOSING_SETUP.md). Structural options are not shared yet.

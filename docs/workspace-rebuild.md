@@ -13,9 +13,9 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
-| Block editing keys, expiry/revocation and recovery as unstarred options | Editor + [SQL](../supabase/BLOCK_KEYS_SETUP.md) prepared. Owner installation pending. |
+| Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
 | Item options, shared stars and cross-language notices | Wording options and stars prepared; structural options remain local and cross-language notices are later work |
-| Closing, immutable publication snapshot, archive and summary | Not implemented in the new editor; existing publishing system remains intact |
+| Closing, immutable publication snapshot, archive and summary | Shared wording closing and archive prepared for the existing site-wide release flow. Owner SQL pending. |
 
 ## Restore points
 
@@ -116,3 +116,13 @@ embedded bachelor fields, guarded saves, independent stars and admin revocation.
 The editor keeps unsaved wording locally after release and limits recovered items
 to new unstarred options or discard. Until installation the previous editor
 contract remains available. Actual two-account verification is pending.
+
+## 2026-12-12 — wording closing and archive
+
+[Setup](../supabase/WORDING_CLOSING_SETUP.md) adds a single review candidate over
+the existing release pipeline, keyed by language and bachelor with Common shared.
+Only final approval creates an archive. Late team edits and Beta changes invalidate
+the candidate. Publication remains site-wide. Structural drafts remain local.
+Tests cover preparation, cancellation, late changes, approval, archive, restore
+permissions and the browser review. Live two-account verification is deferred to
+the owner's combined final check.

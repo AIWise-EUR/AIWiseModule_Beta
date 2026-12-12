@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Closing and archive · AI-Wise Workspace</title>
+<link rel="stylesheet" href="closing.css?v=1"></head>
+<body>
+<header><a href="./editor.html">← Editor</a><strong>AI-Wise Workspace</strong><a href="./">Workspace home</a></header>
+<main>
+<nav><button id="review" hidden>Close a version</button><button id="archive">Archive</button></nav>
+<h1 id="title">Closing and archive</h1>
+<div id="filters" hidden><label>Bachelor <select id="scope"></select></label>
+<label>Language <select id="locale"><option value="en">English</option><option value="nl">Nederlands</option></select></label>
+<button id="reload">Refresh review</button></div>
+<p role="status" id="message">Checking team access…</p>
+<section id="pending" hidden></section>
+<div id="controls" hidden><button id="fast">Fast check</button><button id="all">All options</button><button id="full">Full page</button>
+<button id="prev" aria-label="Previous change">←</button><span id="counter"></span><button id="next" aria-label="Next change">→</button>
+<button id="stage" class="primary">Review choices</button></div>
+<div id="layout"><div id="frames" hidden></div><div id="list"></div></div>
+<dialog><h2>Prepare this publication?</h2><p>Common wording reaches all bachelors in this language. The release also includes approved Beta changes across the site. The team can continue editing.</p>
+<div id="summary"></div><p>Students see changes only after final approval and deployment.</p>
+<button id="back">Back</button> <button class="primary" id="confirm">Prepare for final review</button></dialog>
+</main>
+<script src="supabase-config.js"></script><script src="supabase-connection.js"></script>
+<script src="../lab/group-model.js?v=lab-8"></script><script src="closing.js?v=1"></script>
+</body></html>
