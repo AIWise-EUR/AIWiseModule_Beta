@@ -118,7 +118,7 @@
     const acts = unsaved
       ? '<p class="lab-map-note">The arrangement on the page is not option ' + starred.id + ' any more. Saving asks which it is to be.</p><div class="lab-team-acts lab-opt-acts"><button type="button" class="is-main" data-save="new">Save as a new option</button><button type="button" data-save="over">Overwrite option ' + starred.id + '</button><button type="button" data-save="back">Put option ' + starred.id + ' back</button></div>'
       : '<p class="lab-map-note">To make another option, close this, then add, move or hide a ' + escape(row.name) + ' on the page and come back.</p>';
-    dialog.innerHTML = '<div class="lab-map-head"><h2 id="lab-options-title">Arrangement</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
+    dialog.innerHTML = '<div class="lab-map-head"><h2 id="lab-options-title">' + (window.AIWiseLayouts ? 'Arrangement · this browser only' : 'Arrangement') + '</h2><button type="button" class="lab-close" data-close aria-label="Close">×</button></div>'
       + '<p class="lab-map-note"><strong>' + escape(row.where) + '</strong>. Each column is one arrangement of these ' + row.refs.length + '. A number is a part’s place on the student site; a letter is a part that was added. The star marks the option the page shows.</p>'
       + '<div class="lab-opt-scroll"><div class="lab-opt-grid" role="table" aria-label="Arrangements side by side" style="--columns:' + heads.length + '"><div role="row" class="lab-opt-line">' + head + '</div><div role="rowgroup" class="lab-opt-line">' + body + '</div></div></div>' + acts
       + '<p class="lab-map-note" role="status" data-opt-said>' + escape(row.said || '') + '</p>';

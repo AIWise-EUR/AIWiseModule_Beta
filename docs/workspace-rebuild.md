@@ -14,8 +14,8 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
-| Item options, shared stars and cross-language notices | Wording options and stars prepared; structural options remain local and cross-language notices are later work |
-| Closing, immutable publication snapshot, archive and summary | Shared wording closing and archive prepared for the existing site-wide release flow. Owner SQL pending. |
+| Item options, shared stars and cross-language notices | Wording options and stars prepared; chapter layout options prepared for owner SQL and cross-language notices are later work |
+| Closing, immutable publication snapshot, archive and summary | Shared wording closing and archive prepared for the existing site-wide release flow. Owner reported SQL applied. Combined verification pending. |
 
 ## Restore points
 
@@ -126,3 +126,11 @@ the candidate. Publication remains site-wide. Structural drafts remain local.
 Tests cover preparation, cancellation, late changes, approval, archive, restore
 permissions and the browser review. Live two-account verification is deferred to
 the owner's combined final check.
+
+### 2026-12-12 · Team layouts
+
+[Owner setup](../supabase/ARRANGEMENTS_SETUP.md) adds immutable chapter and
+language options and a team star. The editor saves structural actions and
+plain Common wording on new items. Loading is explicit and undoable. Row
+comparisons remain browser-local. Structural closing and publication remain
+future work. Owner SQL and combined live verification pending.

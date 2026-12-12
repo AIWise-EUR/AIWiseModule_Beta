@@ -278,6 +278,30 @@
   function replay(ops) {
     const find = id => hub.items().find(item => item.id === id);
     for (const op of ops) {
+      if (op.teamLayout) {
+        // Only accept the same part, row and section targets the editor offers.
+        const resolve = ref => {
+          const node = nodeAt(ref), item = ref && find(ref.split('^')[0]);
+          if (!node || !item) return null;
+          const {part, unit, section} = levels(item);
+          return [part, unit, section].includes(node) ? node : null;
+        };
+        const id = op.targets[0], node = resolve(id);
+        let ok = false;
+        if (op.type === 'add') {
+          const from = resolve(op.of || op.after);
+          const allowed = op.as === 'part' ? find(op.after) && OFFERED.includes(op.kind)
+            : op.as === 'section' ? from?.matches('section') : from && !from.matches('section') && !from.matches(FIXED);
+          ok = allowed && add(op);
+        } else if (op.type === 'move' && node) {
+          const row = alike(node), before = resolve(op.before), after = resolve(op.after);
+          ok = row.includes(before) || row.includes(after);
+          if (ok) put(node, row.includes(before) ? before : null, row.includes(after) ? after : null);
+        } else if (op.type === 'off' && node) { off(node, op.how); ok = true; }
+        else if (op.type === 'words') ok = find(id)?.added && find(id).live?.length === op.words.length;
+        if (!ok) window.AIWiseLayouts?.invalid();
+        continue;
+      }
       if (op.type === 'add') add(op);
       else if (op.type === 'move') { const node = nodeAt(op.targets[0]); if (node) put(node, nodeAt(op.before), nodeAt(op.after)); }
       else if (op.type === 'off') { const node = nodeAt(op.targets[0]); if (node) off(node, op.how); }
@@ -520,5 +544,5 @@
   // For options.js: a thing's place in its row as the page was read, and its neighbours of the same shape, the deleted among them.
   const first = node => { const from = origin.get(node); return from?.parentElement ? [...from.parentElement.children].indexOf(from) : -1; };
   const rowOf = node => [...node.parentElement.children].filter(other => shape(other) === shape(node));
-  const api = lab.actions = {open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, refOf, nodeAt, titleOf, first, rowOf};
+  const api = lab.actions = {layoutReplay: true, open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, refOf, nodeAt, titleOf, first, rowOf};
 })();

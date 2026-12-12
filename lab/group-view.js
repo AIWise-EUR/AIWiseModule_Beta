@@ -211,9 +211,11 @@
       // wording for everyone. It is replayed first, and is not part of the author's draft: not listed, not undone.
       await window.AIWiseWording?.apply(state, model);
       if (state.model !== model) return; // A course/language switch may finish while team wording is loading.
-      const mine = [...state.settled.filter(op => op.language === state.language), ...state.ops].filter(op => op.chapter === chapter && (!op.who || op.who === bachelor().id));
+      const draft = window.AIWiseLayouts?.draft() || state.ops;
+      const mine = [...state.settled.filter(op => op.language === state.language), ...draft].filter(op => op.chapter === chapter && (!op.who || op.who === bachelor().id));
       // First what changes the page's parts themselves: what was added, moved, taken out, given another kind or marked inside its wording.
       more()?.replay(mine);
+      if (window.AIWiseLayouts?.replayed() === false) return;
       const found = new Map(items().map(item => [item.id, item]));
       for (const op of mine) for (const id of op.targets) {
         const item = found.get(id), fields = item && (item.example || item.live || []);
@@ -288,9 +290,10 @@
       const gone = [line.added], of = name => typeof name === 'string' && gone.some(id => name.startsWith(id + '/'));
       for (let found = true; found;) {
         found = false;
-        for (const op of state.ops) if (op.type === 'add' && !gone.includes(op.targets[0]) && (of(op.of) || of(op.after))) { gone.push(op.targets[0]); found = true; }
+        for (const op of state.ops) if (op.chapter === line.place.chapter && op.type === 'add' && !gone.includes(op.targets[0]) && (of(op.of) || of(op.after))) { gone.push(op.targets[0]); found = true; }
       }
       for (const op of state.ops) {
+        if (op.chapter !== line.place.chapter) continue;
         op.targets = op.targets.filter(id => !gone.includes(id) && !of(id));
         if (op.type === 'move') { for (const side of ['before', 'after']) if (of(op[side])) op[side] = null; if (!op.before && !op.after) op.targets = []; }
       }
@@ -1182,7 +1185,7 @@
   }
   function adoptPiece(piece) { piece.section = state.model.sections.find(section => section.node.contains(piece.node)) || null; state.model.pieces.push(piece); return piece; }
   // What actions.js needs from the hub.
-  const hub = {dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, partsOf, originalWords, whoOf, placeOf, select, close, preview, say, emit,
+  const hub = {layoutDraft: true, dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, partsOf, originalWords, whoOf, placeOf, select, close, preview, say, emit,
     // Stage 3. A decision on a proposal is not a step of the author's own history: Undo does not cross it.
     forget() { flushHistory(); history.past = []; history.future = []; history.current = snapshot(); historyControls(); },
     // Reads the page again where it stands, so the list is replayed.

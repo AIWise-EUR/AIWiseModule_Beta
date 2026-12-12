@@ -164,6 +164,15 @@
     } catch (error) { return failed('wording-options', 'Shared wording options and stars', error, {action: 'Apply WORDING_OPTIONS_SETUP.sql.', link: note('WORDING_OPTIONS_SETUP.md')}); }
   }
 
+  async function layouts(io) {
+    const title='Team layouts', file='ARRANGEMENTS_SETUP.md';
+    try {
+      const r=await io.rpc('workspace_arrangement',{p:{action:'status'}});
+      return r?.arrangements===1 ? ok('arrangements',title,'Installed.') :
+        problem('arrangements.outdated',title,'Team layouts are unavailable.',owner,note(file));
+    } catch(error) {return failed('arrangements',title,error,{action:'Apply ARRANGEMENTS_SETUP.sql.',link:note(file)});}
+  }
+
   async function closing(io) {
     const title='Wording closing and archive', file='WORDING_CLOSING_SETUP.md';
     try {
@@ -174,7 +183,7 @@
   }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording, closing]],
+    ['Editing features', [capabilities, wording, closing, layouts]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],

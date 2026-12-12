@@ -1,0 +1,87 @@
+const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{
+ const db=new PGlite(),root=path.resolve(__dirname,'../..');
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
+ create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}',email text,email_confirmed_at timestamptz,created_at timestamptz default now(),deleted_at timestamptz,is_anonymous boolean default false);
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
+ for(const f of fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8'));
+ const sql=fs.readFileSync(path.join(root,'supabase/WORDING_OPTIONS_SETUP.sql'),'utf8');await db.exec(sql);await db.exec(sql);
+ const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',pending='33333333-3333-4333-8333-333333333333';
+ for(const id of [a,b,pending])await db.query("insert into auth.users(id,email_confirmed_at) values($1,now())",[id]);
+ await db.query("insert into workspace_members(user_id,role,active) values($1,'admin',true),($2,'member',true)",[a,b]);
+ async function as(user,query,args=[]){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user||'']);await db.exec('set role '+(user?'authenticated':'anon'));return db.query(query,args);}
+ const call=async(user,r)=>(await as(user,'select workspace_wording($1) result',[r])).rows[0].result;
+
+ await db.exec(fs.readFileSync(path.join(root,'supabase/BLOCK_KEYS_SETUP.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(root,'supabase/WORDING_CLOSING_SETUP.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(root,'supabase/ARRANGEMENTS_SETUP.sql'),'utf8'));
+ const http=require('node:http');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.url,'http://localhost').pathname);if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json'})[path.extname(f)]||'text/plain');res.end(fs.readFileSync(f));});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try {
+ let queue=Promise.resolve();
+ async function profile(id){
+ const context=await browser.newContext({viewport:{width:1440,height:1000}});
+ await context.exposeFunction('executeTest',(name,r)=>{
+  const result=queue.then(async()=>(await as(id,name==='workspace_arrangement'?'select workspace_arrangement($1) result':'select workspace_wording($1) result',[r])).rows[0].result).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
+  queue=result;return result;
+ });
+ await context.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==origin)return route.abort();
+  if(url.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:'window.AIWiseBackend={getClient:async()=>({rpc:(name,args)=>({abortSignal:()=>executeTest(name,args.p||args.p_request)})})}'});
+  return route.continue();
+ });
+ const page=await context.newPage();page.setDefaultTimeout(9000);
+ page.on('pageerror',e=>console.error(e.message));
+ await page.goto(origin+'/workspace/editor.html?page=c2&mode=edit');
+ await page.waitForSelector('#layout-open:enabled');
+ return page;
+ }
+ const page=await profile(b), other=await profile(a);
+ const frame=p=>p.frames().find(f=>f.url().includes('/common/aiwise-c2-final'));
+ const cards=p=>frame(p).evaluate(()=>[...document.querySelectorAll('.fn-card')].map(n=>[n.querySelector('.fn-card-title').textContent,n.dataset.labOff||'']));
+ const initial=await cards(page);
+ const act=async name=>{
+  if(await page.getAttribute('.lab-tools [data-actions]','aria-expanded')!=='true')await page.click('.lab-tools [data-actions]');
+  await page.click('.lab-actions [data-act="'+name+'"][data-level="unit"]');
+ };
+ await frame(page).click('.fn-card-title');
+ await act('copy');
+ await frame(page).evaluate(()=>{
+  const root=document.querySelector('[data-lab-popup]').shadowRoot,field=root.querySelector('[data-current] textarea');
+  field.value='Team example';field.dispatchEvent(new Event('input',{bubbles:true}));root.querySelector('[data-close]').click();
+ });
+ await frame(page).click('[data-lab-added] .fn-card-title');
+ await act('later');
+ await frame(page).click('.fn-card:nth-child(1) .fn-card-title');
+ await act('delete');await page.click('#lab-confirm-delete [value="delete"]');
+ await page.waitForFunction(()=>AIWiseLab.state.ops.some(op=>op.how==='deleted'));
+ await frame(page).click('.fn-card:nth-child(4) .fn-card-title');
+ await act('hide');
+ const expected=await cards(page);
+ assert.equal(expected[3][1],'hidden');
+ assert.equal(expected[0][1],'deleted');assert.equal(expected[2][0],'Team example');
+ await page.click('#layout-open');await page.click('#layout-dialog [data-save]');
+ await page.waitForSelector('#layout-dialog [data-star]');
+ await page.click('#layout-dialog [data-star]');
+ await page.waitForSelector('#layout-dialog :text("Remove star")');
+ await other.click('#layout-open');
+ await other.waitForSelector('#layout-dialog :text("Remove star")');
+ assert.deepEqual(await cards(other),initial);
+ await other.click('#layout-dialog [data-load]');await other.click('#layout-dialog [data-confirm]');
+ await other.waitForSelector('#layout-open:enabled');
+ assert.deepEqual(await cards(other),expected);
+ await other.click('#lab-undo');await other.waitForSelector('#layout-open:enabled');
+ assert.deepEqual(await cards(other),initial);
+ await other.click('#lab-redo');await other.waitForSelector('#layout-open:enabled');
+ assert.deepEqual(await cards(other),expected);
+ await other.reload();await other.waitForSelector('#layout-open:enabled');
+ assert.deepEqual(await cards(other),expected);
+ console.log('PASS arrangement save, star, two profiles, move, addition, text, delete, undo, redo, recovery');
+ }finally{await browser.close();server.close();await db.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

@@ -18,8 +18,8 @@ new table, policy or function will need SQL applied by the owner.
 | Editing in the new mode | First slice built 2026-12-08 behind a switch in Common Studio: wording in the C2 functional comparison, English, saved through the existing draft. Not yet tried by the owner. See [the pilot](#the-pilot) |
 | What an author can do to a part | Under discussion since 2026-12-06; see the [insertion example](#choosing-the-insertion-position) and candidates under [Open](#points-for-discussion-what-an-author-can-do-to-a-part) |
 | Existing Studio box insertion | Recovery and Control Tower preserve the intended gap. A removed or relocated neighbour requires a position choice. [Database setup](../supabase/BOX_INSERTION_ORDER_SETUP.md) |
-| Recovery foundation | Separate Workspace editor with browser recovery implemented; wording saves installed; block keys prepared for owner installation. [Rebuild record](workspace-rebuild.md) |
-| Working together: one working copy, options and a star per box, a key, closing a version; presence, map, external links | Wording and block keys installed. Shared wording closing prepared, SQL pending. Presence beyond the current block remains open. Decided 2026-12-11 (decisions 25 to 30), replacing personal drafts and proposals. The lab's stage 3 still shows the earlier model and is to be rebuilt |
+| Recovery foundation | Separate Workspace editor with browser recovery implemented; wording saves installed; block keys installed. [Rebuild record](workspace-rebuild.md) |
+| Working together: one working copy, options and a star per box, a key, closing a version; presence, map, external links | Wording and block keys installed. Owner applied wording closing SQL. Team layouts prepared for owner installation. Presence beyond the current block remains open. Decided 2026-12-11 (decisions 25 to 30), replacing personal drafts and proposals. The lab's stage 3 still shows the earlier model and is to be rebuilt |
 | Source page clean-up and stable identifiers | Not started; only after the grouping has been tried |
 
 ## What the owner wants changed
@@ -760,3 +760,7 @@ unsaid, as far as Claude can see. None of it is decided.
 - 2026-12-12 (Codex) Prepared C1–C3 wording review, candidate recheck, archive and
   administrator restore. Existing Publish approval remains the transaction boundary.
   [Setup](../supabase/WORDING_CLOSING_SETUP.md). Structural options are not shared yet.
+
+- 2026-12-12 (Codex) Prepared chapter layout sharing with explicit load, a team
+  star and immutable saves. [Setup](../supabase/ARRANGEMENTS_SETUP.md).
+  Structural publication and combined live verification remain pending.
