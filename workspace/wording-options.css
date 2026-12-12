@@ -7,3 +7,9 @@
 .wording-dialog section{margin:12px 0;padding:16px;background:#ffffff90;border-radius:16px}
 .wording-dialog p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .wording-dialog button:disabled{opacity:.5;cursor:default}.wording-buttons{display:flex;gap:8px;flex-wrap:wrap}
+#block-key{contain:inline-size;padding:8px;border-top:1px solid var(--line);text-align:center;font-size:13px;overflow-wrap:anywhere;cursor:auto}
+#block-key time{font-variant-numeric:tabular-nums;font-weight:700}
+#block-key [data-clock]:not([hidden]){display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:6px}
+#block-key :is(button,select){border:0;border-radius:16px;background:var(--pill);color:inherit;padding:5px 9px;font:inherit}
+#block-key button:hover{background:white}
+#block-key [data-revoke]{color:#9b2525}

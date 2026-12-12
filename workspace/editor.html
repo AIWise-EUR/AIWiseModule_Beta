@@ -7,7 +7,7 @@
 <title>AI-Wise Workspace</title>
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
-<link rel="stylesheet" href="wording-options.css?v=wording-1">
+<link rel="stylesheet" href="wording-options.css?v=wording-2">
 </head>
 <body data-mode="read" data-recovery-required>
 <div class="lab-banner workspace-recovery"><strong>AI-Wise Workspace</strong> · Editor preview
@@ -35,6 +35,13 @@
   <span class="lab-status" role="status"></span>
 </div>
 <div class="lab-tools" role="toolbar" aria-label="Editing tools" hidden></div>
+<section id="block-key" hidden aria-label="Block editing access">
+ <span role="status"></span> <time></time>
+ <button data-retry hidden>Edit</button><button data-revoke hidden>Revoke key</button>
+ <div data-clock hidden><button data-continue>Reset timer</button>
+ <select aria-label="Do not ask for"></select><button data-snooze>Snooze</button>
+ <button data-hide>Hide timer</button></div>
+</section>
 
 </div>
 <!-- Pushed out over a side of the screen, the controls leave this tab at the edge; it brings them back. -->
@@ -46,10 +53,11 @@
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
-<script src="wording-options.js?v=wording-1"></script>
+<script src="block-keys.js?v=keys-1"></script>
+<script src="wording-options.js?v=wording-2"></script>
 <script src="recovery-session.js?v=recovery-2"></script>
 <script src="../lab/group-model.js?v=lab-8"></script>
-<script src="../lab/group-view.js?v=lab-37"></script>
+<script src="../lab/group-view.js?v=lab-38"></script>
 <script src="../lab/actions.js?v=lab-16"></script>
 <script src="../lab/course-menu.js?v=lab-1"></script>
 <script src="../lab/options.js?v=lab-3"></script>

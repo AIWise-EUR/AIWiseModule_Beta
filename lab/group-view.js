@@ -579,6 +579,9 @@
     shadow.addEventListener('input', event => {
       const item = items()[event.target.dataset?.item], at = event.target.dataset?.word;
       if ((!item?.live && !item?.example) || at === undefined) return;
+      if (window.AIWiseKeys && !window.AIWiseKeys.canType(item)) {
+        event.target.value = (item.words || originalWords(item))[at]; return;
+      }
       item.words ??= originalWords(item);
       item.words[at] = event.target.value;
       if (item.example) previewExample(item);
@@ -587,7 +590,7 @@
         item.live[at].nodeValue = was.match(/^\s*/)[0] + event.target.value + was.match(/\s*$/)[0];
       }
       if (item === picked()) state.box.querySelector('[data-reset]').hidden = !changed(item);
-      remember(item); fit(event.target); paint(); place();
+      remember(item); window.AIWiseKeys?.typed(item); fit(event.target); paint(); place();
     });
     // The words selected in a wording box: what Emphasis and Link apply to.
     const selected = event => {
@@ -854,6 +857,7 @@
     const section = box.querySelector('[data-part="' + item.index + '"]');
     section.setAttribute('data-current', '');
     state.shown = block; state.jump = false;
+    window.AIWiseKeys?.enter(item);
     place();
     // The window starts at the part that was opened, just below its own title bar.
     const pane = scroller(box);

@@ -157,8 +157,9 @@
   async function wording(io) {
     try {
       const r = await io.rpc('workspace_wording', {p_request: {action: 'capabilities'}});
+      if(r?.wording_options===1 && r.keys!==1)return problem('wording-options.keys', 'Block editing keys', 'Wording is installed. Editing keys are missing.', 'Apply BLOCK_KEYS_SETUP.sql.', note('BLOCK_KEYS_SETUP.md'));
       return r?.wording_options === 1 && r?.revisions === 1 && r?.stars === 1
-        ? ok('wording-options', 'Shared wording options and stars', 'Installed. Block keys and publishing are separate later steps.')
+        ? ok('wording-options', 'Shared wording options and stars', 'Installed with block editing keys.')
         : problem('wording-options.outdated', 'Shared wording options and stars', 'The server feature is not ready.', 'Apply WORDING_OPTIONS_SETUP.sql. ' + owner, note('WORDING_OPTIONS_SETUP.md'));
     } catch (error) { return failed('wording-options', 'Shared wording options and stars', error, {action: 'Apply WORDING_OPTIONS_SETUP.sql.', link: note('WORDING_OPTIONS_SETUP.md')}); }
   }

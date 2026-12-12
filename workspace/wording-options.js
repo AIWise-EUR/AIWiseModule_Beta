@@ -24,12 +24,28 @@
    return data;
   } finally {clearTimeout(timer);}
  }
+ api.rpc=rpc;
+ const keys=window.AIWiseKeys;
+ api.syncAccess=()=>{
+  if(!opened || !dialog?.open || busy || !opened.snapshot)return;
+  const writable=!keys || !!keys.access(opened.item);
+  const recovery=keys?.recovered(opened.item);
+  dialog.querySelector('[data-new]').disabled=!writable;
+  dialog.querySelectorAll('[data-overwrite]').forEach(b=>b.hidden=!writable || recovery);
+  dialog.querySelector('[data-discard]').hidden=!recovery;
+  dialog.querySelector('[data-access]').textContent=!writable?'Read only. You can still change the star.':
+   recovery?'Recovered wording. Save as a new unstarred option or discard your local change.':'';
+ };
  function message(text) {if(status) status.textContent=text;}
  // Called before local operations replay. Local unsaved wording wins over the team star.
  api.apply=async(state,model)=>{
   const epoch=++generation, ch=state.chapter, loc=state.language, sc=state.course.split('.')[0];
   state.settled=state.settled.filter(op=>!op.sharedWording);
   try {
+   const flags=await rpc({action:'capabilities'});
+   if(epoch!==generation)return;
+   if(flags?.keys===1 && !keys)throw Error('Reload the editor to enable editing keys.');
+   keys?.configure(flags?.keys===1);
    const rows=await rpc({action:'page',chapter:ch,locale:loc,scope:sc});
    if(epoch!==generation || state.chapter!==ch || state.language!==loc) return;
    const additions=[]; let stale=0;
@@ -53,36 +69,45 @@
   if(!eligible(item)) {message('Select an existing text item. Added items and locally changed formatting or scope are not shared yet.');return;}
   const model=lab.state.model, ident=await identity(lab.state,item);
   if(model!==lab.state.model) return;
+  keys?.enter(item);
   opened={item,model,identity:ident,words:[...(item.words || lab.hub.originalWords(item))],snapshot:null};
-  dialog.innerHTML='<h2>Team wording options</h2><p>Save the selected item’s wording for the team. New options start without a star. Shared saves are separate from local Undo and are not published.</p><p data-info role="status">Loading…</p><div data-options></div><div class="wording-buttons"><button data-refresh>Refresh options</button><button data-new disabled>Save current wording as new option</button><button data-close>Close</button></div>';
+  dialog.innerHTML='<h2>Team wording options</h2><p>Save the selected item’s wording for the team. New options start without a star. Shared saves are separate from local Undo and are not published.</p><p data-info role="status">Loading…</p><p data-access role="status"></p><p data-local></p><button data-discard hidden>Discard local wording</button><div data-options></div><div class="wording-buttons"><button data-refresh>Refresh options</button><button data-new disabled>Save current wording as new option</button><button data-close>Close</button></div>';
+  dialog.querySelector('[data-local]').textContent='Current wording · '+opened.words.join(' ');
   dialog.showModal(); await refresh(opened);
  }
  function draw(ctx) {
   const rows=ctx.snapshot.options;
   dialog.querySelector('[data-info]').textContent='Loaded '+rows.length+' option(s). '+(ctx.identity.scope==='common'?'Common: shared across bachelors in this language.':'For this bachelor and language.')+' Your current wording stays in browser recovery until you save it here.';
   dialog.querySelector('[data-options]').innerHTML='<section><strong>Source wording</strong><button data-star="" '+(!ctx.snapshot.star?'disabled':'')+'>'+(!ctx.snapshot.star?'★ Shown':'☆ Show source')+'</button></section>'+rows.map(o=>'<section><strong>Option · revision '+o.revision+'</strong><p>'+o.words.map(esc).join('<br>')+'</p><button data-star="'+esc(o.id)+'" '+(ctx.snapshot.star===o.id?'disabled':'')+'>'+(ctx.snapshot.star===o.id?'★ Shown':'☆ Show this option')+'</button><button data-overwrite="'+esc(o.id)+'">Replace with current wording</button></section>').join('');
-  dialog.querySelector('[data-new]').disabled=false;
+  dialog.querySelector('[data-new]').disabled=true;
  }
  async function refresh(ctx) {
   if(busy || !validContext(ctx)) return;
   busy=true;
   try {ctx.snapshot=await rpc({...ctx.identity,action:'load'});if(opened===ctx && dialog.open) draw(ctx);}
   catch(error){if(opened===ctx)dialog.querySelector('[data-info]').textContent=error.message;}
-  finally{busy=false;}
+  finally{busy=false;api.syncAccess();}
  }
  async function write(action,id) {
   const ctx=opened;
   if(busy||!ctx?.snapshot||!validContext(ctx)||!document.body.hasAttribute('data-recovery-ready'))return;
+  const access=action==='save' && keys ? keys.access(ctx.item) : {};
+  if(!access || (action==='save' && id && keys?.recovered(ctx.item)))return;
   busy=true;
   dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
-  const request={...ctx.identity,action,option_id:id||null,version:ctx.snapshot.version,request_id:crypto.randomUUID(),...(action==='save'?{words:ctx.words}:{})};
+  const request={...ctx.identity,...access,action,option_id:id||null,version:ctx.snapshot.version,request_id:crypto.randomUUID(),...(action==='save'?{words:ctx.words}:{})};
   try {
    ctx.snapshot=await rpc(request);
+   if(action==='save' && keys?.installed && validContext(ctx)){
+    const wasRecovery=keys.recovered(ctx.item);
+    keys.discard(ctx.item);
+    if(wasRecovery){ctx.changed=true;dialog.close();return;}
+   }
    if(opened===ctx && dialog.open) {draw(ctx);dialog.querySelector('[data-info]').textContent='Saved to the team. Previous revisions are retained. Close to refresh the page; local wording changes still take priority.';ctx.changed=true;}
   } catch(error) {
    if(opened===ctx){ctx.snapshot=null;dialog.querySelector('[data-info]').textContent=error.message+' Your local wording is kept. Refresh options to confirm the server state before retrying.';}
   } finally {
-   busy=false;dialog.querySelectorAll('[data-close],[data-refresh]').forEach(b=>b.disabled=false);
+   busy=false;dialog.querySelectorAll('[data-close],[data-refresh]').forEach(b=>b.disabled=false);api.syncAccess();
   }
  }
  api.start=()=>{
@@ -92,11 +117,12 @@
   document.getElementById('wording-open').onclick=open;
   document.getElementById('wording-reload').onclick=()=>{if(!busy)lab.hub.reload();};
   dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
-  dialog.addEventListener('close',()=>{const changed=opened?.changed;opened=null;if(changed)lab.hub.reload();});
+  dialog.addEventListener('close',()=>{const changed=opened?.changed;opened=null;if(!lab.state.editing)keys?.close();if(changed)lab.hub.reload();});
   dialog.onclick=event=>{
    const button=event.target.closest('button');if(!button||busy)return;
    if(button.hasAttribute('data-close'))dialog.close();
    else if(button.hasAttribute('data-refresh'))refresh(opened);
+   else if(button.hasAttribute('data-discard') && keys?.recovered(opened.item)){keys.discard(opened.item);opened.changed=true;dialog.close();}
    else if(button.hasAttribute('data-new'))write('save',null);
    else if(button.hasAttribute('data-star'))write('star',button.dataset.star);
    else if(button.hasAttribute('data-overwrite'))write('save',button.dataset.overwrite);

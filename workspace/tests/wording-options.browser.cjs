@@ -17,6 +17,12 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     if(window.__failure)return {error:window.__failure};
     const key=r.chapter+'|'+r.locale+'|'+r.scope+'|'+r.item_key;
     let row=window.__rows.find(x=>x.key===key);
+    if(r.action==='capabilities')return {data:{keys:window.__keys?1:0}};
+    if(['acquire','touch','snooze','status','release','cancel','revoke'].includes(r.action)){
+     if(r.action==='release')return {data:{released:true}};
+     if(window.__other)return {data:{held:true,mine:false,holder:'Other editor',admin:true,generation:'other'}};
+     return {data:{held:true,mine:true,lease:'mine',warning_seconds:r.minutes?r.minutes*60:1800}};
+    }
     if(r.action==='page')return {data:window.__rows.filter(x=>x.chapter===r.chapter&&x.locale===r.locale&&(x.scope==='common'||x.scope===r.scope))};
     if(r.action==='load')return {data:structuredClone(row||{version:0,star:null,options:[]})};
     if(!row){row={...r,key,version:0,star:null,options:[]};window.__rows.push(row);}
@@ -53,6 +59,30 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>window.__failure={code:'PGRST202'});
  console.log('Opening options');await page.click('#wording-open');await page.waitForFunction(()=>document.querySelector('[data-info]').textContent.includes('not installed'));
  assert.equal(await page.locator('[data-new]').isDisabled(),true);
+ await page.click('[data-close]');
+ await page.evaluate(()=>{window.__failure=null;window.__keys=true;window.__other=true;AIWiseLab.hub.reload();});
+ await page.waitForFunction(()=>AIWiseKeys.installed && !document.querySelector('#lab-frame').hasAttribute('data-loading'));
+ await page.evaluate(()=>{const a=AIWiseLab;const item=a.hub.items().find(i=>i.live?.length);a.hub.select(item.index,true);});
+ await page.waitForFunction(()=>document.querySelector('#block-key span').textContent.includes('Other editor'));
+ assert.ok(await page.evaluate(()=>AIWiseLab.state.box.querySelector('textarea').readOnly));
+ await page.click('#wording-open');await page.waitForSelector('[data-access]:visible');
+ assert.ok(await page.isDisabled('[data-new]'));assert.ok(await page.isEnabled('[data-star=""]'));
+ await page.click('[data-close]');
+ await page.evaluate(()=>{window.__other=false;});
+ await page.click('#block-key [data-retry]');
+ await page.waitForFunction(()=>!AIWiseLab.state.box.querySelector('[data-current] textarea').readOnly);
+ await page.selectOption('#block-key select','360');await page.click('#block-key [data-snooze]');
+ await page.waitForFunction(()=>__requests.some(r=>r.action==='snooze'&&r.minutes===360));
+ await page.evaluate(()=>{const f=AIWiseLab.state.box.querySelector('[data-current] textarea');f.value='Local after loss';f.dispatchEvent(new Event('input',{bubbles:true}));window.__other=true;document.dispatchEvent(new Event('visibilitychange'));});
+ await page.waitForFunction(()=>document.querySelector('#block-key span').textContent.includes('access ended'));
+ await page.evaluate(()=>{window.__other=false;});
+ await page.click('#block-key [data-retry]');
+ await page.waitForFunction(()=>document.querySelector('#block-key span').textContent.includes('Recovered'));
+ await page.click('#wording-open');await page.waitForSelector('[data-discard]:visible');
+ assert.equal(await page.locator('[data-overwrite]:visible').count(),0);
+ await page.click('[data-new]');await page.waitForFunction(()=>__rows[0].options.length===2);
+ assert.equal(await page.evaluate(()=>__rows[0].options[1].words[0]),'Local after loss');
+ assert.ok(await page.evaluate(()=>__requests.filter(r=>r.action==='save').at(-1).lease==='mine'));
  assert.deepEqual(errors,[]);
  console.log('PASS wording browser: explicit new/overwrite/star, no auto-star, refreshed server state, conflict recovery, missing SQL gates, no page errors.');
  }finally{await browser.close();server.close();}

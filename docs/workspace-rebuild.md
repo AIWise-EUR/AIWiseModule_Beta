@@ -12,8 +12,8 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
-| Shared options, immutable revisions, team saves | SQL and editor integration prepared 2026-12-12; owner application and two-account live verification pending |
-| Block editing keys, expiry/revocation and recovery as unstarred options | Not implemented; browser-tab exclusion is only a local recovery safeguard |
+| Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
+| Block editing keys, expiry/revocation and recovery as unstarred options | Editor + [SQL](../supabase/BLOCK_KEYS_SETUP.md) prepared. Owner installation pending. |
 | Item options, shared stars and cross-language notices | Wording options and stars prepared; structural options remain local and cross-language notices are later work |
 | Closing, immutable publication snapshot, archive and summary | Not implemented in the new editor; existing publishing system remains intact |
 
@@ -106,3 +106,13 @@ Latest `development` (14f05cb) incorporated, including the arrangement-star Undo
 [Owner setup](../supabase/WORDING_OPTIONS_SETUP.md): additive private storage, membership-gated RPC, immutable wording revisions, optimistic item versions, idempotent requests, per-language Common/bachelor stars. New editor offers explicit team wording saves and refresh; existing local recovery remains separate. No live SQL, account change, publication or lock deployment was performed.
 
 Validation: the new disposable PostgreSQL test passed (including installer rerun, revoked/pending/anonymous access, stale versions, language/scope separation and immutable history); mock-RPC Chrome flow passed (save, overwrite, star, conflict, SQL missing). Repository checks passed. Live writes were not exercised.
+
+
+## 2026-12-12 — block editing keys
+
+The owner installed wording options. The read-only live check passed 10/10.
+The next installer adds timed server leases by source block and locale, including
+embedded bachelor fields, guarded saves, independent stars and admin revocation.
+The editor keeps unsaved wording locally after release and limits recovered items
+to new unstarred options or discard. Until installation the previous editor
+contract remains available. Actual two-account verification is pending.
