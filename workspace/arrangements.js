@@ -153,7 +153,8 @@
   });
   // Drafts remain local unless explicitly included in this save.
   function drafts() {
-    const areas=page.chapter==='c1'?['common']:['common',lab.bachelor().id];
+    // The home page has layouts only: its text goes through wording options.
+    const areas=page.chapter==='home'?[]:page.chapter==='c1'?['common']:['common',lab.bachelor().id];
     return areas.flatMap(scope=>{
       const key=window.AIWiseLanguage.draftKey(scope,page.chapter,page.locale);
       const raw=localStorage.getItem(key);

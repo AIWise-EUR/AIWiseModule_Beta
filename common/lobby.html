@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-common-page="home">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -385,7 +385,7 @@ html, body {
 <div class="page">
 
   <!-- HERO -->
-  <div class="hero">
+  <section class="hero">
     <img src="assets/erasmus-logo-dark.png" alt="Erasmus University Rotterdam" class="hero-logo">
     <div class="hero-body">
       <div class="hero-eyebrow">
@@ -398,10 +398,10 @@ html, body {
         supporting your thinking and writing process through <span data-slot="course.short_name">AWS&nbsp;I</span>.
       </p>
     </div>
-  </div>
+  </section>
 
   <!-- VIDEO CTA (scrolls down to the guide video at the bottom) -->
-  <section class="video-cta-section" aria-label="Tutorial video link">
+  <section class="section video-cta-section" aria-label="Tutorial video link">
     <a href="#guide-video" class="video-cta-link" id="video_cta_link">
       <span class="video-cta-icon" aria-hidden="true">&#9654;</span>
       <span>Not sure where to start? Watch our quick tutorial</span>
@@ -411,10 +411,10 @@ html, body {
 
   <!-- CONTENT -->
   <div class="content-wrap">
-    <div class="content">
+    <section class="section content">
       <p class="section-label">Where would you like to start?</p>
 
-      <div class="cards">
+      <div class="cards" data-blocks>
 
         <a class="card" href="https://share.eu.articulate.com/21J35MtuVTrBS-u4Wq-Gb#/" target="_blank" rel="noopener noreferrer">
           <div class="card-tag">External e-module</div>
@@ -450,10 +450,10 @@ html, body {
         </a>
 
       </div>
-    </div>
+    </section>
 
     <!-- GUIDE VIDEO (scroll target for the pill CTA above) -->
-    <section id="guide-video" class="guide-video-section" aria-label="AI-Wise guide video">
+    <section id="guide-video" class="section guide-video-section" aria-label="AI-Wise guide video">
       <h2 class="guide-video-title">Check the guided video to learn about AI-Wise Module</h2>
       <video class="guide-video" controls preload="metadata" playsinline>
         <source src="assets/videos/AI-Wise_VideoGuide_V4.mov" type="video/mp4">
@@ -461,19 +461,23 @@ html, body {
       </video>
     </section>
 
-    <div class="last-updated">Last updated: August 26, 2026</div>
-
-    <!-- FOOTER -->
-    <footer class="site-footer">
-      <span>Community for Learning &amp; Innovation</span>
-      <span class="footer-sep"></span>
-      <span>Erasmus University Rotterdam</span>
-    </footer>
+    <!-- LAST UPDATED AND FOOTER -->
+    <section class="section page-end">
+      <div class="last-updated">Last updated: August 26, 2026</div>
+      <footer class="site-footer">
+        <span>Community for Learning &amp; Innovation</span>
+        <span class="footer-sep"></span>
+        <span>Erasmus University Rotterdam</span>
+      </footer>
+    </section>
   </div>
 
 </div>
 <script src="lobby-language.js?v=course-language-links-v1"></script>
 <script src="../pipelines/content-language.js?v=fixed-course-v1"></script>
+<script src="../workspace/supabase-config.js?v=shared-studio-v1"></script>
+<script src="../pipelines/beta-content.js?v=home-page-v1"></script>
+<script src="../pipelines/common-content.js?v=home-page-v1"></script>
 <script src="../pipelines/course-loader.js?v=bachelor-badge-v1"></script>
 <script src="ui-effects.js?v=fixed-course-v1"></script>
 <script src="../pipelines/feedback-widget.js" defer></script>

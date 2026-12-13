@@ -38,7 +38,7 @@ function fixture(options={}){
    if(p.endsWith('/git/ref/heads/main'))return json({object:{sha:options.changed?'d'.repeat(40):head}});
    if(p.includes('/contents/'))return stored?json(stored):json({},404);
    if(p.includes('/git/commits/')&&method==='GET')return json({tree:{sha:'b'.repeat(40)}});
-   if(p.endsWith('/git/trees')){assert.equal(body.base_tree,'b'.repeat(40));assert.ok(body.tree.every(f=>Object.keys(copy.files).includes(f.path)));assert.equal(body.tree.length,11);const sha=(++counter).toString(16).padStart(40,'0');trees.set(sha,JSON.parse(body.tree.find(f=>f.path==='published-content.json').content));return json({sha});}
+   if(p.endsWith('/git/trees')){assert.equal(body.base_tree,'b'.repeat(40));assert.ok(body.tree.every(f=>Object.keys(copy.files).includes(f.path)));assert.equal(body.tree.length,Object.keys(queued.files).length);const sha=(++counter).toString(16).padStart(40,'0');trees.set(sha,JSON.parse(body.tree.find(f=>f.path==='published-content.json').content));return json({sha});}
    if(p.endsWith('/git/commits')){const sha=(++counter).toString(16).padStart(40,'0');commits.set(sha,body);return json({sha});}
    if(p.endsWith('/git/refs/heads/main')){
     assert.equal(body.force,false);const c=commits.get(body.sha);
@@ -67,6 +67,12 @@ test('worker authenticates separately from user JWT and only processes approved 
 test('a student-site change after preparation stops the release without changing the branch',async()=>{for(const opts of [{changed:true},{conflict:true}]){const f=fixture(opts);await f.run();assert.equal(f.finished[0].p_error,'published_changed');assert.equal(f.stored,null);}});
 test('uncertain branch response and database acknowledgement recover without duplicate commits',async()=>{for(const opts of [{lost:true},{ack:true}]){const f=fixture(opts);await f.run();f.retry();await f.run();assert.equal(f.finished.at(-1).p_error,null);assert.equal(f.calls.filter(c=>c.url.pathname.endsWith('/git/commits')&&c.method==='POST').length,1);}});
 test('expired lease cannot advance the branch',async()=>{const f=fixture({expired:true});await f.run();assert.equal(f.finished[0].p_error,'lease_expired');assert.equal(f.calls.some(c=>c.method==='PATCH'&&c.url.hostname==='api.github.com'),false);});
+test('a package from before the home page still commits its eleven files; half a home page does not',async()=>{
+ const without=Object.fromEntries(Object.entries(copy.files).filter(([p])=>!['lobby.html','lobby-language.js'].includes(p)));
+ assert.equal(Object.keys(copy.files).length,13);assert.equal(Object.keys(without).length,11);
+ let f=fixture();f.setJob({...copy,files:without});await f.run();assert.equal(f.finished[0].p_error,null);
+ f=fixture();f.setJob({...copy,files:{...without,'lobby.html':copy.files['lobby.html']}});await f.run();assert.equal(f.finished[0].p_error,'invalid_release');
+});
 test('extra file cannot enter the target repository',async()=>{const f=fixture();f.setJob({...copy,files:{...copy.files,'evil.js':'x'}});await f.run();assert.equal(f.finished[0].p_error,'invalid_release');assert.equal(f.calls.some(c=>c.url.hostname==='api.github.com'),false);});
 test('Pages deployment status is independent of commit success',async()=>{for(const deploy of ['success','failure']){const f=fixture({deploy});await f.run();assert.equal(f.finished[0].p_error,null);assert.equal(f.updates[0].deployment_status,deploy);}});
 

@@ -346,11 +346,11 @@ const server=http.createServer((req,res)=>{
    {after:'section-1',children:['div.section-tag','h3','div.section-body'],title:'Section title'});
   await type('Limits of prompting');await closeWindow();
   // The Map lists the new section where it stands, and goes to it.
-  const mapped=async()=>{await page.click('#lab-map-open');return page.$$eval('#lab-map section:nth-child(3) li span',names=>names.map(name=>name.textContent));};
+  const mapped=async()=>{await page.click('#lab-map-open');return page.$$eval('#lab-map section:nth-child(4) li span',names=>names.map(name=>name.textContent));};
   assert.equal((await mapped())[2],'New section');
   await page.click('#lab-map [data-close]');
   await goTo('c3','section-2');await page.waitForTimeout(700);
-  await page.click('#lab-map-open');await page.click('#lab-map section:nth-child(3) li:nth-child(3) button');await page.waitForTimeout(700);
+  await page.click('#lab-map-open');await page.click('#lab-map section:nth-child(4) li:nth-child(3) button');await page.waitForTimeout(700);
   assert.equal(await page.evaluate(()=>window.AIWiseLab.state.section),await inner().evaluate(()=>document.querySelector('section[data-lab-added]').id));
   // Moving a section moves it in the Map too; taking the tab bar past its space is reported, not prevented.
   await inner().click('section[data-lab-added] h3');await openPanel();await act('later','section');

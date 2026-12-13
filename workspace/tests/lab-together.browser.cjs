@@ -112,8 +112,8 @@ const server=http.createServer((req,res)=>{
 
   // 5. The Map: who is where, where proposals wait, and deciding from it. An administrator applies one; the other is closed.
   await page.click('#lab-map-open');await page.waitForSelector('#lab-map[open]');
-  assert.equal(await page.$$eval('#lab-map li',items=>items.length),13,'the list of places is as it was');
-  assert.deepEqual(await page.$$eval('#lab-map section:nth-child(2) .lab-map-marks',marks=>marks.map(mark=>mark.closest('button').dataset.section+': '+[...mark.children].map(chip=>chip.textContent).join(' + '))),['section-1: 1 proposal','section-2: Mila + 3 proposals']);
+  assert.equal(await page.$$eval('#lab-map li',items=>items.length),15,'the list of places is as it was');
+  assert.deepEqual(await page.$$eval('#lab-map section:nth-child(3) .lab-map-marks',marks=>marks.map(mark=>mark.closest('button').dataset.section+': '+[...mark.children].map(chip=>chip.textContent).join(' + '))),['section-1: 1 proposal','section-2: Mila + 3 proposals']);
   assert.deepEqual(await page.$$eval('#lab-map .lab-map-waiting button b',rows=>rows.map(row=>row.textContent)),['Perception','Clear Instruction','Metacognition','What this means for output']);
   await shot('lab-together-map');
   await page.click('#lab-map [data-proposals="c2|c2.block-19"]');await page.waitForSelector('#lab-proposals[open]');

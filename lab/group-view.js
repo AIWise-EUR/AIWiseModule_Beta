@@ -1211,7 +1211,7 @@
     try { where = frame.contentWindow.location; if (!frame.contentDocument?.body?.childElementCount) return; }
     catch { state.model = null; say('The frame left the module pages. Open the Map to choose a page.', true); render(); emit('page'); return; }
     const file = where.pathname.split('/').pop(), chapter = Object.keys(G.PAGES).find(id => G.PAGES[id].file === file), query = new URLSearchParams(where.search);
-    if (!chapter) { state.model = null; say('This page is outside C1 to C3. Open the Map to choose a page.', true); render(); emit('page'); return; }
+    if (!chapter) { state.model = null; say('This page is outside Home and C1 to C3. Open the Map to choose a page.', true); render(); emit('page'); return; }
     const pinned = query.get('fixed') === '1' && query.get('lang') === state.language && query.get('course') === courseId(course());
     if (chapter !== state.chapter) { state.chapter = chapter; if (where.hash) state.target = {section: where.hash.slice(1)}; }
     if (!pinned && !state.repinned) { state.repinned = true; load(); return; }

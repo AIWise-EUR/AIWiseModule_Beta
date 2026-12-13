@@ -68,7 +68,8 @@
     const read=(name,p)=>data(client.rpc(name,{p:{action:'load',locale,...p}}));
     const list=$('chapter-list');
     list.textContent='Checking team options…';
-    const pages=[...chapters,'map'];
+    // The home page has team layouts like a chapter, but no field panels.
+    const pages=[...chapters,'map','home'], layoutPages=['home',...chapters];
     const options=await Promise.allSettled(pages.map(chapter=>read('workspace_page_versions',{chapter})));
     if (ctx!==current) return;
     list.replaceChildren();
@@ -87,7 +88,7 @@
       };
       list.append(button);
     });
-    const starred=chapters.filter((_,i)=>options[i].value?.options?.some(o=>o.id===options[i].value.star && o.count)).map(ch=>ch.toUpperCase());
+    const starred=layoutPages.filter(ch=>{const r=options[pages.indexOf(ch)].value;return r?.options?.some(o=>o.id===r.star && o.count);}).map(ch=>ch==='home'?'Home':ch.toUpperCase());
     $('layout-note').textContent='Layout changes stay in the Editor and are excluded from publication.'+
       (starred.length?' Starred here: '+starred.join(', ')+'.':'')+
       (options.some(r=>r.status==='rejected')?' Some layout choices could not be checked.':'');
@@ -135,7 +136,7 @@
     reset();
     const selected=course(registry,scope);
     const ctx=current={client,registry,review,scope,locale,overlay,course:selected && courseId(selected)};
-    const page=['c1','c2','c3'].includes(params.get('page'))?params.get('page'):'c1';
+    const page=['home','c1','c2','c3'].includes(params.get('page'))?params.get('page'):'c1';
     if(ctx.course) {
       const query=new URLSearchParams({course:ctx.course,lang:locale,page});
       history.replaceState(null,'','?'+query);

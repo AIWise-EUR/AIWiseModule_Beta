@@ -6,7 +6,7 @@
 begin;
 create table if not exists aiwise_private.wording_items (
  id bigint generated always as identity primary key,
- chapter text not null check(chapter in ('c1','c2','c3')),
+ chapter text not null check(chapter in ('home','c1','c2','c3')),
  locale text not null check(locale in ('en','nl')),
  scope text not null references public.workspace_content_scopes(id),
  item_key text not null check(length(item_key) between 1 and 512),
@@ -16,6 +16,9 @@ create table if not exists aiwise_private.wording_items (
  star uuid,
  unique(chapter,locale,scope,item_key)
 );
+-- The home page (common/lobby.html) joined the pages on 2026-12-13.
+alter table aiwise_private.wording_items drop constraint if exists wording_items_chapter_check;
+alter table aiwise_private.wording_items add constraint wording_items_chapter_check check(chapter in ('home','c1','c2','c3'));
 create table if not exists aiwise_private.wording_options (
  id uuid primary key,
  item_id bigint not null references aiwise_private.wording_items(id),
@@ -92,8 +95,8 @@ begin
  if actor is null or public.workspace_role() not in ('member','admin') or public.workspace_role() is null then
   raise exception 'Active team membership required.' using errcode='42501';
  end if;
- if action='capabilities' then return '{"wording_options":1,"revisions":1,"stars":1,"keys":0,"publishing":0}'::jsonb; end if;
- if ch is null or ch not in ('c1','c2','c3') or loc is null or loc not in ('en','nl') or sc is null or
+ if action='capabilities' then return '{"wording_options":1,"revisions":1,"stars":1,"keys":0,"publishing":0,"home":1}'::jsonb; end if;
+ if ch is null or ch not in ('home','c1','c2','c3') or loc is null or loc not in ('en','nl') or sc is null or
  not exists(select 1 from public.workspace_content_scopes where id=sc and not retired and (id='common' or kind='bachelor')) then
   raise exception 'Invalid content area.' using errcode='22023';
  end if;
@@ -112,6 +115,11 @@ begin
  if action is null or action not in ('save','star') or p_request->>'request_id' is null or
  p_request->>'version' is null or (p_request->>'version') !~ '^[0-9]+$' then
   raise exception 'Invalid save request.' using errcode='22023';
+ end if;
+ -- Dutch for the home page has no approved copy to close against yet; an option saved
+ -- there would stop every Dutch closing. English only until it has one.
+ if ch='home' and loc='nl' then
+  raise exception 'The Dutch home page cannot be edited yet. Edit the English home page.' using errcode='22023';
  end if;
  v_request_id:=(p_request->>'request_id')::uuid;
  -- Same request and actor may retry after an interrupted network response.
@@ -167,7 +175,7 @@ grant usage on schema aiwise_private to authenticated;
 create or replace function aiwise_private.wording_block(k text)
 returns text language sql immutable set search_path='' as $$
  select case
- when k ~ '^c[123][.]block-[0-9]+#.+$' then split_part(k,'#',1)
+ when k ~ '^(c[123]|home)[.]block-[0-9]+#.+$' then split_part(k,'#',1)
  when k in ('c2.examples','c3.amd_example','c3.full_example_title','c3.full_example') then k
  when k in ('c2.sat_example','c2.sat_example_title') then 'c2.block-41'
  when k in ('c3.template_compare.md','c3.template_compare.xml') then 'c3.block-47'
@@ -328,7 +336,7 @@ begin
    or exists(select from jsonb_array_elements(fields) f where jsonb_typeof(f)<>'string')
    or (select count(distinct f) from jsonb_array_elements_text(fields) f)<>jsonb_array_length(fields) then raise exception 'Missing fields';end if;
   if it->>'scope'='common' then
-   if slot !~ '^c[123][.]block-[0-9]+$' or (fields->>0) is distinct from split_part(k,'#',2) then raise exception 'Invalid block fields';end if;
+   if slot !~ '^(c[123]|home)[.]block-[0-9]+$' or (fields->>0) is distinct from split_part(k,'#',2) then raise exception 'Invalid block fields';end if;
   elsif fields not in ('["bad","good"]'::jsonb,'[""]'::jsonb) then raise exception 'Invalid bachelor fields';end if;
   if pick->>'choice'<>'live' then
    select x->'words' into words from jsonb_array_elements(it->'options') x where x->>'id'=pick->>'choice';

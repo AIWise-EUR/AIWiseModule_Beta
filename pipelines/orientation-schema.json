@@ -1383,5 +1383,75 @@
         "Page title 1": ""
       }
     }
+  },
+  "home": {
+    "html_sha256": "e88f9f842982ea7280833c00069824b0aa3f9ad64d9ed1de898d1bbe1ca67066",
+    "slots": {
+      "home.block-0": {
+        "Heading 1": "",
+        "Text 1": "",
+        "Text 2": ""
+      },
+      "home.block-1": {
+        "Text 1": ""
+      },
+      "home.block-2": {
+        "Text 1": ""
+      },
+      "home.block-3": {
+        "Text 1": "",
+        "Text 2": "",
+        "Text 3": "",
+        "Text 4": "",
+        "Text 5": "",
+        "Text 6": ""
+      },
+      "home.block-4": {
+        "Text 1": "",
+        "Text 2": "",
+        "Text 3": "",
+        "Text 4": "",
+        "Text 5": "",
+        "Text 6": ""
+      },
+      "home.block-5": {
+        "Text 1": "",
+        "Text 2": "",
+        "Text 3": "",
+        "Text 4": "",
+        "Text 5": ""
+      },
+      "home.block-6": {
+        "Heading 1": ""
+      },
+      "home.block-7": {
+        "Text 1": ""
+      },
+      "home.block-8": {
+        "Text 1": ""
+      },
+      "home.block-9": {
+        "Text 1": "",
+        "Text 2": ""
+      },
+      "home.extra-0": {
+        "Text 1": ""
+      },
+      "home.extra-1": {
+        "Text 1": ""
+      },
+      "home.extra-2": {
+        "Page title 1": ""
+      },
+      "home.extra-3": {
+        "alt 1": ""
+      },
+      "home.extra-4": {
+        "aria-label 1": ""
+      },
+      "home.extra-5": {
+        "aria-label 1": ""
+      }
+    }
   }
 }

@@ -58,6 +58,9 @@ publisher bot.
 - `?v=` on a script address does not tie files together. For about ten minutes after a
   deployment a cached page can load a new script beside old ones, so a script that
   needs a newly added file must cope with its absence.
+- `common/lobby.html` and the three chapter pages are matched to stored text field by
+  field. After any change to one, run `node pipelines/build-orientation-schema.cjs`;
+  a change in the number or order of text pieces also needs new source rows.
 - `checks/run-tests.sh` does not run `workspace/tests/*.browser.cjs`. Those need Node,
   Playwright and Chrome; commands are in
   [docs/editor-audit-handoff.md](docs/editor-audit-handoff.md).

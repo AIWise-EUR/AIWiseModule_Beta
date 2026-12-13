@@ -6,7 +6,7 @@
  const key=r=>[r.course,r.chapter,r.locale,r.key??r.item_key].join('|');
  const course=id=>window.AIWiseCourseRegistry.scopeName(id),kind={initial:'First review',changed:'Updated',added:'Added',removed:'Removed'};
  const versionLink=id=>'#beta/review?version='+(id||'current');
- function previewLink(id,row){const page=(row.chapter==='map'?'common/aiwise-c1-anatomy-2d.html':`common/aiwise-${row.chapter}-final.html`)+'?course='+window.AIWiseCourseRegistry.previewCourse(row.course)+(row.locale==='nl'?'&lang=nl':'');return '#beta/'+(id||'current')+'?'+new URLSearchParams({page,item:row.key,scope:row.course});}
+ function previewLink(id,row){const page=(row.chapter==='map'?'common/aiwise-c1-anatomy-2d.html':row.chapter==='home'?'common/lobby.html':`common/aiwise-${row.chapter}-final.html`)+'?course='+window.AIWiseCourseRegistry.previewCourse(row.course)+(row.locale==='nl'?'&lang=nl':'');return '#beta/'+(id||'current')+'?'+new URLSearchParams({page,item:row.key,scope:row.course});}
  async function request(name,args){const a=window.AIWiseAuth.snapshot();if(a.status!=='member')throw Error('Sign in with your team account.');const b=await window.AIWiseBackend.getClient(),c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
   try{const {data,error}=await b.rpc(name,args).abortSignal(c.signal);if(window.AIWiseAuth.snapshot().user?.id!==a.user.id||window.AIWiseAuth.snapshot().status!=='member')throw Error('Your account changed.');if(error)throw Error(['PGRST202','42883'].includes(error.code)?'Shared review tracking is not ready yet.':error.code==='40001'?'Approved content or review status changed. Refresh and try again.':'Review progress could not be loaded. Please retry.');return data;}finally{clearTimeout(timer);}
  }

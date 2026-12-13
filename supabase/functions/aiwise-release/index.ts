@@ -15,7 +15,7 @@ class PublishError extends Error {
 export const SOURCE_FILES = [
  ...['c1','c2','c3'].map(c=>`common/aiwise-${c}-final.html`),'common/aiwise-c1-anatomy-2d.html',
  'pipelines/orientation-schema.json','pipelines/published-content.js','pipelines/common-content.js','pipelines/course-loader.js','pipelines/content-language.js','pipelines/feedback-widget.js','common/ui-effects.js',
- 'common/courses/registry.json',
+ 'common/courses/registry.json','common/lobby.html','common/lobby-language.js',
 ];
 const ID = /^[a-z][a-z0-9-]{0,39}$/;
 // common/courses/registry.json names each bachelor's content file; a course is "<bachelor>.<course>".
@@ -38,6 +38,8 @@ export function readRegistry(text:string) {
  for(const b of bachelors)if(!list.some((c:any)=>c.bachelor===b.id))throw new PublishError('source_structure_changed');
  return {bachelors:bachelors.map((b:any)=>({id:b.id,name:b.name,content:b.content})),courses:list};
 }
+// The module's first page is written once the home page is Common content (HOME_PAGE_SETUP.sql).
+export const HOME_FILES = ['lobby.html','lobby-language.js'];
 export const DEST_FILES = ['aiwise-c1-final.html','aiwise-c2-final.html','aiwise-c3-final.html','aiwise-c1-anatomy-2d.html','published-content.json','published-content.js','published-common-content.js','published-course-loader.js','published-content-language.js','published-ui-effects.js','published-feedback-widget.js'];
 // Kept in each deployable entry point so dashboard deployment needs only this file.
 // Browser/worker parity and malicious-payload rejection are covered by tests.
@@ -102,7 +104,7 @@ export function buildRelease(id:string,version:any,sourceSha:string,targetSha:st
  const required=new Set(['common/c1','common/c2','common/c3','common/map',...registry.bachelors.flatMap((b:any)=>[b.id+'/c2',b.id+'/c3'])]),seen=new Set();
  const content=version.content.map((row:any)=>{
   const {course,chapter,locale,slots}=row,key=course+'/'+chapter,identity=key+'/'+locale;
-  if(!required.has(key)||!['en','nl'].includes(locale)||seen.has(identity)||!object(slots)||(row.submission_id!=null&&!UUID.test(row.submission_id))||(locale==='nl'&&!row.submission_id))throw new PublishError('invalid_version_content',400);
+  if((!required.has(key)&&key!=='common/home')||!['en','nl'].includes(locale)||seen.has(identity)||!object(slots)||(row.submission_id!=null&&!UUID.test(row.submission_id))||(locale==='nl'&&!row.submission_id))throw new PublishError('invalid_version_content',400);
   seen.add(identity);
   let expected:any;
   if(course==='common')expected=schemas[chapter]?.slots;
@@ -117,18 +119,21 @@ export function buildRelease(id:string,version:any,sourceSha:string,targetSha:st
  });
  for(const key of required)if(!seen.has(key+'/en'))throw new PublishError('incomplete_version',409);
  const out:Record<string,string>={};
- for(const chapter of ['c1','c2','c3','map']){
-  const filename=chapter==='map'?'aiwise-c1-anatomy-2d.html':`aiwise-${chapter}-final.html`;
+ // A version from before the home page became content has no home row and leaves the page as it is.
+ const pages=seen.has('common/home/en')?['c1','c2','c3','map','home']:['c1','c2','c3','map'];
+ for(const chapter of pages){
+  const filename=chapter==='map'?'aiwise-c1-anatomy-2d.html':chapter==='home'?'lobby.html':`aiwise-${chapter}-final.html`;
   let html=source['common/'+filename];
   if(createHash('sha256').update(html).digest('hex')!==schemas[chapter]?.html_sha256)throw new PublishError('source_schema_outdated',409);
   html=html.replace('<html ',`<html data-published-release="${id}" `)
    .replace(/<script src="\.\.\/workspace\/supabase-config\.js[^"\n]*"><\/script>\s*/g,'')
    .replace(/\.\.\/pipelines\/(beta-content|common-content|course-loader|content-language|feedback-widget)\.js(?:\?[^"\n]*)?/g,(_,name)=>`published-${name==='beta-content'?'content':name}.js?release=${id}`)
-   .replace('src="ui-effects.js"',`src="published-ui-effects.js?release=${id}"`)
-   .replaceAll('assets/erasmus-logo.png','erasmus-logo.png').replaceAll('../course-specific/aws1/sub-lobby.html','sub-lobby.html');
+   .replace(/src="ui-effects\.js(?:\?[^"\n]*)?"/,`src="published-ui-effects.js?release=${id}"`)
+   .replaceAll('assets/erasmus-logo.png','erasmus-logo.png').replaceAll('assets/erasmus-logo-dark.png','erasmus-logo-dark.png').replaceAll('../course-specific/aws1/sub-lobby.html','sub-lobby.html');
   if(/\.\.\/(pipelines|workspace|course-specific)\//.test(html)||!html.includes(`data-published-release="${id}"`))throw new PublishError('source_structure_changed');
   out[filename]=html;
  }
+ if(pages.includes('home'))out['lobby-language.js']=source['common/lobby-language.js'];
  out['published-content.json']=JSON.stringify({schema:1,release_id:id,version_id:version.id,version_number:version.number,source_sha:sourceSha,target_sha:targetSha,content,courses,manifest},null,2)+'\n';
  for(const name of ['content','common-content','course-loader','content-language','feedback-widget'])out[`published-${name}.js`]=source[`pipelines/${name==='content'?'published-content':name}.js`];
  out['published-ui-effects.js']=source['common/ui-effects.js'];
@@ -253,7 +258,8 @@ export function createHandler(deps: Dependencies) {
         return reply({ok:true,id:action.id});
       }
       async function commit(job:any){
-        if(!UUID.test(job.id)||!SHA.test(job.target_sha)||!job.files||Object.keys(job.files).sort().join('|')!==DEST_FILES.slice().sort().join('|'))throw new PublishError('invalid_release');
+        const names=job.files?Object.keys(job.files).sort().join('|'):'',written=names===[...DEST_FILES,...HOME_FILES].sort().join('|')?[...DEST_FILES,...HOME_FILES]:DEST_FILES;
+        if(!UUID.test(job.id)||!SHA.test(job.target_sha)||names!==written.slice().sort().join('|'))throw new PublishError('invalid_release');
         await connect();
         const ref=await github(`${BASE}/git/ref/heads/${BRANCH}`),head=ref?.object?.sha;
         if(!SHA.test(head))throw new PublishError('invalid_github_response');
@@ -267,7 +273,7 @@ export function createHandler(deps: Dependencies) {
         if(head!==job.target_sha)throw new PublishError('published_changed',409);
         const parent=await github(`${BASE}/git/commits/${head}`);
         if(!SHA.test(parent?.tree?.sha))throw new PublishError('invalid_github_response');
-        const tree=await github(`${BASE}/git/trees`,{method:'POST',body:JSON.stringify({base_tree:parent.tree.sha,tree:DEST_FILES.map(path=>({path,mode:'100644',type:'blob',content:job.files[path]}))})});
+        const tree=await github(`${BASE}/git/trees`,{method:'POST',body:JSON.stringify({base_tree:parent.tree.sha,tree:written.map(path=>({path,mode:'100644',type:'blob',content:job.files[path]}))})});
         if(!SHA.test(tree?.sha))throw new PublishError('invalid_github_response');
         const created=await github(`${BASE}/git/commits`,{method:'POST',body:JSON.stringify({message:`Publish AI-Wise V${job.version_number} · ${job.version_title}\n\nAIWise-Release: ${job.id}`,tree:tree.sha,parents:[head]})});
         if(!SHA.test(created?.sha))throw new PublishError('invalid_github_response');

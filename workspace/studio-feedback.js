@@ -13,7 +13,7 @@
     R.all(b=>b.from('workspace_beta_memos').select('*').is('item_key',null).order('created_at').order('id')),
     R.all(b=>b.from('workspace_beta_versions').select('id,number,created_at').order('number'))
    ]);if(!active()||token!==epoch)return;
-   const expected=chapter==='map'?'common/aiwise-c1-anatomy-2d.html':`common/aiwise-${chapter}-final.html`;
+   const expected=chapter==='map'?'common/aiwise-c1-anatomy-2d.html':chapter==='home'?'common/lobby.html':`common/aiwise-${chapter}-final.html`;
    for(const memo of legacy){const page=new URL(memo.page,'https://workspace.invalid/');if(page.pathname!=='/'+expected||(page.searchParams.get('lang')||'en')!==locale||(course!=='common'&&window.AIWiseCourseRegistry.course(page.searchParams.get('course')||window.AIWiseCourseRegistry.previewCourse('common'))?.bachelor!==course))continue;const target=await window.AIWiseBetaAnchors.locate(doc,memo.anchor);if(target&&node&&(node===target||node.contains(target)))linked.push({...memo,legacyLocation:true});}
    const rows=[...new Map(linked.map(m=>[m.id,m])).values()],replies=[];for(let i=0;i<rows.length;i+=100)replies.push(...await R.all(b=>b.from('workspace_beta_replies').select('*').in('memo_id',rows.slice(i,i+100).map(m=>m.id)).order('created_at').order('id')));
    const memos=await R.threads(rows,replies);if(!active()||token!==epoch)return;list.replaceChildren();

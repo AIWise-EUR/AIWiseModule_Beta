@@ -1,7 +1,7 @@
 -- AI-Wise Workspace. Run once after ARRANGEMENTS_SETUP and CHAPTER_OPTIONS_SETUP.
 begin;
 create table if not exists aiwise_private.page_versions (
- id uuid primary key, chapter text not null check(chapter in ('c1','c2','c3','map')),
+ id uuid primary key, chapter text not null check(chapter in ('c1','c2','c3','map','home')),
  locale text not null check(locale in ('en','nl')), revision int not null,
  name text not null, actor uuid not null, saved_at timestamptz not null default now(),
  layout_id uuid references aiwise_private.arrangement_events(id),
@@ -19,6 +19,9 @@ create table if not exists aiwise_private.page_heads (
 create table if not exists aiwise_private.page_requests (
  id uuid primary key, actor uuid not null, digest text not null, created_at timestamptz default now()
 );
+-- 'home' is the first page of the module (common/lobby.html): layouts only, no field panels.
+alter table aiwise_private.page_versions drop constraint if exists page_versions_chapter_check;
+alter table aiwise_private.page_versions add constraint page_versions_chapter_check check(chapter in ('c1','c2','c3','map','home'));
 alter table aiwise_private.page_versions enable row level security;
 alter table aiwise_private.page_fields enable row level security;
 alter table aiwise_private.page_heads enable row level security;
@@ -82,8 +85,8 @@ declare
 begin
  if uid is null or coalesce(public.workspace_role(),'') not in ('admin','member') then
   raise exception 'Active team account required' using errcode='42501'; end if;
- if act='status' then return '{"page_versions":1,"separate_stars":1}'::jsonb; end if;
- if coalesce(ch,'') not in ('c1','c2','c3','map') or coalesce(lang,'') not in ('en','nl')
+ if act='status' then return '{"page_versions":1,"separate_stars":1,"home":1}'::jsonb; end if;
+ if coalesce(ch,'') not in ('c1','c2','c3','map','home') or coalesce(lang,'') not in ('en','nl')
     or coalesce(act,'') not in ('load','get','preview','star','save') then raise exception 'Invalid page'; end if;
  context:=jsonb_build_object('chapter',ch,'locale',lang);
  select jsonb_object_agg(s.course,md5(jsonb_build_array(b.submission_id,coalesce(b.slots,s.slots),
@@ -110,7 +113,8 @@ begin
   elsif act='save' then
    if h.version is distinct from (p->>'version')::int then raise exception 'Another version was saved. Refresh the list.'; end if;
    if jsonb_typeof(p->'name') is distinct from 'string' or length(btrim(p->>'name')) not between 1 and 80
-    or jsonb_typeof(p->'fields') is distinct from 'object' then raise exception 'Invalid page fields or name'; end if;
+    or jsonb_typeof(p->'fields') is distinct from 'object' or (ch='home' and p->'fields'<>'{}'::jsonb)
+    then raise exception 'Invalid page fields or name'; end if;
    prior:=(p->>'parent_id')::uuid;
    if prior is not null then
     select layout_id into layout from aiwise_private.page_versions where id=prior and chapter=ch and locale=lang;

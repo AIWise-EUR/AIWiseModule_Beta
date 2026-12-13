@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
-import {buildRelease,readRegistry,SOURCE_FILES,DEST_FILES} from '../functions/aiwise-release/index.ts';
+import {buildRelease,readRegistry,SOURCE_FILES,DEST_FILES,HOME_FILES} from '../functions/aiwise-release/index.ts';
 const root=new URL('../../',import.meta.url),id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const sources=Object.fromEntries(SOURCE_FILES.map(p=>[p,fs.readFileSync(new URL(p,root),'utf8')]));
 const registry=readRegistry(sources['common/courses/registry.json']);
@@ -16,8 +16,16 @@ for(const {id:course,content} of registry.bachelors){
 }
 const build=(v=version,s=sources)=>buildRelease(id,v,'a'.repeat(40),'b'.repeat(40),s);
 test('release includes only allowlisted flat files and sanitized full version; code and snapshot are frozen',()=>{
- const out=build();assert.deepEqual(Object.keys(out).sort(),DEST_FILES.slice().sort());
- assert.doesNotMatch(out['published-content.json'],/PRIVATE/);const data=JSON.parse(out['published-content.json']);assert.equal(data.content.length,4+registry.bachelors.length*2);
+ const out=build();assert.deepEqual(Object.keys(out).sort(),[...DEST_FILES,...HOME_FILES].sort());
+ assert.doesNotMatch(out['published-content.json'],/PRIVATE/);const data=JSON.parse(out['published-content.json']);assert.equal(data.content.length,5+registry.bachelors.length*2);
+ // The first page is written like a chapter: published scripts only, its own Dutch beside it, links inside the site.
+ const lobby=out['lobby.html'];assert.match(lobby,/data-common-page="home"/);assert.match(lobby,/src="published-common-content\.js\?release=/);assert.match(lobby,/src="lobby-language\.js/);
+ assert.match(lobby,/href="sub-lobby\.html"/);assert.match(lobby,/src="erasmus-logo-dark\.png"/);assert.doesNotMatch(lobby,/supabase-config|src="ui-effects\.js/);
+ assert.equal(out['lobby-language.js'],sources['common/lobby-language.js']);
+ // A version saved before the home page became content leaves the first page untouched.
+ const before=structuredClone(version);before.content=before.content.filter(r=>r.chapter!=='home');
+ const old=build(before);assert.deepEqual(Object.keys(old).sort(),DEST_FILES.slice().sort());assert.equal(JSON.parse(old['published-content.json']).content.length,4+registry.bachelors.length*2);
+ assert.throws(()=>build(version,{...sources,'common/lobby.html':sources['common/lobby.html']+'changed'}),/source_schema_outdated/);
  for(const html of Object.entries(out).filter(([p])=>p.endsWith('.html')).map(([,s])=>s)){assert.doesNotMatch(html,/\.\.\/(pipelines|workspace|course-specific)\//);assert.match(html,/data-published-release=/);}
  assert.doesNotMatch(out['published-course-loader.js'],/return fetch\(/);assert.match(out['published-content-language.js'],/next.pathname.startsWith/);
  for(const [path,js]of Object.entries(out))if(path.endsWith('.js'))assert.doesNotThrow(()=>new vm.Script(js,{filename:path}));
@@ -37,7 +45,7 @@ test('published runtime reads only its frozen file, preserves text safety and fa
  const document={currentScript:{src:'https://example.test/AI-Wise/published-content.js?release='+id},documentElement:{dataset:{publishedRelease:id}}};
  const context={window,document,URL,AbortController,setTimeout,clearTimeout,structuredClone,fetch:async url=>{requests.push(String(url));return {ok:true,json:async()=>structuredClone(data)};}};
  vm.runInNewContext(out['published-content.js'],context);
- const rows=await window.AIWiseBetaContent.read('common','nl');assert.equal(rows.length,4);assert.equal(rows[0].fallback_locale,'en');
+ const rows=await window.AIWiseBetaContent.read('common','nl');assert.equal(rows.length,5);assert.equal(rows[0].fallback_locale,'en');
  await window.AIWisePublished.course('pedagogical-sciences.inleiding');assert.equal(requests.length,1);assert.match(requests[0],/^https:\/\/example.test\/AI-Wise\/published-content.json\?release=/);
  const original=await window.AIWisePublished.course('psychology.aws1'),courseRows=await window.AIWiseBetaContent.read('psychology');assert.deepEqual(window.AIWiseBetaContent.apply(original,courseRows),original);
  assert.deepEqual(original.course,{id:'psychology.aws1',short_name:'AWS I',full_name:'Psychology – B1 – Academic Writing Skills I',bachelor:'psychology'});

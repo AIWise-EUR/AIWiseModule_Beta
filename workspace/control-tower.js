@@ -46,7 +46,7 @@
   }
   function betaLink(r) {
     const copy = r.contentSnapshot;
-    const page = (copy.chapter === 'map' ? 'common/aiwise-c1-anatomy-2d.html' : 'common/aiwise-' + copy.chapter + '-final.html') + '?course=' + window.AIWiseCourseRegistry.previewCourse(copy.course) + (copy.locale === 'nl' ? '&lang=nl' : '');
+    const page = (copy.chapter === 'map' ? 'common/aiwise-c1-anatomy-2d.html' : copy.chapter === 'home' ? 'common/lobby.html' : 'common/aiwise-' + copy.chapter + '-final.html') + '?course=' + window.AIWiseCourseRegistry.previewCourse(copy.course) + (copy.locale === 'nl' ? '&lang=nl' : '');
     const params = new URLSearchParams({page});
     const changed = Object.keys(copy.slots || {}).find(key => JSON.stringify(copy.slots[key]) !== JSON.stringify(copy.baseSlots?.[key]));
     if (changed) { params.set('item', changed); params.set('scope', copy.course); }
@@ -343,7 +343,7 @@
       throw Error('This saved draft cannot be submitted. Reload the editor and try again.');
     return window.AIWiseSharedStudio.submit({...input, course:'common'});
   }
-  const contentLabel = key => key.replace(/^(?:c[123]|map)\./, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').replace(/^./, c => c.toUpperCase());
+  const contentLabel = key => key.replace(/^(?:c[123]|map|home)\./, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').replace(/^./, c => c.toUpperCase());
   function sameContent(a,b) {
     if (a === b) return true;
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
@@ -402,7 +402,7 @@
   }
   function submittedContent(snapshot) {
     if (!snapshot) return '';
-    const title = key => key.replace(/^c[123]\./, '').replace(/[._]/g, ' ').replace(/^./, c => c.toUpperCase());
+    const title = key => key.replace(/^(?:c[123]|home)\./, '').replace(/[._]/g, ' ').replace(/^./, c => c.toUpperCase());
     function valueMarkup(value) {
       if (value === null || typeof value !== 'object') return `<p class="ct-preserve">${esc(value)}</p>`;
       if (Array.isArray(value)) return '<ol class="ct-snapshot-list">' + value.map(item => `<li>${valueMarkup(item)}</li>`).join('') + '</ol>';

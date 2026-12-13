@@ -38,7 +38,9 @@
  };
  function message(text) {if(status) status.textContent=text;}
  // Called before local operations replay. Local unsaved wording wins over the team star.
+ let closed='';
  api.apply=async(state,model,blocks)=>{
+  closed='';
   const epoch=++generation, ch=state.chapter, loc=state.language, sc=state.course.split('.')[0];
   state.settled=state.settled.filter(op=>!op.sharedWording);
   const preview=window.AIWiseChapterOptions?.preview(state,model,blocks).catch(()=>[]);
@@ -47,6 +49,10 @@
    if(epoch!==generation)return;
    if(flags?.keys===1 && !keys)throw Error('Reload the editor to enable editing keys.');
    keys?.configure(flags?.keys===1);
+   // The home page joined later: an earlier installer does not know it, and its Dutch has no approved copy yet.
+   closed=ch!=='home'?'':flags?.home!==1?'The home page is not installed on the server yet. Changes stay in this browser.':
+    loc==='nl'?'The Dutch home page cannot be shared yet. Edit the English home page.':'';
+   if(closed)throw Error(closed);
    const rows=await rpc({action:'page',chapter:ch,locale:loc,scope:sc});
    if(epoch!==generation || state.chapter!==ch || state.language!==loc) return;
    const additions=[]; let stale=0;
@@ -70,6 +76,7 @@
  async function open(batch=null) {
   if(busy || document.getElementById('lab-frame').hasAttribute('data-loading') || !document.body.hasAttribute('data-recovery-ready')) return;
   const item=batch ? batch.items[batch.index] : lab.hub.picked();
+  if(closed && lab.state.chapter==='home') {message(closed);return;}
   if(!eligible(item)) {message('Select an existing text item. Added items and locally changed formatting or scope are not shared yet.');return;}
   const model=lab.state.model, ident=await identity(lab.state,item);
   if(model!==lab.state.model || (batch && (!lab.state.editing || batch.block!==lab.hub.wholeOf(lab.hub.picked())))) return;

@@ -176,6 +176,22 @@
     } catch(error) {return failed('page-versions',title,error,{action,link});}
   }
 
+  // The module's first page (common/lobby.html) is Common content 'home' since 2026-12-13.
+  async function homePage(io) {
+    const title='Home page editing', link=note('HOME_PAGE_SETUP.md');
+    try {
+      const rows=await io.rows('workspace_content_sources','course,chapter,locale');
+      if (['en','nl'].some(locale=>!rows.some(r=>r.course==='common'&&r.chapter==='home'&&r.locale===locale)))
+        return problem('home-page.sources',title,'The home page has no source text on the server. It opens in the Editor, but changes stay in one browser.',
+          'Deploy the two Edge Functions, then apply HOME_PAGE_SETUP.sql. '+owner,link);
+      const wording=await io.rpc('workspace_wording',{p_request:{action:'capabilities'}});
+      if (wording?.home!==1) return problem('home-page.wording',title,'Wording on the home page cannot be shared yet.','Apply WORDING_SETUP.sql again. '+owner,link);
+      const pages=await io.rpc('workspace_page_versions',{p:{action:'status'}});
+      if (pages?.home!==1) return problem('home-page.layouts',title,'Layouts of the home page cannot be shared yet.','Apply ARRANGEMENTS_SETUP.sql, then PAGE_VERSIONS_SETUP.sql, again. '+owner,link);
+      return ok('home-page',title,'Installed. English wording and layouts; Dutch wording is not open yet.');
+    } catch(error) {return failed('home-page',title,error,{action:'Apply HOME_PAGE_SETUP.sql.',link});}
+  }
+
   async function closing(io) {
     const title='Wording closing and archive', file='WORDING_SETUP.md';
     try {
@@ -187,7 +203,7 @@
   }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording, closing, pageVersions]],
+    ['Editing features', [capabilities, wording, closing, pageVersions, homePage]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],

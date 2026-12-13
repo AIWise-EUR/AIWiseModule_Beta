@@ -1,12 +1,15 @@
 -- After WORDING_SETUP.sql. Editor previews only.
 begin;
 create table if not exists aiwise_private.arrangements (
- chapter text not null check (chapter in ('c1','c2','c3')),
+ chapter text not null check (chapter in ('home','c1','c2','c3')),
  locale text not null check (locale in ('en','nl')),
  version integer not null default 0,
  star uuid,
  primary key(chapter,locale)
 );
+-- The home page (common/lobby.html) joined the pages on 2026-12-13.
+alter table aiwise_private.arrangements drop constraint if exists arrangements_chapter_check;
+alter table aiwise_private.arrangements add constraint arrangements_chapter_check check (chapter in ('home','c1','c2','c3'));
 -- Retain the previous event number as the starting save version. The sum of
 -- the two counters remains the unique sequence in the immutable event log.
 alter table aiwise_private.arrangements add column if not exists star_version integer not null default 0;
@@ -34,8 +37,8 @@ begin
  if actor_id is null or coalesce(public.workspace_role(),'') not in ('admin','member') then
   raise exception 'Active team account required' using errcode='42501';
  end if;
- if act='status' then return '{"arrangements":1,"separate_stars":1}'::jsonb; end if;
- if coalesce(ch,'') not in ('c1','c2','c3') or coalesce(lang,'') not in ('en','nl')
+ if act='status' then return '{"arrangements":1,"separate_stars":1,"home":1}'::jsonb; end if;
+ if coalesce(ch,'') not in ('home','c1','c2','c3') or coalesce(lang,'') not in ('en','nl')
     or coalesce(act,'') not in ('load','save','star') then raise exception 'Invalid layout request'; end if;
  if act='load' then
   select * into current_row from aiwise_private.arrangements where chapter=ch and locale=lang;

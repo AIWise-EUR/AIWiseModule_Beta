@@ -80,13 +80,15 @@ test('the parts of both groups are named by kind of information, not by what the
 
 test('a whole page is every content block as Common wording and every bachelor slot as a part that differs by bachelor',()=>{
  const window={};vm.runInNewContext(read('lab/group-model.js'),{window});
- const G=window.AIWiseLabGroups,C=loadRuntime().AIWiseCommonContent,slots={c1:0,c2:3,c3:15},sections={c1:3,c2:3,c3:4};
- assert.deepEqual(plain(Object.keys(G.PAGES)),['c1','c2','c3']);
+ const G=window.AIWiseLabGroups,C=loadRuntime().AIWiseCommonContent,slots={home:0,c1:0,c2:3,c3:15},sections={c1:3,c2:3,c3:4};
+ assert.deepEqual(plain(Object.keys(G.PAGES)),['home','c1','c2','c3']);
  for(const chapter of Object.keys(G.PAGES)){
   const doc=parseHTML(read('common/'+G.PAGES[chapter].file)).document,blocks=C.catalog(doc,chapter),m=G.page(doc,blocks,chapter);
   // The opening of the page comes first and has no address of its own; every other section has one.
-  assert.equal(m.sections[0].id,'');assert.deepEqual(plain(m.sections.slice(1).map(s=>s.id)),range(1,sections[chapter]).map(n=>'section-'+n));
-  assert.ok(m.sections.every(s=>s.title));
+  // The home page (lobby.html) has one named place, the guide video; the chapters number their sections.
+  if(chapter==='home'){assert.deepEqual(plain(m.sections.map(s=>s.id).filter(Boolean)),['guide-video']);assert.equal(m.blockPaths.length,10);}
+  else{assert.equal(m.sections[0].id,'');assert.deepEqual(plain(m.sections.slice(1).map(s=>s.id)),range(1,sections[chapter]).map(n=>'section-'+n));
+  assert.ok(m.sections.every(s=>s.title));}
   assert.deepEqual(plain(m.blockPaths),plain(blocks.filter(b=>b.path.includes('.block-')).map(b=>b.path)));
   assert.equal(m.slots.length,slots[chapter]);
   assert.equal(m.pieces.length,m.blockPaths.length+m.slots.length);

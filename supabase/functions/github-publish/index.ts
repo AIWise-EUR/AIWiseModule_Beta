@@ -48,7 +48,7 @@ function canonical(value: any): string {
   return JSON.stringify(value);
 }
 export function artifact(job: Job) {
-  const chapters = job.course === 'common' ? ['c1','c2','c3','map'] : ['c2','c3'];
+  const chapters = job.course === 'common' ? ['c1','c2','c3','map','home'] : ['c2','c3'];
   if (!Number.isSafeInteger(job.sequence) || job.sequence < 1 || !UUID.test(job.submission_id) ||
       !/^[a-z][a-z0-9-]{0,39}$/.test(job.course || '') || !chapters.includes(job.chapter) || !['en','nl'].includes(job.locale)) throw new PublishError('invalid_job');
   const p = job.payload;

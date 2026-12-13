@@ -5,7 +5,7 @@
   const MAX = 4 * 1024 * 1024;
   const list = value => Array.isArray(value) && value.length <= 20000;
   const operations = value => list(value) && value.every(op => op && ['pageVersion','words','style','add','move','off','kind','differ','inline'].includes(op.type)
-    && ['c1','c2','c3'].includes(op.chapter) && list(op.targets) && op.targets.every(id => typeof id === 'string')
+    && ['home','c1','c2','c3'].includes(op.chapter) && list(op.targets) && op.targets.every(id => typeof id === 'string')
     && op.places && typeof op.places === 'object' && (!op.words || list(op.words) && op.words.every(word => typeof word === 'string'))
     && (op.type !== 'pageVersion' || (typeof op.id==='string' && !op.targets.length))
     && (op.type !== 'words' || list(op.words))
@@ -20,7 +20,7 @@
     if (typeof raw !== 'string' || raw.length > MAX) throw Error('Recovery copy is too large or unreadable.');
     const data = JSON.parse(raw), s = data?.session;
     if (data.version !== 1 || !data.base || typeof data.base !== 'object' || !s || !['en','nl'].includes(s.language)
-      || !['c1','c2','c3'].includes(s.chapter) || typeof s.course !== 'string' || !Number.isSafeInteger(s.made) || s.made < 0
+      || !['home','c1','c2','c3'].includes(s.chapter) || typeof s.course !== 'string' || !Number.isSafeInteger(s.made) || s.made < 0
       || !Array.isArray(s.visits) || !s.visits.length || s.visits.length > 2 || new Set(s.visits.map(v => v[0])).size !== s.visits.length
       || !s.visits.some(v => v[0] === s.language) || !s.visits.every(v => Array.isArray(v) && ['en','nl'].includes(v[0]) && operations(v[1]?.ops)
         && list(v[1].scopes) && v[1].scopes.every(x => Array.isArray(x) && x.length === 2 && typeof x[0] === 'string') && list(v[1].bookmarks))

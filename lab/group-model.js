@@ -17,26 +17,26 @@
      concept a title stands for ranks just above that title, although it is set in
      smaller type over it (owner, 2026-12-04). */
   const KINDS = [
-    {id: 'page-title', name: 'Page title', plural: 'page titles', group: 'Heading', level: 1, match: 'h2'},
+    {id: 'page-title', name: 'Page title', plural: 'page titles', group: 'Heading', level: 1, match: 'h2,.hero-title'},
     {id: 'section-title', name: 'Section title', plural: 'section titles', group: 'Heading', level: 2, match: 'h3'},
-    {id: 'sub-heading', name: 'Sub-heading', plural: 'sub-headings', group: 'Heading', level: 3, match: '.part-header,.sub-tag,.framework-heading'},
+    {id: 'sub-heading', name: 'Sub-heading', plural: 'sub-headings', group: 'Heading', level: 3, match: '.part-header,.sub-tag,.framework-heading,.section-label'},
     {id: 'group-title', name: 'Group title', plural: 'group titles', group: 'Heading', level: 4, match: '.comparison-col-header,.sl-col-header'},
     {id: 'concept', name: 'Concept', plural: 'concepts', group: 'Heading', level: 5, match: '.technique-pane-subtitle'},
-    {id: 'title', name: 'Title', plural: 'titles', group: 'Heading', level: 6, match: '.sl-item-title,.fn-card-title,.gradient-row-title,.chain-node-label,.result-card-title,.framework-card-title,.framework-transition-title,.technique-pane-title,.critique-slide-title,.checklist-card-title,.principle-card-title,.dual-card-label,.code-panel-header,.sat-framework-title'},
+    {id: 'title', name: 'Title', plural: 'titles', group: 'Heading', level: 6, match: '.sl-item-title,.fn-card-title,.gradient-row-title,.chain-node-label,.result-card-title,.framework-card-title,.framework-transition-title,.technique-pane-title,.critique-slide-title,.checklist-card-title,.principle-card-title,.dual-card-label,.code-panel-header,.sat-framework-title,.card-title'},
     {id: 'subtitle', name: 'Subtitle', plural: 'subtitles', group: 'Label', match: '.sat-subtitle'},
     {id: 'tab-label', name: 'Tab label', plural: 'tab labels', group: 'Label', match: '.technique-tab-label'},
     {id: 'step-label', name: 'Step label', plural: 'step labels', group: 'Label', match: '.cst-label,.cst-sub,.cycle-step'},
     {id: 'field-label', name: 'Field label', plural: 'field labels', group: 'Label', match: '.tpl-label'},
-    {id: 'tag', name: 'Tag', plural: 'tags', group: 'Label', match: '.amd-tag,.sat-example-tag'},
+    {id: 'tag', name: 'Tag', plural: 'tags', group: 'Label', match: '.amd-tag,.sat-example-tag,.card-tag'},
     {id: 'marker', name: 'Marker', plural: 'markers', group: 'Other', match: '.comparison-col-icon,.gradient-indicator,.framework-card-num'},
-    {id: 'control', name: 'Button or link', plural: 'buttons and links', group: 'Other', match: 'button,a'},
+    {id: 'control', name: 'Button or link', plural: 'buttons and links', group: 'Other', match: 'button,a,.card-arrow'},
     {id: 'diagram-label', name: 'Diagram label', plural: 'diagram labels', group: 'Other', match: 'text,tspan'},
     {id: 'lead', name: 'Lead', plural: 'leads', group: 'Body', match: '.hero-lead'},
     {id: 'quote', name: 'Quote', plural: 'quotes', group: 'Body', match: '.hero-quote-text'},
     {id: 'attribution', name: 'Attribution', plural: 'attributions', group: 'Supporting', match: '.hero-quote-attr'},
     {id: 'caution', name: 'Caution', plural: 'cautions', group: 'Supporting', match: '.technique-warn'},
     {id: 'evidence', name: 'Evidence', plural: 'evidence notes', group: 'Supporting', match: '.technique-evidence'},
-    {id: 'note', name: 'Note', plural: 'notes', group: 'Supporting', match: '.sl-mechanism,.checklist-source'},
+    {id: 'note', name: 'Note', plural: 'notes', group: 'Supporting', match: '.sl-mechanism,.checklist-source,.card-footer,.last-updated,.site-footer span,video'},
     {id: 'example', name: 'Example', plural: 'examples', group: 'Supporting', match: '.critique-example,.ex-inline'},
     {id: 'caption', name: 'Caption', plural: 'captions', group: 'Supporting', match: '.figure-caption'},
     {id: 'source', name: 'Source', plural: 'sources', group: 'Supporting', match: '.sources p,.sources-list p,.sources,.sources-list'},
@@ -108,8 +108,9 @@
     return {id, chapter: pilot.chapter, label: pilot.label, partName: pilot.partName, node: group, parts, all: [...read.values()].flat(),
       blockPaths: [...new Set(pieces.filter(p => p.path).map(p => p.path))], slots: pieces.filter(p => p.slot).map(p => p.slot)};
   }
-  // The three module pages, in reading order.
+  // The module pages, in reading order. Home is the first page of the module (lobby.html).
   const PAGES = {
+    home: {file: 'lobby.html', label: 'Home'},
     c1: {file: 'aiwise-c1-final.html', label: 'C1'},
     c2: {file: 'aiwise-c2-final.html', label: 'C2'},
     c3: {file: 'aiwise-c3-final.html', label: 'C3'}

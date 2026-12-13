@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const chooseCourse=async value=>{await page.click('#lab-course-trigger');await page.click('#lab-course-menu [data-value="'+value+'"]');};
-  const inner=()=>page.frames().find(frame=>/\/common\/aiwise-c\d-final\.html/.test(frame.url()));
+  const inner=()=>page.frames().find(frame=>/\/common\/(aiwise-c\d-final|lobby)\.html/.test(frame.url()));
   // A pane fades out before it is taken away, so its going is waited for.
   const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
   const goTo=(chapter,section='')=>page.evaluate(([chapter,section])=>window.AIWiseLab.go({chapter,section}),[chapter,section]);
@@ -64,18 +64,19 @@ const server=http.createServer((req,res)=>{
   // 2. No bar of contents above the page (owner, 2026-12-10): the page's own list is the way around, and the Map names all three pages and their sections at once.
   assert.equal(await page.locator('.lab-contents,.lab-toc').count(),0);
   await page.click('#lab-map-open');
-  await page.waitForFunction(()=>document.querySelectorAll('#lab-map li').length===13);
+  await page.waitForFunction(()=>document.querySelectorAll('#lab-map li').length===15);
   const toc=await page.evaluate(()=>[...document.querySelectorAll('#lab-map section')].map(chapter=>({title:chapter.querySelector('h3').textContent,sections:chapter.querySelectorAll('li').length-1,current:!!chapter.querySelector('em')})));
-  assert.equal(toc.length,3);assert.deepEqual(toc.map(chapter=>chapter.current),[true,false,false]);
-  assert.ok(toc.every(chapter=>/^C[123]/.test(chapter.title)),JSON.stringify(toc));
-  assert.deepEqual(toc.map(chapter=>chapter.sections),[3,3,4],'every section of every page is listed before the page is opened');
-  await page.click('#lab-map section:nth-child(2) li:nth-child(3) button');await ready('c2');
+  // Home, the first page of the module, comes before the chapters.
+  assert.equal(toc.length,4);assert.deepEqual(toc.map(chapter=>chapter.current),[false,true,false,false]);
+  assert.ok(toc.every(chapter=>/^(Home|C[123])/.test(chapter.title)),JSON.stringify(toc));
+  assert.deepEqual(toc.map(chapter=>chapter.sections),[1,3,3,4],'every section of every page is listed before the page is opened');
+  await page.click('#lab-map section:nth-child(3) li:nth-child(3) button');await ready('c2');
   assert.equal((await state()).section,'section-2');
   // On the page already shown the page's own list goes there in its own way, and the lab knows where that is.
   await inner().click('#coreNavDesktop a[href="#section-3"]');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-3');
   await inner().click('#coreNavDesktop a[href="#section-2"]');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-2');await page.waitForTimeout(900);
   await page.click('#lab-map-open');
-  assert.equal(await page.textContent('#lab-map section:nth-child(2) li:nth-child(3) em'),'You are here');
+  assert.equal(await page.textContent('#lab-map section:nth-child(3) li:nth-child(3) em'),'You are here');
   await page.click('#lab-map [data-close]');
   assert.ok(await inner().evaluate(()=>{const top=document.querySelector('#section-2').getBoundingClientRect().top;return top>=0&&top<innerHeight/3;}),'the section is at the top of the view');
 
@@ -170,16 +171,16 @@ const server=http.createServer((req,res)=>{
   await page.click('#lab-map-open');
   assert.ok(await page.evaluate(()=>document.querySelector('#lab-map').getAnimations().length>0),'the island is drawn growing out of the Map button');
   await still2();
-  assert.deepEqual(await island(),{open:true,beside:true,modal:false,titles:13,here:'You are here',inside:true,next:true,narrow:true,expanded:'true'},'upright, the map opens as a small pane beside the controls');
+  assert.deepEqual(await island(),{open:true,beside:true,modal:false,titles:15,here:'You are here',inside:true,next:true,narrow:true,expanded:'true'},'upright, the map opens as a small pane beside the controls');
   assert.equal(await gone('#lab-actions'),true,'the panel makes way for it');
   // The Map button closes it again; so does Escape; so does a click in the page.
   await page.click('#lab-map-open');await gone('#lab-map');assert.equal((await island()).open,false);
   await page.click('#lab-map-open');await still2();await page.keyboard.press('Escape');await gone('#lab-map');assert.deepEqual([(await island()).open,await page.evaluate(()=>document.activeElement.id)],[false,'lab-map-open']);
   await page.click('#lab-map-open');await still2();await inner().click('h2.section-title, #section-2 h2, #section-2 h3');assert.equal(await gone('#lab-map'),true,'a click in the page closes the island');
   // A title takes you there and closes it.
-  await page.click('#lab-map-open');await still2();await page.click('#lab-map section:nth-child(2) li:nth-child(4) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-3');
+  await page.click('#lab-map-open');await still2();await page.click('#lab-map section:nth-child(3) li:nth-child(4) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-3');
   assert.equal(await gone('#lab-map'),true,'choosing a title closes the island');
-  await page.click('#lab-map-open');await still2();await page.click('#lab-map section:nth-child(2) li:nth-child(3) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-2');await gone('#lab-map');
+  await page.click('#lab-map-open');await still2();await page.click('#lab-map section:nth-child(3) li:nth-child(3) button');await page.waitForFunction(()=>window.AIWiseLab.state.section==='section-2');await gone('#lab-map');
   // Moved while it is open, the island goes along; laid flat, it goes at once.
   await page.click('#lab-map-open');await still2();await drag(1300,520);await settled();
   assert.deepEqual((({open,beside,inside,next})=>({open,beside,inside,next}))(await island()),{open:true,beside:true,inside:true,next:true},'the island follows the upright pane');
@@ -331,7 +332,7 @@ const server=http.createServer((req,res)=>{
   await page.click('#lab-map-open');
   assert.equal(await page.locator('#lab-map em').count(),1);
   await shot('lab-7-map');
-  await page.click('#lab-map section:nth-child(2) li:nth-child(4) button');await ready('c2');
+  await page.click('#lab-map section:nth-child(3) li:nth-child(4) button');await ready('c2');
   assert.deepEqual([await page.evaluate(()=>document.querySelector('#lab-map').open),(await state()).section],[false,'section-3']);
 
   // 8. Back to reading: nothing stays chosen and the page is left alone again.
@@ -343,10 +344,15 @@ const server=http.createServer((req,res)=>{
   await inner().click('#coreNavDesktop a[href*="aiwise-c3-final"]');await ready('c3','pedagogical-sciences');
   assert.match(inner().url(),/aiwise-c3-final\.html\?.*fixed=1/);assert.match(inner().url(),/lang=en/);
   assert.equal(await page.evaluate(()=>window.AIWiseLab.state.chapter),'c3');
-  // A page outside C1 to C3 is said to be so, and the Map brings the reader back.
-  await inner().click('.side-nav a:has-text("Back to Home")');await page.waitForFunction(()=>document.querySelector('.lab-status').classList.contains('is-warning'));
-  assert.match(await page.textContent('.lab-status'),/outside C1 to C3.*Map/);
-  await page.click('#lab-map-open');await page.click('#lab-map section:nth-child(1) li:nth-child(2) button');await ready('c1','pedagogical-sciences');
+  // The module's first page is one of the pages since 2026-12-13: the lab follows there too, and the Map brings the reader back.
+  await inner().click('.side-nav a:has-text("Back to Home")');await ready('home','pedagogical-sciences');
+  assert.match(inner().url(),/lobby\.html\?.*fixed=1/);
+  assert.equal(await page.evaluate(()=>document.querySelector('.lab-status').classList.contains('is-warning')),false);
+  // A page outside Home and C1 to C3 is said to be so.
+  await inner().evaluate(()=>{location.assign('../course-specific/aws1/sub-lobby.html');}).catch(()=>{});
+  await page.waitForFunction(()=>document.querySelector('.lab-status').classList.contains('is-warning'));
+  assert.match(await page.textContent('.lab-status'),/outside Home and C1 to C3.*Map/);
+  await page.click('#lab-map-open');await page.click('#lab-map section:nth-child(2) li:nth-child(2) button');await ready('c1','pedagogical-sciences');
   assert.equal((await state()).section,'section-1');
 
   // 9. An address written for the earlier two-group view lands on that group with edit mode on.

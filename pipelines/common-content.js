@@ -227,8 +227,10 @@
 /* Shared text catalog and safe approved-content renderer. Course slots are excluded. */
 (() => {
   'use strict';
-  const chapters = ['c1', 'c2', 'c3', 'map'];
-  const names = {c1: 'What is GenAI?', c2: 'GenAI and human cognition', c3: 'How to engage with GenAI', map: 'C1 · GenAI system map'};
+  // `chapters` is what Content Studio edits. 'home', the first page of the module (common/lobby.html),
+  // is edited in the Editor only, so it is a page here and not one of the Studio's chapters.
+  const chapters = ['c1', 'c2', 'c3', 'map'], pages = [...chapters, 'home'];
+  const names = {c1: 'What is GenAI?', c2: 'GenAI and human cognition', c3: 'How to engage with GenAI', map: 'C1 · GenAI system map', home: 'Home page'};
   const excluded = '[data-studio-box], [data-slot], script, style, .hero-tag, .section-tag, .sl-col-icon, .cs-edit-label, .critique-nav, .template-copy, .cycle-step-num, .cycle-arrow, .technique-num, .cst-num, [aria-hidden="true"]';
   function textNodes(root) {
     const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -243,7 +245,7 @@
     const blocks = [];
     function add(node) {
       if (node.matches(excluded) || !textNodes(node).length) return;
-      if (node.matches('.part-block,.sl-grid,.sl-col,.sl-col-body,.framework-cards') || node.querySelector('.technique-pane,.critique-slide,.sl-card,.fn-card')) {
+      if (node.matches('.part-block,.sl-grid,.sl-col,.sl-col-body,.framework-cards,[data-blocks]') || node.querySelector('.technique-pane,.critique-slide,.sl-card,.fn-card')) {
         [...node.children].forEach(add);
       } else blocks.push(node);
     }
@@ -441,18 +443,20 @@
     window.AIWiseStudioBlocks.common(doc,slots,blocks);
     sync(doc);
   }
-  window.AIWiseCommonContent = Object.freeze({chapters, names, catalog, legacyCatalog, valid, apply, copy, sync, translation, translationFields});
+  window.AIWiseCommonContent = Object.freeze({chapters, pages, names, catalog, legacyCatalog, valid, apply, copy, sync, translation, translationFields});
   if (document.currentScript?.hasAttribute('data-editor-only')) return;
   if (new URL(location.href).searchParams.has('studio-preview')) return;
-  const chapter = document.querySelector('[data-current-block]')?.dataset.currentBlock || (document.querySelector('[data-anatomy-copy]') ? 'map' : null);
-  const sourceBlocks = chapters.includes(chapter) ? catalog(document,chapter) : [];
+  const chapter = document.documentElement.dataset.commonPage || document.querySelector('[data-current-block]')?.dataset.currentBlock || (document.querySelector('[data-anatomy-copy]') ? 'map' : null);
+  const sourceBlocks = pages.includes(chapter) ? catalog(document,chapter) : [];
   const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded',resolve,{once:true}));
   window.AIWiseCommonReady = ready.then(async () => {
-    if (!chapters.includes(chapter)) return;
+    if (!pages.includes(chapter)) return;
     const locale=window.AIWiseLanguage?.current() || 'en';
     try {
       const rows=await window.AIWiseBetaContent.read('common',locale);
       let row=rows.find(r=>r.chapter===chapter),slots=row?.slots;
+      // The home page carries its own Dutch (lobby-language.js) until Dutch is approved for it.
+      if(chapter==='home' && locale==='nl' && (!row || row.fallback_locale)) return;
       if(locale==='nl' && !row?.fallback_locale) {
         // The reader supplies the same frozen review/release when one is selected.
         const en=(await window.AIWiseBetaContent.read('common','en')).find(r=>r.chapter===chapter);

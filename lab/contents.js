@@ -114,7 +114,7 @@
   Object.keys(G.PAGES).forEach(id => fetch('../common/' + G.PAGES[id].file).then(response => response.ok ? response.text() : '').then(html => {
     if (toc[id].read || !html) return;
     const known = new Map(toc[id].sections.map(section => [section.id, section.title]));
-    toc[id].sections = [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('section.section[id]')].map(node => ({id: node.id, title: known.get(node.id) || text(node.querySelector('h3'))}));
+    toc[id].sections = [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('section.section[id]')].map(node => ({id: node.id, title: known.get(node.id) || text(node.querySelector('h3') || node.querySelector('h2'))}));
     render();
   }).catch(() => {}));
   lab.on('section', render); lab.on('team', render);

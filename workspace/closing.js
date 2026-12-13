@@ -30,7 +30,7 @@
   if(!course)throw Error('This bachelor has no course in the registry.');
   const frame=document.createElement('iframe');frame.title=ch.toUpperCase()+' publication preview';frame.dataset.chapter=ch;
   const loaded=new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(Error('Source page unavailable'));});
-  frame.src='../common/aiwise-'+ch+'-final.html?fixed=1&course='+encodeURIComponent(sc+'.'+course.id)+'&lang='+loc;
+  frame.src='../common/'+(AIWiseLabGroups.PAGES[ch]?.file||'aiwise-'+ch+'-final.html')+'?fixed=1&course='+encodeURIComponent(sc+'.'+course.id)+'&lang='+loc;
   $('frames').append(frame);await loaded;
   const win=frame.contentWindow,doc=frame.contentDocument;
   await Promise.all([win.AIWiseCommonReady,win.AIWiseCourseReady]);

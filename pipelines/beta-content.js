@@ -8,7 +8,7 @@
     if(!archiveRoot)throw Error('No deployed content copy is available.');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
     try {
-      const chapters=course==='common'?['c1','c2','c3','map']:['c2','c3'];
+      const chapters=course==='common'?['c1','c2','c3','map','home']:['c2','c3'];
       const rows=await Promise.all(chapters.map(async chapter=>{
         const response=await fetch(new URL(`${locale}/${course}/${chapter}.json`,archiveRoot),{cache:'no-store',credentials:'omit',signal:controller.signal});
         if(response.status===404)return null;
@@ -58,7 +58,7 @@
         try{const copy=await deployedCopy(course,locale);return editing?copy:copy.filter(r=>locale!=='nl'||!r.structure_only);}catch{throw error;}
       }
       const rows = await response.json();
-      if (!Array.isArray(rows) || rows.some(row => row.course !== course || row.locale !== locale || !(course === 'common' ? ['c1','c2','c3','map'] : ['c2','c3']).includes(row.chapter) || !row.slots || typeof row.slots !== 'object')) throw Error('Invalid approved content response.');
+      if (!Array.isArray(rows) || rows.some(row => row.course !== course || row.locale !== locale || !(course === 'common' ? ['c1','c2','c3','map','home'] : ['c2','c3']).includes(row.chapter) || !row.slots || typeof row.slots !== 'object')) throw Error('Invalid approved content response.');
       return editing?rows:rows.filter(r=>sources||locale!=='nl'||!r.structure_only);
     } finally { clearTimeout(timer); }
   }

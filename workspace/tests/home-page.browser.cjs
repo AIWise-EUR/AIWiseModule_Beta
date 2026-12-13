@@ -1,0 +1,109 @@
+/* Local browser and simulated services only. The server side is covered by supabase/tests/home_page.cjs. */
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.url,'http://localhost').pathname);if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.png':'image/png'})[path.extname(f)]||'text/plain');res.end(fs.readFileSync(f));});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try {
+ const context=await browser.newContext({viewport:{width:1440,height:1000}});
+ // What the server has approved for Beta. Each test step sets it.
+ let approved=[];
+ await context.route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.pathname==='/rest/v1/workspace_beta_content'){
+   const course=u.searchParams.get('course').slice(3),locale=u.searchParams.get('locale').slice(3);
+   return route.fulfill({json:approved.filter(r=>r.course===course&&r.locale===locale)});
+  }
+  if(u.origin!==origin)return route.abort();
+  if(u.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:`
+   window.__requests=[];window.__rows=[];
+   window.AIWiseBackend={getClient:async()=>({rpc:(name,args)=>({abortSignal:async()=>{
+    if(name!=='workspace_wording')return {data:{}};
+    const r=args.p_request;window.__requests.push(r);
+    const key=r.chapter+'|'+r.locale+'|'+r.scope+'|'+r.item_key;
+    let row=window.__rows.find(x=>x.key===key);
+    if(r.action==='capabilities')return {data:{keys:0,home:window.__home===false?0:1}};
+    if(r.action==='page')return {data:window.__rows.filter(x=>x.chapter===r.chapter&&x.locale===r.locale&&(x.scope==='common'||x.scope===r.scope))};
+    if(r.action==='load')return {data:structuredClone(row||{version:0,star:null,options:[]})};
+    if(!row){row={...r,key,version:0,star:null,options:[]};window.__rows.push(row);}
+    if(r.action==='save'){const o={id:crypto.randomUUID(),revision:1,words:r.words};row.options.push(o);}
+    if(r.action==='star')row.star=r.option_id;
+    row.version++;return {data:structuredClone(row)};
+   }})})};`});
+  return route.continue();
+ });
+ const page=await context.newPage(),errors=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+ const text=selector=>page.locator(selector).first().innerText();
+
+ // 1. The page itself: unchanged with nothing approved, in English and in its own Dutch.
+ await page.goto(origin+'/common/lobby.html?course=psychology.aws1&fixed=1');
+ await page.evaluate(()=>Promise.all([window.AIWiseCommonReady,window.AIWiseCourseReady]));
+ assert.equal(await text('.hero-title'),'AI-Wise Module');
+ assert.match(await text('.hero-desc'),/through AWS\sI\./);
+ assert.equal(await page.locator('[data-language-notice]').count(),0);
+ await page.goto(origin+'/common/lobby.html?course=psychology.aws1&fixed=1&lang=nl');
+ await page.evaluate(()=>Promise.all([window.AIWiseCommonReady,window.AIWiseCourseReady]));
+ assert.match(await text('.hero-desc'),/^Gebruik GenAI/);
+ assert.equal(await page.locator('[data-language-notice]').count(),0);
+
+ // 2. Approved English wording is shown; the Dutch page keeps its own Dutch and gives no notice.
+ const slots=await page.evaluate(()=>{history.replaceState(null,'','?course=psychology.aws1&fixed=1');return fetch('lobby.html').then(r=>r.text()).then(html=>{
+  const doc=new DOMParser().parseFromString(html,'text/html');return Object.fromEntries(AIWiseCommonContent.catalog(doc,'home').map(b=>[b.path,b.fields]));});});
+ assert.equal(Object.keys(slots).filter(k=>k.includes('.block-')).length,10);
+ slots['home.block-0']['Heading 1']='AI-Wise Start';slots['home.block-4']['Text 2']='Orientation first';
+ approved=[{course:'common',chapter:'home',locale:'en',slots,submission_id:crypto.randomUUID(),sequence:1}];
+ await page.goto(origin+'/common/lobby.html?course=psychology.aws1&fixed=1');
+ await page.evaluate(()=>Promise.all([window.AIWiseCommonReady,window.AIWiseCourseReady]));
+ assert.equal(await text('.hero-title'),'AI-Wise Start');assert.equal(await text('.card-accent .card-title'),'Orientation first');
+ assert.match(await text('.hero-desc'),/through AWS\sI\./,'the course name stays in its place');
+ await page.goto(origin+'/common/lobby.html?course=psychology.aws1&fixed=1&lang=nl');
+ await page.evaluate(()=>Promise.all([window.AIWiseCommonReady,window.AIWiseCourseReady]));
+ assert.match(await text('.hero-desc'),/^Gebruik GenAI/);assert.equal(await page.locator('[data-language-notice]').count(),0);
+ // Text that no longer fits the page is refused with a notice, never half applied.
+ approved=[{...approved[0],slots:{...slots,'home.block-0':{'Heading 1':'x'}}}];
+ await page.goto(origin+'/common/lobby.html?course=psychology.aws1&fixed=1');
+ await page.evaluate(()=>window.AIWiseCommonReady);
+ assert.equal(await text('.hero-title'),'AI-Wise Module');assert.equal(await page.locator('[data-language-notice][role=alert]').count(),1);
+ approved=[];
+
+ // 3. The Editor opens the page, names its parts, and shares wording through the team service.
+ await page.goto(origin+'/workspace/editor.html?page=home&lang=en&course=psychology.aws1&mode=edit&launch=1');
+ const ready=()=>page.waitForFunction(()=>document.body.hasAttribute('data-recovery-ready')&&AIWiseLab.state.chapter==='home'&&AIWiseLab.state.model&&!document.querySelector('#lab-frame').hasAttribute('data-loading'));
+ await ready();
+ const items=await page.evaluate(()=>AIWiseLab.hub.items().map(i=>[i.id,i.kind.id]));
+ assert.equal(items.length,24);assert.ok(items.every(([,kind])=>kind!=='unclassified'),JSON.stringify(items));
+ assert.deepEqual(items.filter(([id])=>id.startsWith('home.block-4#')).map(([,kind])=>kind),['tag','title','body','note','control']);
+ await page.click('#recovery-menu-open');
+ assert.equal(await page.locator('#chapter-fields').isHidden(),true);assert.equal(await page.locator('#example-fields').isHidden(),true);
+ await page.keyboard.press('Escape');
+ // A double-click on a card title opens it for typing and does not follow the card's link.
+ const frame=page.frameLocator('#lab-frame');
+ await frame.locator('.card-accent .card-title').dblclick();
+ await page.waitForFunction(()=>AIWiseLab.state.editing&&AIWiseLab.hub.picked()?.id==='home.block-4#Text 2');
+ assert.match(await page.evaluate(()=>document.querySelector('#lab-frame').contentWindow.location.pathname),/lobby\.html$/);
+ await page.evaluate(()=>{const i=AIWiseLab.hub.picked();i.words=['Orientation first'];AIWiseLab.hub.record('words',AIWiseLab.hub.whoOf(i),[{id:i.id}],{words:i.words});});
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>{const a=AIWiseLab,i=a.hub.items().find(i=>i.id==='home.block-4#Text 2');a.hub.select(i.index);});
+ await page.click('#wording-open');await page.waitForSelector('[data-new]:enabled');
+ await page.click('[data-new]');await page.waitForFunction(()=>window.__rows.length===1&&window.__rows[0].options.length===1);
+ const saved=await page.evaluate(()=>({...window.__rows[0],options:window.__rows[0].options.map(o=>o.words)}));
+ assert.equal(saved.chapter,'home');assert.equal(saved.scope,'common');assert.equal(saved.item_key,'home.block-4#Text 2');assert.deepEqual(saved.options,[['Orientation first']]);
+ await page.click('[data-close]');
+
+ // 4. Dutch, and a server without the installer: the reason is said and nothing is sent.
+ for(const [url,home,reason] of [['lang=nl',true,/Dutch home page cannot be shared/],['lang=en',false,/not installed on the server/]]){
+  await page.goto(origin+'/workspace/editor.html?page=home&'+url+'&course=psychology.aws1&mode=edit&launch=1');
+  await page.evaluate(home=>{window.__home=home;window.__requests.length=0;AIWiseLab.hub.reload();},home);
+  await page.waitForFunction(()=>window.__requests.some(r=>r.action==='capabilities'));await ready();
+  await page.waitForFunction(reason=>new RegExp(reason).test(document.querySelector('#wording-status')?.textContent||document.body.innerText),reason.source);
+  await page.evaluate(()=>{const a=AIWiseLab;a.setMode('edit');a.hub.select(a.hub.items().find(i=>i.live?.length).index);});
+  await page.click('#wording-open');await page.waitForTimeout(300);
+  assert.equal(await page.locator('#wording-dialog[open], dialog[open] [data-new]').count(),0);
+  assert.equal(await page.evaluate(()=>window.__requests.some(r=>['load','save','star','page'].includes(r.action))),false);
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS home page: unchanged without content, approved wording, Dutch kept, refused mismatch, editor kinds, double-click, team option, closed cases');
+ } finally {await browser.close();server.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

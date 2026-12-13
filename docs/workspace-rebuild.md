@@ -15,6 +15,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
+| Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
@@ -414,3 +415,60 @@ Disposable database tests cover importing old stars, failed saves, retries,
 permissions, concurrency and repeat installation. Browser tests cover combined
 loading, Undo and Redo, recovery, field editing and release review. The owner
 runs [the new installer](../supabase/PAGE_VERSIONS_SETUP.md) before live verification.
+
+## 2026-12-13 · The home page joins the Editor (Claude)
+
+Owner: "맨 첫 로비페이지 … 그부분도 편집할 수 있어야 돼", for "문장과 카드 글자, 그리고
+레이아웃도 가능하다면". Until now the text of `common/lobby.html` was written in the
+file, its Dutch in `common/lobby-language.js`, and the student site's copy was kept
+by hand in `AIWise-EUR/AI-Wise`.
+
+The page is now Common content with the page name `home`, beside C1–C3 and the
+system map.
+
+- **Page.** `lobby.html` is cut into ten blocks (opening, tutorial link, the label
+  over the cards, three cards, video title, video fallback, last-updated line,
+  footer) by giving its parts `section` elements; `data-blocks` on the card grid
+  makes each card a block. It looks the same. It loads the content scripts and shows
+  approved text when there is any; with none it shows what the file says.
+- **Editor.** `lab/group-model.js` lists Home first. Map → Home, or
+  `editor.html?page=home`. A double-click on a card text edits it and does not follow
+  the card's link. Card tag, title, description, footer and button are separate items.
+  A course name inside a sentence is filled in by the page and is not part of the
+  wording, so the sentence shows as the text before and after it.
+- **Server.** `supabase/HOME_PAGE_SETUP.sql` (new) and the wording, layout and
+  page versions installers accept `home`. A page version of the home page holds a
+  layout and no fields; `PAGE_VERSIONS_SETUP.sql` is run after
+  `ARRANGEMENTS_SETUP.sql`, which would otherwise reopen the earlier endpoint. Order and limits are in
+  [the setup note](../supabase/HOME_PAGE_SETUP.md).
+- **Publication.** Wording chosen at closing is approved into Beta as for a chapter.
+  `aiwise-release` then writes `lobby.html` and `lobby-language.js` to the student
+  site (thirteen files instead of eleven); a version without a home row still writes
+  eleven. `github-publish` accepts `common/home`.
+- **Studio list unchanged.** `AIWiseCommonContent.chapters` still names the four
+  pages Content Studio edits; `pages` adds `home`. A cached Studio script beside the
+  new content script therefore keeps working.
+
+Limits, each said to the person where it applies:
+
+- Dutch wording on the home page cannot be shared. The Dutch page has no approved
+  copy to close against, and one option saved there would stop every Dutch closing.
+  The server refuses it and the Editor says so. The Dutch page keeps its own Dutch,
+  also after English is approved. Open: a first approval route for Dutch.
+- No text formatting or added boxes on the home page.
+- Team layouts are Editor previews, as on C1–C3.
+- Page title, image descriptions and the two arrow icons have no panel yet: Tools
+  hides Navigation & labels and Bachelor examples on Home.
+
+Anyone who changes `common/lobby.html` must run
+`node pipelines/build-orientation-schema.cjs` (publishing compares the file's hash),
+and must keep the ten blocks and their fields: the stored source text and every
+approved copy are matched to them field by field.
+
+Checked: `supabase/tests/home_page.cjs` installs on a temporary database and goes
+from a team member's saved wording through closing and release approval to the
+approved Beta row; `workspace/tests/home-page.browser.cjs` covers the page with and
+without approved text, the Dutch page, a mismatching copy, the Editor's items, a
+double-click and a team save; release and worker tests cover thirteen and eleven
+files. Not checked: anything on the live project. Nothing was installed or
+deployed, and no student release was made.
