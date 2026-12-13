@@ -15,6 +15,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const call=async(user,r)=>(await as(user,'select workspace_wording($1) result',[r])).rows[0].result;
 
  await db.exec(fs.readFileSync(path.join(root,'supabase/ARRANGEMENTS_SETUP.sql'),'utf8'));
+ await db.exec('reset role');
+ for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS'])
+  await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
+ const source=(await db.query("select slots from workspace_content_sources where course='common' and chapter='c2' and locale='en'")).rows[0].slots;
+ const slots=structuredClone(source);
+ const labels=Object.values(slots).find(v=>Object.keys(v).some(k=>k.startsWith('Navigation ')));
+ labels['Navigation c1 1']='Combined layout and label';
  const http=require('node:http');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.url,'http://localhost').pathname);if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json'})[path.extname(f)]||'text/plain');res.end(fs.readFileSync(f));});
@@ -25,11 +32,12 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  async function profile(id){
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  await context.exposeFunction('executeTest',(name,r)=>{
-  const result=queue.then(async()=>(await as(id,name==='workspace_arrangement'?'select workspace_arrangement($1) result':'select workspace_wording($1) result',[r])).rows[0].result).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
+  const result=queue.then(async()=>(await as(id,name==='workspace_page_versions'?'select workspace_page_versions($1) result':'select workspace_wording($1) result',[r])).rows[0].result).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
   queue=result;return result;
  });
  await context.route('**/*',route=>{
   const url=new URL(route.request().url());
+  if(url.pathname.startsWith('/rest/v1/'))return route.fulfill({json:[]});
   if(url.origin!==origin)return route.abort();
   if(url.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:'window.AIWiseBackend={getClient:async()=>({rpc:(name,args)=>({abortSignal:()=>executeTest(name,args.p||args.p_request)})})}'});
   return route.continue();
@@ -69,7 +77,10 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  const expected=await cards(page);
  assert.equal(expected[3][1],'hidden');
  assert.equal(expected[0][1],'deleted');assert.equal(expected[2][0],'Team example');
+ await page.evaluate(({source,slots})=>localStorage.setItem('aiwise_common_studio_c2_v1',JSON.stringify({
+    schema:1,scope:'common',chapter:'c2',locale:'en',baseSlots:source,slots})),{source,slots});
  await page.click('#layout-open');
+ await page.check('#layout-dialog [data-draft]');
  await page.waitForSelector('#layout-dialog [data-save]:enabled');
  // The editor's open list survives a teammate moving the star.
  await other.click('#layout-open');await other.click('#layout-dialog [data-star]');
@@ -88,12 +99,15 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await other.click('#layout-dialog [data-load]');await other.click('#layout-dialog [data-confirm]');
  await other.waitForSelector('#layout-open:enabled');
  assert.deepEqual(await cards(other),expected);
+ assert.equal(await frame(other).locator('[data-common-copy] [data-copy]').first().textContent(),'Combined layout and label');
  await other.click('#lab-undo');await other.waitForSelector('#layout-open:enabled');
  assert.deepEqual(await cards(other),initial);
  await other.click('#lab-redo');await other.waitForSelector('#layout-open:enabled');
  assert.deepEqual(await cards(other),expected);
+ assert.equal(await frame(other).locator('[data-common-copy] [data-copy]').first().textContent(),'Combined layout and label');
  await other.reload();await other.waitForSelector('#layout-open:enabled');
  assert.deepEqual(await cards(other),expected);
+ assert.equal(await frame(other).locator('[data-common-copy] [data-copy]').first().textContent(),'Combined layout and label');
  console.log('PASS arrangement save, star, two profiles, move, addition, text, delete, undo, redo, recovery');
  }finally{await browser.close();server.close();await db.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

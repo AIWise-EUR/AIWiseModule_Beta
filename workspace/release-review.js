@@ -68,14 +68,12 @@
     const read=(name,p)=>data(client.rpc(name,{p:{action:'load',locale,...p}}));
     const list=$('chapter-list');
     list.textContent='Checking team options…';
-    const [options,layouts]=await Promise.all([
-      Promise.allSettled(groups.map(([scope,chapter])=>read('workspace_chapter_options',{scope,chapter}))),
-      Promise.allSettled(chapters.map(chapter=>read('workspace_arrangement',{chapter})))
-    ]);
+    const pages=[...chapters,'map'];
+    const options=await Promise.allSettled(pages.map(chapter=>read('workspace_page_versions',{chapter})));
     if (ctx!==current) return;
     list.replaceChildren();
     groups.forEach(([area,chapter],i)=>{
-      const result=options[i].value, choices=result?.options;
+      const result=options[pages.indexOf(chapter)].value, choices=result?.options?.filter(o=>o.areas.includes(area));
       const star=choices?.find(o=>o.id===result.star);
       const title=chapter==='map'?'System map':chapter.toUpperCase()+' · '+(area==='common'?'Navigation & labels':'Bachelor examples');
       const button=document.createElement('button'), name=document.createElement('strong'), status=document.createElement('span');
@@ -89,10 +87,10 @@
       };
       list.append(button);
     });
-    const starred=chapters.filter((_,i)=>layouts[i].value?.star).map(ch=>ch.toUpperCase());
-    $('layout-note').textContent='Team layouts stay in the Editor and are excluded from publication.'+
+    const starred=chapters.filter((_,i)=>options[i].value?.options?.some(o=>o.id===options[i].value.star && o.count)).map(ch=>ch.toUpperCase());
+    $('layout-note').textContent='Layout changes stay in the Editor and are excluded from publication.'+
       (starred.length?' Starred here: '+starred.join(', ')+'.':'')+
-      (layouts.some(r=>r.status==='rejected')?' Some layout choices could not be checked.':'');
+      (options.some(r=>r.status==='rejected')?' Some layout choices could not be checked.':'');
   }
   function toggle() {
     $('requests').hidden=!expanded;

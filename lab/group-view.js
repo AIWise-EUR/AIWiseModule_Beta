@@ -92,6 +92,7 @@
     history.current = structuredClone(restored);
     history.restoring = true; emit('edits'); history.restoring = false;
     state.chapter = step.place.chapter; state.course = step.place.course; courseSelect.value = courseChoice();
+    window.AIWiseLayouts?.restoreHistory?.();
     state.target = {...step.place}; load();
   }
   undoButton?.addEventListener('click', () => travelHistory(false));
@@ -1227,7 +1228,7 @@
   }
   function adoptPiece(piece) { piece.section = state.model.sections.find(section => section.node.contains(piece.node)) || null; state.model.pieces.push(piece); return piece; }
   // What actions.js needs from the hub.
-  const hub = {layoutDraft: true, dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, partsOf, originalWords, whoOf, placeOf, select, close, preview, say, emit,
+  const hub = {layoutDraft: true, syncPageHistory() { history.current=snapshot(); }, dock: () => floating() && size && !away ? size.at : null, items, picked, words, edge, record, adopt, adoptPiece, wholeOf, partsOf, originalWords, whoOf, placeOf, select, close, preview, say, emit,
     // Preserve history from before the popup, including a pending Redo.
     popupCheckpoint() {
       flushHistory();

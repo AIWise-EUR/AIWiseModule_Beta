@@ -19,7 +19,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
-| Item options, shared stars and cross-language notices | Wording and team layout options installed. Independent layout and chapter star changes await owner SQL. Structural publication and cross-language notices remain separate work. |
+| Item options, shared stars and cross-language notices | Wording and team layout options installed. Independent stars verified. Unified page versions await owner SQL. Structural publication and cross-language notices remain separate work. |
 | Closing, immutable publication snapshot, archive and summary | Review & publish connects chapter requests, wording selection, Beta review and the existing site-wide release. Verified with disposable data. No student release performed. |
 
 ## Restore points
@@ -384,3 +384,33 @@ Verified with the repository suite, two browser profiles and a temporary
 database upgraded from the previous installers with saved and starred options.
 Running the installers again preserved the new and existing records.
 Live verification follows owner installation.
+
+## 2026-12-13 · Page versions (Codex)
+
+Verified the previous star upgrade against the live function bodies and ten
+live checks. Created and verified the local pre-page-versions-bdaf259 Git
+bundle before this change. Both old event tables were empty at inspection.
+
+A page version references the immutable layout and each included field copy.
+One PostgreSQL transaction validates everything and records the version.
+The team star points to one version per chapter and language. Saving and
+starring use independent counters with request replay protection. A version
+inherits unchanged fields from its selected parent. Examples remain scoped
+to a bachelor. The map uses its own page. Page wording stays independent.
+
+This design keeps the existing layout replay and chapter validation. It
+avoids reconstructing every version from a sequence of team edits. See
+[PostgreSQL transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html),
+[Contentful versioning](https://www.contentful.com/help/faq/versioning/) and
+[Microsoft's event sourcing tradeoffs](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing).
+
+The page dialog can include selected browser drafts. The field form can
+save its own draft and the current layout together. Loading the whole page
+changes the editor preview and supports Undo. Loading fields in a form
+remains a local edit. Release review reads the same star. Existing chapter
+approval and the exclusion of layout operations from publication still apply.
+
+Disposable database tests cover importing old stars, failed saves, retries,
+permissions, concurrency and repeat installation. Browser tests cover combined
+loading, Undo and Redo, recovery, field editing and release review. The owner
+runs [the new installer](../supabase/PAGE_VERSIONS_SETUP.md) before live verification.

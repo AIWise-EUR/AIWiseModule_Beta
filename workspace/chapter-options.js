@@ -11,9 +11,9 @@
     const client = await window.AIWiseBackend.getClient();
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      const {data,error} = await client.rpc('workspace_chapter_options',{p}).abortSignal(controller.signal);
+      const {data,error} = await client.rpc('workspace_page_versions',{p}).abortSignal(controller.signal);
       if (error) {
-        if (['PGRST202','42883'].includes(error.code)) throw Error('Team chapter options are not installed. Save draft still works in this browser.');
+        if (['PGRST202','42883'].includes(error.code)) throw Error('Install PAGE_VERSIONS_SETUP.sql to share page versions. Save draft still works in this browser.');
         if (error.code === '42501') throw Error('Check your team access from Workspace home.');
         throw Error(error.message || 'Could not confirm the team request. Refresh to check.');
       }
@@ -36,10 +36,10 @@
     const open = document.createElement('button');
     open.className = 'button';
     open.type = 'button';
-    open.textContent = 'Team options';
+    open.textContent = 'Page versions';
     open.dataset.chapterOpen = '';
     if (legacy(s).length) {
-      s.host.querySelector('#cs-editor-help').textContent='This draft includes earlier page wording. Open Team options to review it before sharing.';
+      s.host.querySelector('#cs-editor-help').textContent='This draft includes earlier page wording. Open Page versions to review it before sharing.';
     }
     s.host.querySelector('.cs-actions').prepend(open);
     const note = find('[role=status]'), name = find('input'), list = find('[data-list]');
@@ -48,20 +48,27 @@
     let snapshot, busy = false;
     const compare=find('[data-compare]');
     const active = () => !s.abort.signal.aborted && !document.getElementById('field-work').hidden;
-    const call = (action,extra={}) => request({...context,action,...extra});
+    const editor=context.chapter!=='map' && window.frameElement?.id==='field-frame' ? parent.AIWiseLayouts : null;
+    if (!editor) dialog.querySelector('p').textContent=context.chapter==='map'
+      ? 'Save the system map as one version. The star selects the map for team preview.'
+      : 'Save the displayed fields with the team preview layout. The star selects a page version for everyone.';
+    const call = (action,extra={}) => request({chapter:context.chapter,locale:context.locale,action,...extra});
     let sequence=0;
     async function refresh() {
       const token=++sequence;
       const result = await call('load');
       if (token!==sequence) return;
-      if (!Array.isArray(result?.options)) throw Error('Team chapter options are unavailable. Browser drafts still work.');
+      if (!Array.isArray(result?.options)) throw Error('Page versions are unavailable. Browser drafts still work.');
       snapshot = result;
-      open.textContent = (snapshot.star ? '★ ' : '')+'Team options';
+      open.textContent = (snapshot.star ? '★ ' : '')+'Page versions';
     }
     async function read(id,automatic) {
-      const option = await call('get',{basis:snapshot.basis,option_id:id});
+      const page = await call('get',{scope:context.scope,option_id:id});
+      const fields=page.fields[context.scope];
+      if (!fields && automatic) return;
+      const option={...fields,id:page.id,name:page.name};
       if (!active() || option?.id !== id || !same(option.base,s.base)) throw Error('Source changed. Reopen this chapter to compare.');
-      if (automatic && (snapshot?.star!==id || s.raw !== null || api.dirty() || s.storageBusy || s.blocked || dialog.open || s.editedSinceOpen)) return;
+      if (automatic && (s.raw !== null || api.dirty() || s.storageBusy || s.blocked || dialog.open || s.editedSinceOpen)) return;
       api.load(option,automatic);
     }
     function button(label,action,id,disabled=false) {
@@ -74,11 +81,12 @@
       list.replaceChildren();
       const saved = s.raw !== null && !api.dirty() && !s.storageBusy && !s.blocked;
       const earlier=legacy(s);
-      const canSave = saved && !earlier.length && !s.layoutPeerChanged && !s.layoutProblem && !s.sourceStale && !s.translationSync?.pending.length;
+      const hasDraft=saved || (api.save && api.dirty() && !s.storageBusy && !s.blocked);
+      const canSave = hasDraft && !earlier.length && !s.layoutPeerChanged && !s.layoutProblem && !s.sourceStale && !s.translationSync?.pending.length;
       find('[data-share]').disabled = !snapshot || !canSave;
-      note.textContent = message || (!saved ? 'Save the browser draft before sharing your edits.' :
+      note.textContent = message || (!hasDraft ? 'Edit a field or open a saved draft to share it.' :
         earlier.length ? 'Review the earlier wording below before sharing.' :
-        !canSave ? 'Resolve the chapter review notices before sharing.' : 'Ready to share the saved draft.');
+        !canSave ? 'Resolve the chapter review notices before sharing.' : saved ? 'Ready to share the saved draft.' : 'Saving a version also keeps a draft in this browser.');
       compare.replaceChildren();
       if (earlier.length) {
         const details=document.createElement('details'), summary=document.createElement('summary');
@@ -97,23 +105,24 @@
         compare.append(details,help,button('Separate page wording','separate','',!saved));
       }
       if (!snapshot) return;
-      if (snapshot.star) list.append(button('☆ Use source for team preview','star',''));
-      for (const row of snapshot.options) {
+      if (snapshot.star) list.append(button('Remove star','star',''));
+      for (const row of [...snapshot.options].sort((a,b)=>Number(b.id===snapshot.star)-Number(a.id===snapshot.star))) {
         const entry=document.createElement('section'), title=document.createElement('strong'), time=document.createElement('small');
-        title.textContent=row.name;
+        title.textContent=row.name+(row.stale?' · Earlier source':'');
         time.textContent=new Date(row.saved_at).toLocaleString();
         const chosen=snapshot.star===row.id;
-        entry.append(title,time,button('Load draft','load',row.id,earlier.length>0 || api.dirty() || s.storageBusy || s.blocked),
-          button(chosen?'★ Team preview':'☆ Show for team','star',row.id,chosen));
+        time.textContent+=' · '+row.count+' layout actions · '+row.areas.join(', ');
+        entry.append(title,time,button('Load these fields','load',row.id,row.stale || !row.areas.includes(context.scope) || earlier.length>0 || api.dirty() || s.storageBusy || s.blocked),
+          button(chosen?'★ Team preview':'☆ Show for team','star',row.id,chosen || row.stale));
         list.append(entry);
       }
-      if (!snapshot.options.length) list.textContent='No options saved for this source yet.';
+      if (!snapshot.options.length) list.textContent='No page versions yet.';
     }
     async function run(task) {
       if (busy) return;
       busy=true;
       find('form').inert=true;
-      note.textContent='Checking team options…';
+      note.textContent='Checking page versions…';
       try { const result=await task(); if(active()) draw(result); }
       catch (error) { snapshot=null; if(active()) draw(error.message+' Refresh to retry.'); }
       finally { busy=false;find('form').inert=false; }
@@ -130,16 +139,19 @@
     find('form').onsubmit=e=>{
       e.preventDefault();
       if (!active() || !snapshot || find('[data-share]').disabled) return;
-      if (!name.value.trim()) { note.textContent='Enter a name for this option.'; return; }
+      if (!name.value.trim()) { note.textContent='Name this version.'; return; }
       run(async()=>{
-        if (api.dirty() || !s.raw || localStorage.getItem(s.key)!==s.raw) throw Error('Draft changed. Reopen the chapter before sharing.');
-        snapshot=await call('save',{basis:snapshot.basis,version:snapshot.version,request_id:crypto.randomUUID(),
-          name:name.value.trim(),base:s.base,slots:s.saved,maps:s.layoutPlan?.maps || {}});
+        if (api.dirty()) await api.save();
+        if (!active() || api.dirty() || !s.raw || localStorage.getItem(s.key)!==s.raw) throw Error('Draft changed. Reopen the chapter before sharing.');
+        const input={base:s.base,slots:s.saved,maps:s.layoutPlan?.maps || {},basis:snapshot.bases[context.scope]};
+        const page=editor ? editor.capture(context) : {parent_id:snapshot.options.find(o=>o.id===snapshot.star && !o.stale)?.id};
+        snapshot=await call('save',{...page,version:snapshot.version,request_id:crypto.randomUUID(),
+          name:name.value.trim(),fields:{[context.scope]:input}});
         if (active()) {
-          open.textContent=(snapshot.star?'★ ':'')+'Team options';
+          open.textContent=(snapshot.star?'★ ':'')+'Page versions';
           name.value='';
         }
-        return 'Saved as a new team option. The star is unchanged.';
+        return 'Saved as a new page version. The star is unchanged.';
       });
     };
     compare.onclick=e=>{
@@ -161,9 +173,9 @@
       if (!el || !snapshot || busy || !active()) return;
       const {action,id}=el.dataset;
       if (action==='star') run(async()=>{
-        snapshot=await call('star',{basis:snapshot.basis,version:snapshot.version,star_version:snapshot.star_version,
+        snapshot=await call('star',{star_version:snapshot.star_version,
           request_id:crypto.randomUUID(),option_id:id||null});
-        open.textContent=(snapshot.star?'★ ':'')+'Team options';
+        open.textContent=(snapshot.star?'★ ':'')+'Page versions';
         return 'Star updated. Use Refresh team preview in the Editor. Your browser draft is unchanged.';
       });
       if (action==='load') run(async()=>{
@@ -181,22 +193,28 @@
       return;
     }
     refresh().then(async()=>{
-      if (!active() || !snapshot.star || dialog.open || busy) return;
-      if (s.raw !== null || api.dirty()) {open.title='Showing your browser draft. Open Team options to load the star.';return;}
-      await read(snapshot.star,true);
+      if (!active() || dialog.open || busy) return;
+      if (s.raw !== null || api.dirty()) {open.title='Showing your browser draft. Open Page versions to load the star.';return;}
+      const selected=editor?.selected(context) ?? snapshot.options.find(o=>o.id===snapshot.star && !o.stale)?.id;
+      if (selected) await read(selected,true);
     }).catch(error=>{open.title=error.message;});
   }
   // Only project structured examples and labels. Individual wording stays in the page editor.
   async function preview(state,model,blocks=[]) {
     const chapter=state.chapter, locale=state.language, course=state.course;
     const scope=course.split('.')[0];
-    const load=async area=>{
-      try {
-        const result=await request({scope:area,chapter,locale,action:'preview'});
-        return result?.slots && result.base ? result : null;
-      } catch { return null; } // Older servers still support wording and layouts.
-    };
-    const [shared,examples]=await Promise.all([load('common'),chapter==='c1'?null:load(scope)]);
+    const layouts=window.AIWiseLayouts;
+    const id=layouts?.selected({chapter,locale});
+    let page;
+    try {
+      page=layouts?.sourceOnly() ? {} : await request({chapter,locale,scope,action:id?'get':'preview',option_id:id});
+      if (state.model!==model || state.course!==course || state.language!==locale) return;
+      if (layouts && !await layouts.preview(page,model)) return;
+    } catch (e) {
+      if (state.model===model) layouts?.unavailable(e.message);
+      return;
+    }
+    const shared=page?.fields?.common, examples=page?.fields?.[scope];
     if (state.model!==model || state.course!==course || state.language!==locale) return [];
     const doc=model.node.ownerDocument, win=doc.defaultView;
     if (examples && window.AIWiseCourseRenderer) {
@@ -238,5 +256,5 @@
     }
     if (shared || examples) win.AIWiseCommonContent.sync(doc);
   }
-  window.AIWiseChapterOptions={mount,preview,legacy};
+  window.AIWiseChapterOptions={mount,preview,legacy,request};
 })();

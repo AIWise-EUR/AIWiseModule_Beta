@@ -31,6 +31,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const {basis}=await chapter({action:'load'});
  const saved=await chapter({action:'save',basis,base:source,slots:draft,name:'Updated labels',version:0,request_id:crypto.randomUUID(),maps:{}});
  await chapter({action:'star',basis,option_id:saved.options[0].id,star_version:saved.star_version,version:saved.version,request_id:crypto.randomUUID()});
+ await db.exec('reset role');
+ for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS'])
+  await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
  const http=require('node:http');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.url,'http://localhost').pathname);if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json'})[path.extname(f)]||'text/plain');res.end(fs.readFileSync(f));});
@@ -46,7 +49,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
    if(name==='workspace_role')return 'admin';
    if(name==='queue')return (await as(id,"select id,course,chapter,locale,summary from workspace_submissions where status='pending'")).rows;
    if(name==='workspace_beta_review_context')return (await as(id,'select workspace_beta_review_context(null) ctx')).rows[0].ctx;
-   if(!['workspace_wording_closing','workspace_chapter_options','workspace_arrangement'].includes(name))throw Error('Unexpected RPC');
+   if(!['workspace_wording_closing','workspace_page_versions'].includes(name))throw Error('Unexpected RPC');
    return (await as(id,'select '+name+'($1) result',[p])).rows[0].result;
   }).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
   queue=result;return result;

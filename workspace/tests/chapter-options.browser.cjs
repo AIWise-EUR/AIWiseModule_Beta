@@ -24,6 +24,9 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
  async function as(user,query,args=[]){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user||'']);await db.exec('set role '+(user?'authenticated':'anon'));return db.query(query,args);}
  await db.exec(fs.readFileSync(path.join(root,'supabase/WORDING_SETUP.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(root,'supabase/CHAPTER_OPTIONS_SETUP.sql'),'utf8'));
+ await db.exec('reset role');
+ for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS'])
+  await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
  // The second profile stays an ordinary team member: decision 44 lets it save, load and star.
  const errors=[];
  let queue=Promise.resolve();
@@ -52,7 +55,7 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
    if(['/test-options','/test-wording'].includes(url.pathname)){
     try{
      const args=route.request().postDataJSON();
-     const query=url.pathname==='/test-options'?'select workspace_chapter_options($1) result':'select workspace_wording($1) result';
+     const query=url.pathname==='/test-options'?'select workspace_page_versions($1) result':'select workspace_wording($1) result';
      const row=await transaction(()=>as(id,query,[args]));
      return route.fulfill({json:{data:row.rows[0].result}});
     }catch(e){console.log('RPC',e.message);return route.fulfill({json:{error:{message:e.message,code:e.code}}});}
@@ -61,7 +64,7 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
     const chain=data=>new Proxy({then:f=>Promise.resolve({data,error:null}).then(f)},{get:(o,k)=>k==='then'?o.then:()=>chain(data)});
     window.AIWiseBackend={getClient:async()=>({from:()=>chain([]),rpc(name,args){
      if(name==='workspace_wording')return {abortSignal:signal=>fetch('/test-wording',{method:'POST',body:JSON.stringify(args.p_request),signal}).then(r=>r.json())};
-     if(name==='workspace_chapter_options')return {abortSignal:signal=>fetch('/test-options',{method:'POST',body:JSON.stringify(args.p),signal}).then(r=>r.json())};
+     if(name==='workspace_page_versions')return {abortSignal:signal=>fetch('/test-options',{method:'POST',body:JSON.stringify(args.p),signal}).then(r=>r.json())};
      if(name==='workspace_studio_capabilities')return chain({blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1});
      return chain(name==='workspace_role'?'admin':[]);
     }})};`});
@@ -83,13 +86,11 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
   const share=async(panel,title)=>{
    const {input,f,team,dialog}=panel;
    await input.fill(title);
-   await f.locator('[data-cs-save]').click();
-   await f.locator('#cs-studio > .cs-status').filter({hasText:'Draft saved'}).waitFor();
    await team.click();
    await dialog.locator('[data-share]:enabled').waitFor();
    await dialog.locator('input').fill('First version');
    await dialog.locator('[data-share]').click();
-   await dialog.locator('[data-action=star]:enabled').click();
+   await dialog.locator('section [data-action=star]:enabled').first().click();
    await dialog.getByText('★ Team preview').waitFor();
    await dialog.locator('[data-close]').click();
   };

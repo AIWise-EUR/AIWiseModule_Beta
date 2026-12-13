@@ -57,3 +57,9 @@
  #timer-actions,.timer-head{transition:opacity .28s,transform .3s}
  @starting-style{#timer-actions,.timer-head{opacity:0;transform:translateY(3px)}}
 }
+
+#layout-dialog label{display:block;padding:6px 0;cursor:pointer}
+#layout-dialog [data-name]{flex:1;min-width:0;border:0;border-radius:20px;padding:10px 14px;background:white;font:inherit}
+#layout-dialog [data-save]{background:#252136;color:white}
+#layout-dialog .wording-buttons{margin-top:12px}
+#layout-dialog section{overflow-wrap:anywhere}

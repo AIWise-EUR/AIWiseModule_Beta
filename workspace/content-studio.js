@@ -734,7 +734,7 @@
         const annotation = s.commonBlocks?.findIndex(b => b.node.hasAttribute('data-anatomy-copy'));
         const index = s.chapter === 'map' ? annotation : labels;
         openEditor(s, index >= 0 ? index : s.index);
-        window.AIWiseChapterOptions?.mount(s, {dirty,load:(option,auto)=>loadTeamChapter(s,option,auto)});
+        window.AIWiseChapterOptions?.mount(s, {dirty,save:()=>save(s),load:(option,auto)=>loadTeamChapter(s,option,auto)});
       }
       else if (s.focusCopy) { const key=s.focusCopy; s.focusCopy=null; s.openSharedHeading(key); }
     } catch { message(s, 'The preview could not be prepared. Reload to try again; saved drafts are unchanged.', true); }

@@ -4,9 +4,10 @@
   const KEY = 'aiwise_workspace_editor_recovery_v1';
   const MAX = 4 * 1024 * 1024;
   const list = value => Array.isArray(value) && value.length <= 20000;
-  const operations = value => list(value) && value.every(op => op && ['words','style','add','move','off','kind','differ','inline'].includes(op.type)
+  const operations = value => list(value) && value.every(op => op && ['pageVersion','words','style','add','move','off','kind','differ','inline'].includes(op.type)
     && ['c1','c2','c3'].includes(op.chapter) && list(op.targets) && op.targets.every(id => typeof id === 'string')
     && op.places && typeof op.places === 'object' && (!op.words || list(op.words) && op.words.every(word => typeof word === 'string'))
+    && (op.type !== 'pageVersion' || (typeof op.id==='string' && !op.targets.length))
     && (op.type !== 'words' || list(op.words))
     && (op.type !== 'style' || ['default','emphasis','subtle'].includes(op.look))
     && (op.type !== 'off' || ['hidden','deleted'].includes(op.how))

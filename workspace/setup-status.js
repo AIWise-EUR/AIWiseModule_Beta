@@ -166,28 +166,14 @@
     } catch (error) { return failed('wording-options', title, error, {action: 'Apply WORDING_SETUP.sql.', link: file}); }
   }
 
-  async function layouts(io) {
-    const title='Team layouts', file='ARRANGEMENTS_SETUP.md';
+  async function pageVersions(io) {
+    const title='Page versions', link=note('PAGE_VERSIONS_SETUP.md');
+    const action='Apply PAGE_VERSIONS_SETUP.sql. '+owner;
     try {
-      const r=await io.rpc('workspace_arrangement',{p:{action:'status'}});
-      if (r?.arrangements===1 && r.separate_stars!==1)
-        return problem('arrangements.stars',title,'Star changes can still block layout saves.','Apply ARRANGEMENTS_SETUP.sql. '+owner,note(file));
-      return r?.arrangements===1 ? ok('arrangements',title,'Installed.') :
-        problem('arrangements.outdated',title,'Team layouts are unavailable.',owner,note(file));
-    } catch(error) {return failed('arrangements',title,error,{action:'Apply ARRANGEMENTS_SETUP.sql.',link:note(file)});}
-  }
-
-  async function chapterOptions(io) {
-    const title='Team chapter options', link=note('CHAPTER_OPTIONS_SETUP.md');
-    try {
-      const result=await io.rpc('workspace_chapter_options',{p:{action:'status'}});
-      if (result?.chapter_options!==1) return problem('chapter-options.outdated',title,'Chapter sharing is unavailable.',owner,link);
-      if (result.members===1 && result.separate_stars!==1)
-        return problem('chapter-options.stars',title,'Star changes can still block chapter saves.','Apply CHAPTER_OPTIONS_SETUP.sql. '+owner,link);
-      // The first installer allowed administrators only.
-      return result.members===1 ? ok('chapter-options',title,'Installed.') :
-        problem('chapter-options.members',title,'An earlier installer is in place: team members cannot share chapter options.',owner,link);
-    } catch(error) {return failed('chapter-options',title,error,{action:'Apply CHAPTER_OPTIONS_SETUP.sql.',link});}
+      const r=await io.rpc('workspace_page_versions',{p:{action:'status'}});
+      return r?.page_versions===1 && r.separate_stars===1 ? ok('page-versions',title,'Installed.') :
+        problem('page-versions.outdated',title,'Shared page versions are unavailable.',action,link);
+    } catch(error) {return failed('page-versions',title,error,{action,link});}
   }
 
   async function closing(io) {
@@ -201,7 +187,7 @@
   }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording, closing, layouts, chapterOptions]],
+    ['Editing features', [capabilities, wording, closing, pageVersions]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],

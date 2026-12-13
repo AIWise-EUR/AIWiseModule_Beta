@@ -7,7 +7,7 @@
 <title>AI-Wise Workspace</title>
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
-<link rel="stylesheet" href="wording-options.css?v=wording-4">
+<link rel="stylesheet" href="wording-options.css?v=wording-5">
 <link rel="stylesheet" href="editor-shell.css?v=shell-6">
 </head>
 <body data-mode="read" data-recovery-required>
@@ -15,7 +15,7 @@
 <div id="editor-tools"><a class="editor-home" href="./"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>Home</a><strong>AI-Wise Workspace</strong>
 <button popovertarget="recovery-menu" id="recovery-menu-open">Tools ▾</button>
 <a id="review-link" href="closing.html" target="_blank" rel="noopener">Review &amp; publish</a>
-<button id="layout-open" disabled>Team layouts</button>
+<button id="layout-open" disabled>Page versions</button>
 <button id="wording-open">Team wording options</button>
 <button id="wording-reload">Refresh team preview</button>
 <button popovertarget="editor-status" id="status-open"><span id="recovery-status" role="status">Opening recovery storage…</span></button>
@@ -45,14 +45,14 @@
 </dialog>
 <dialog id="field-confirm" class="wording-dialog" aria-labelledby="field-question">
   <h2 id="field-question">Save this chapter draft?</h2>
-  <p>Saving keeps the draft in this browser. Your wording options and team layouts stay separate.</p>
+  <p>Saving keeps the draft in this browser. Open Page versions to share the draft with its layout.</p>
   <div class="wording-buttons">
     <button data-stay autofocus>Keep editing</button>
     <button data-discard>Discard changes</button>
     <button data-save>Save draft</button>
   </div>
 </dialog>
-<dialog id="layout-dialog" class="wording-dialog" aria-label="Team layouts"></dialog>
+<dialog id="layout-dialog" class="wording-dialog" aria-label="Page versions"></dialog>
 <dialog id="popup-confirm" class="wording-dialog" aria-labelledby="popup-confirm-title">
   <h2 id="popup-confirm-title">Save your changes?</h2>
   <p data-message></p>
@@ -119,19 +119,20 @@
 <script src="editor-tools.js?v=5"></script>
 <script src="block-keys.js?v=keys-2"></script>
 <script src="../pipelines/course-loader.js" data-render-only></script>
-<script src="chapter-options.js?v=3"></script>
+<script src="../pipelines/content-language.js" data-editor-only></script>
+<script src="chapter-options.js?v=4"></script>
 <script src="wording-options.js?v=wording-5"></script>
-<script src="recovery-session.js?v=recovery-3"></script>
+<script src="recovery-session.js?v=recovery-4"></script>
 <script src="../lab/group-model.js?v=lab-8"></script>
 <script src="paragraph.js?v=2"></script>
-<script src="../lab/group-view.js?v=lab-44"></script>
+<script src="../lab/group-view.js?v=lab-45"></script>
 <script src="../lab/actions.js?v=lab-17"></script>
 <script src="../lab/course-menu.js?v=lab-1"></script>
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/contents.js?v=lab-18"></script>
 <script src="../lab/side-area.js?v=lab-20"></script>
-<script src="arrangements.js?v=3"></script>
-<script src="popup-save.js?v=3"></script>
+<script src="arrangements.js?v=4"></script>
+<script src="popup-save.js?v=4"></script>
 <script src="loading-screen.js?v=1"></script>
 </body>
 </html>

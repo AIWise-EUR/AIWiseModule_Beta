@@ -25,11 +25,11 @@
     const parts = candidates(), added = parts.some(part => part.added);
     const words = parts.some(wording.eligible);
     const button = row.querySelector('[data-save]');
-    button.textContent = added && !words ? 'Save layout' : 'Save';
+    button.textContent = added && !words ? 'Save page version' : 'Save';
     button.disabled = !(words || added) || !document.body.hasAttribute('data-recovery-ready');
     row.querySelector('span').textContent = recovery.localStatus() +
       (parts.some(part => !part.added && !wording.eligible(part)) ? ' · Marked or re-scoped text stays local' :
-       added ? ' · New parts use Team layouts' : changed() && !words ? ' · Browser only' : '');
+       added ? ' · New parts use Page versions' : changed() && !words ? ' · Browser only' : '');
   }
   function end() {
     visit = null;
