@@ -26,15 +26,33 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  assert.equal((await call(b,save)).star,null);
  assert.equal((await call(b,save)).version,1);
  await assert.rejects(()=>call(a,{...save,request_id:crypto.randomUUID()}),/Someone changed/);
- const star={...page,action:'star',version:1,option_id:save.request_id,request_id:crypto.randomUUID()};
+ const star={...page,action:'star',version:1,star_version:0,option_id:save.request_id,request_id:crypto.randomUUID()};
  await assert.rejects(()=>call(a,{...star,base_hash:'b'.repeat(64)}));
- assert.equal((await call(a,star)).star,save.request_id);
+ assert.equal((await call(b,{action:'status'})).separate_stars,1);
+ const first=await call(a,star);
+ assert.equal(first.star,save.request_id);
+ assert.equal(first.version,1);assert.equal(first.star_version,1);
+ assert.deepEqual(await call(a,star),first);
+ await assert.rejects(()=>call(b,{...star,request_id:crypto.randomUUID(),option_id:null}),/moved the star/);
+ await assert.rejects(()=>call(b,{...star,request_id:crypto.randomUUID(),star_version:undefined}),/Reload/);
+ // B opened the list before A chose a star.
+ const second=await call(b,{...save,request_id:crypto.randomUUID(),version:1});
+ assert.equal(second.version,2);assert.equal(second.star_version,1);
+ assert.equal(second.star,save.request_id);
+ assert.deepEqual(second.options.map(o=>o.version),[2,1]);
  await db.exec('reset role');await db.exec(setup);
  assert.deepEqual((await call(b,load)).options[0].ops,ops);
  for(const different of [{locale:'nl'},{chapter:'c1'}])assert.equal((await call(b,{...load,...different})).version,0);
  for(const op of [{...ops[0],html:'unsafe'},{...ops[1],target:'c2.card'},ops[1],{...ops[3],how:'other'},{type:'inline'}])
   await assert.rejects(()=>call(a,{...save,version:2,request_id:crypto.randomUUID(),ops:[op]}));
  await assert.rejects(()=>as(b,'select * from aiwise_private.arrangement_events'));
- assert.equal((await call(b,{...star,version:2,option_id:null,request_id:crypto.randomUUID()})).star,null);
+ // A can still clear the original star from the list open before B saved.
+ const clear={...star,star_version:1,option_id:null,request_id:crypto.randomUUID()};
+ const cleared=await call(a,clear);
+ assert.equal(cleared.star,null);assert.equal(cleared.version,2);assert.equal(cleared.star_version,2);
+ assert.deepEqual(await call(a,clear),cleared);
+ await assert.rejects(()=>call(b,{...star,version:2,star_version:1,request_id:crypto.randomUUID()}),/moved the star/);
+ await db.exec('reset role');
+ assert.deepEqual((await db.query('select version from aiwise_private.arrangement_events order by version')).rows.map(r=>r.version),[1,2,3,4]);
  console.log('PASS team arrangements');await db.close();
 })().catch(e=>{console.error(e);process.exit(1);});

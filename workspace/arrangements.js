@@ -154,7 +154,9 @@
       return load(result.options.find(o => o.id === d.load));
     }
     run(async () => {
-      const change = d.star ? {action:'star',option_id:d.star === result.star ? null : d.star} : {action:'save',ops:encode()};
+      const change = d.star
+        ? {action:'star',option_id:d.star === result.star ? null : d.star,star_version:result.star_version}
+        : {action:'save',ops:encode()};
       result = await request({...page,...change,version:result.version,request_id:crypto.randomUUID()});
       if (!d.star && dialog.open) hub.emit('layout-saved');
       draw(d.star ? 'Team choice updated.' : 'Saved as a new team layout. The team choice is unchanged.');

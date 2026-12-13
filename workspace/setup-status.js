@@ -170,6 +170,8 @@
     const title='Team layouts', file='ARRANGEMENTS_SETUP.md';
     try {
       const r=await io.rpc('workspace_arrangement',{p:{action:'status'}});
+      if (r?.arrangements===1 && r.separate_stars!==1)
+        return problem('arrangements.stars',title,'Star changes can still block layout saves.','Apply ARRANGEMENTS_SETUP.sql. '+owner,note(file));
       return r?.arrangements===1 ? ok('arrangements',title,'Installed.') :
         problem('arrangements.outdated',title,'Team layouts are unavailable.',owner,note(file));
     } catch(error) {return failed('arrangements',title,error,{action:'Apply ARRANGEMENTS_SETUP.sql.',link:note(file)});}
@@ -180,6 +182,8 @@
     try {
       const result=await io.rpc('workspace_chapter_options',{p:{action:'status'}});
       if (result?.chapter_options!==1) return problem('chapter-options.outdated',title,'Chapter sharing is unavailable.',owner,link);
+      if (result.members===1 && result.separate_stars!==1)
+        return problem('chapter-options.stars',title,'Star changes can still block chapter saves.','Apply CHAPTER_OPTIONS_SETUP.sql. '+owner,link);
       // The first installer allowed administrators only.
       return result.members===1 ? ok('chapter-options',title,'Installed.') :
         problem('chapter-options.members',title,'An earlier installer is in place: team members cannot share chapter options.',owner,link);

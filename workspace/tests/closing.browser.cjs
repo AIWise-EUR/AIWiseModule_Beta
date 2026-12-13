@@ -30,7 +30,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const chapter=async p=>(await as(b,'select workspace_chapter_options($1) result',[{scope:'common',chapter:'c2',locale:'en',...p}])).rows[0].result;
  const {basis}=await chapter({action:'load'});
  const saved=await chapter({action:'save',basis,base:source,slots:draft,name:'Updated labels',version:0,request_id:crypto.randomUUID(),maps:{}});
- await chapter({action:'star',basis,option_id:saved.options[0].id,version:1,request_id:crypto.randomUUID()});
+ await chapter({action:'star',basis,option_id:saved.options[0].id,star_version:saved.star_version,version:saved.version,request_id:crypto.randomUUID()});
  const http=require('node:http');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.url,'http://localhost').pathname);if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json'})[path.extname(f)]||'text/plain');res.end(fs.readFileSync(f));});

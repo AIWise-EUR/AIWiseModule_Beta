@@ -19,7 +19,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
-| Item options, shared stars and cross-language notices | Wording and team layout options installed. Structural publication and cross-language notices remain separate work. |
+| Item options, shared stars and cross-language notices | Wording and team layout options installed. Independent layout and chapter star changes await owner SQL. Structural publication and cross-language notices remain separate work. |
 | Closing, immutable publication snapshot, archive and summary | Review & publish connects chapter requests, wording selection, Beta review and the existing site-wide release. Verified with disposable data. No student release performed. |
 
 ## Restore points
@@ -365,3 +365,22 @@ exercise admin and member views, chapter requests, changed stars, responsive
 layout, cancellation and recovery against local fixtures. The release tests
 also cover changed reviews and account changes before final confirmation.
 No production approval or publication was used for testing.
+
+## 2026-12-13 · Independent layout and chapter stars (Codex)
+
+A local Git bundle preserves the code at `7c22ad2`. The owner should check a
+recent database backup, run the current [layout](../supabase/ARRANGEMENTS_SETUP.md)
+and [chapter](../supabase/CHAPTER_OPTIONS_SETUP.md) installers and reload open
+editors. Both checks are in Setup status under Editing features.
+
+Saving an immutable option checks only the save version. Moving or clearing
+the star checks only the star version. A second writer changing the same
+thing must still refresh. Source checks, review and publication are unchanged.
+The previous event number becomes the initial save version. The sum of both
+counters orders the event history. Keep the upgraded functions during a UI
+rollback.
+
+Verified with the repository suite, two browser profiles and a temporary
+database upgraded from the previous installers with saved and starred options.
+Running the installers again preserved the new and existing records.
+Live verification follows owner installation.

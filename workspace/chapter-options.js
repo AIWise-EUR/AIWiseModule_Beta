@@ -135,7 +135,10 @@
         if (api.dirty() || !s.raw || localStorage.getItem(s.key)!==s.raw) throw Error('Draft changed. Reopen the chapter before sharing.');
         snapshot=await call('save',{basis:snapshot.basis,version:snapshot.version,request_id:crypto.randomUUID(),
           name:name.value.trim(),base:s.base,slots:s.saved,maps:s.layoutPlan?.maps || {}});
-        if (active()) name.value='';
+        if (active()) {
+          open.textContent=(snapshot.star?'★ ':'')+'Team options';
+          name.value='';
+        }
         return 'Saved as a new team option. The star is unchanged.';
       });
     };
@@ -158,7 +161,8 @@
       if (!el || !snapshot || busy || !active()) return;
       const {action,id}=el.dataset;
       if (action==='star') run(async()=>{
-        snapshot=await call('star',{basis:snapshot.basis,version:snapshot.version,request_id:crypto.randomUUID(),option_id:id||null});
+        snapshot=await call('star',{basis:snapshot.basis,version:snapshot.version,star_version:snapshot.star_version,
+          request_id:crypto.randomUUID(),option_id:id||null});
         open.textContent=(snapshot.star?'★ ':'')+'Team options';
         return 'Star updated. Use Refresh team preview in the Editor. Your browser draft is unchanged.';
       });

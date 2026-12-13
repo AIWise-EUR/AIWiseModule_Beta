@@ -69,9 +69,18 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  const expected=await cards(page);
  assert.equal(expected[3][1],'hidden');
  assert.equal(expected[0][1],'deleted');assert.equal(expected[2][0],'Team example');
- await page.click('#layout-open');await page.click('#layout-dialog [data-save]');
+ await page.click('#layout-open');
+ await page.waitForSelector('#layout-dialog [data-save]:enabled');
+ // The editor's open list survives a teammate moving the star.
+ await other.click('#layout-open');await other.click('#layout-dialog [data-star]');
+ await other.waitForSelector('#layout-dialog :text("Remove star")');
+ const first=await other.locator('[data-star]').first().getAttribute('data-star');
+ await other.click('#layout-dialog [data-close]');
+ await page.click('#layout-dialog [data-save]');
  await page.waitForFunction(()=>document.querySelectorAll('#layout-dialog [data-star]').length===2);
- await page.locator('#layout-dialog [data-star]').first().click();
+ assert.equal(await page.locator('#layout-dialog [data-star]').first().getAttribute('data-star'),first);
+ await page.locator('#layout-dialog [data-star]').last().click();
+ await page.waitForFunction(id=>document.querySelector('#layout-dialog [data-star]').dataset.star!==id,first);
  await page.waitForSelector('#layout-dialog :text("Remove star")');
  await other.click('#layout-open');
  await other.waitForSelector('#layout-dialog :text("Remove star")');

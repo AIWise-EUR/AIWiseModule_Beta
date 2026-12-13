@@ -1,5 +1,19 @@
 # Team layouts for AI-Wise Workspace
 
+## 2026-12-13 upgrade
+
+Run the current installer even if the previous version was installed. It
+preserves all options, stars and history. Reload open editor tabs afterwards.
+Check **Workspace → Setup status → Editing features → Team layouts**.
+Keep the upgraded functions in place. Older installers assume a single event
+counter and cannot safely append to the upgraded history.
+
+With two profiles viewing the same list, move the star in one and save a new
+option in the other. The save should succeed and keep the star. Reverse the
+order and check that an existing option can still be starred after a save.
+Two competing saves or two competing star changes still require the second
+person to refresh and review.
+
 The owner can run [ARRANGEMENTS_SETUP.sql](ARRANGEMENTS_SETUP.sql) in the AI_Wise
 Supabase SQL Editor after the wording setup. Check that a recent database backup
 is available first. Run the whole transaction once. It is safe to rerun.
@@ -28,7 +42,7 @@ Removing an item from a layout does not delete its source or its earlier version
    The team choice comes first. Loading requires confirmation and replaces the
    current chapter layout including edits on added parts. Export local work first
    if needed. Check Undo and Redo and refresh. Check the other language separately.
-3. Try to change the star from a stale list. Reopen the list to review the newer
+3. Try to move the star after another profile has moved it. Reopen the list to review the newer
    version. Verify that a nonmember cannot read or write options.
 4. Confirm that the wording closing preview and the student site are unchanged.
 

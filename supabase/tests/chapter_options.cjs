@@ -36,22 +36,33 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  assert.deepEqual(await call(a,save),first);
  await assert.rejects(()=>call(a,{...save,name:'Different'}),/already used/);
  await assert.rejects(()=>call(a,{...save,request_id:crypto.randomUUID()}),/Team options changed/);
- const star={...load,action:'star',basis:first.basis,version:1,request_id:crypto.randomUUID(),option_id:save.request_id};
+ const star={...load,action:'star',basis:first.basis,version:1,star_version:0,request_id:crypto.randomUUID(),option_id:save.request_id};
  await assert.rejects(()=>call(a,{...star,option_id:crypto.randomUUID()}),/Option unavailable/);
- await call(a,star);
- // A team member who is not an administrator lists, stars and saves too (decision 44).
- assert.equal((await call(b,load)).options.length,1);
- assert.equal((await call(b,{...star,version:2,request_id:crypto.randomUUID(),option_id:null})).star,null);
- assert.equal((await call(b,{...star,version:3,request_id:crypto.randomUUID()})).star,save.request_id);
- assert.equal((await call(b,{...save,version:4,request_id:crypto.randomUUID(),name:'Member copy'})).options.length,2);
- assert.deepEqual(await call(b,{...load,action:'status'}),{chapter_options:1,members:1});
+ const chosen=await call(a,star);
+ assert.equal(chosen.version,1);assert.equal(chosen.star_version,1);
+ assert.deepEqual(await call(a,star),chosen);
+ await assert.rejects(()=>call(b,{...star,request_id:crypto.randomUUID(),option_id:null}),/moved the star/);
+ await assert.rejects(()=>call(b,{...star,request_id:crypto.randomUUID(),star_version:undefined}),/Reload/);
+ // A team member with an older star can save without changing the team choice.
+ const second=await call(b,{...save,version:1,request_id:crypto.randomUUID(),name:'Member copy'});
+ assert.equal(second.options.length,2);assert.equal(second.version,2);
+ assert.equal(second.star,save.request_id);assert.equal(second.star_version,1);
+ // The new immutable option does not invalidate a choice made from the older list.
+ const clear={...star,star_version:1,request_id:crypto.randomUUID(),option_id:null};
+ const cleared=await call(b,clear);
+ assert.equal(cleared.star,null);assert.equal(cleared.version,2);assert.equal(cleared.star_version,2);
+ assert.deepEqual(await call(b,clear),cleared);
+ assert.equal((await call(b,{...star,star_version:2,request_id:crypto.randomUUID()})).star,save.request_id);
+ assert.deepEqual(await call(b,{...load,action:'status'}),{chapter_options:1,members:1,separate_stars:1});
  const preview={...load,action:'preview'};
  assert.deepEqual((await call(b,preview)).slots,copy);
  await assert.rejects(()=>call(pending,preview));
  assert.deepEqual(await call(b,{...preview,locale:'nl'}),{});
  await assert.rejects(()=>as(a,'select * from aiwise_private.chapter_events'));
  await db.exec('reset role');await db.exec(setup);
- assert.equal((await call(a,load)).star,save.request_id);
+ assert.deepEqual((await db.query('select version from aiwise_private.chapter_events order by version')).rows.map(r=>r.version),[1,2,3,4,5]);
+ const restored=await call(a,load);
+ assert.equal(restored.star,save.request_id);assert.equal(restored.version,2);assert.equal(restored.star_version,3);
  const c2={action:'load',scope:'dpas',chapter:'c2',locale:'en'};
  const snap=await call(a,c2),slots=structuredClone(course);
  slots['c2.examples'][0].title='Team title';

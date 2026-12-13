@@ -1,10 +1,21 @@
 # Team chapter options
 
-**2026-12-13:** run the installer again. Every active team member can now open the
-panels, save options and move the star (decision 44); before, only administrators
-could. Until it is run again, Setup status reports an earlier installer, and a team
-member sees "Administrator required" in Team options. Sending a chapter for review
-stays with administrators.
+## 2026-12-13 upgrade
+
+Run the current installer even if the previous version was installed. It
+preserves all options, stars and history. Reload open editor tabs afterwards.
+Check **Workspace → Setup status → Editing features → Team chapter options**.
+Keep the upgraded functions in place. Older installers assume a single event
+counter and cannot safely append to the upgraded history.
+
+With two profiles viewing the same list, move the star in one and save a new
+option in the other. The save should succeed and keep the star. Reverse the
+order and check that an existing option can still be starred after a save.
+Two competing saves or two competing star changes still require the second
+person to refresh and review.
+
+Active members and administrators can save options and move the star
+(decision 44). Only administrators can send a chapter for review.
 
 Use this installer after the existing bidirectional layout setup. Check for a completed
 database restore point before changing the project. Run the whole
@@ -31,7 +42,7 @@ is unavailable.
    draft is not replaced automatically. Load draft brings an option into
    the form. Save draft keeps that copy in this browser. Discard leaves
    the prior browser draft intact.
-5. Save an option from a stale list. Refresh after the conflict. Try a
+5. Save from a list made stale by another save. Refresh after the conflict. Try a
    different language and a different bachelor.
 6. In a team member profile that is not an administrator, open the same panel,
    save an option and move the star. A nonmember cannot read a preview.
