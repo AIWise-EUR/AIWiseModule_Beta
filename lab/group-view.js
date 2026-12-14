@@ -204,7 +204,7 @@
       model.all.forEach(item => { item.source = format(item.node, win); });
       if (window.AIWiseWorkspaceRecovery && !(await window.AIWiseWorkspaceRecovery.checkBase(state, model))) {
         state.model = null; frame.removeAttribute('data-loading'); modeSwitch.disabled = true;
-        say('Recovery paused: the source page changed. Open Tools to archive or discard local work and load the latest version.', true); return;
+        say('Recovery paused: the source page changed. Select Resume editing to reopen this chapter.', true); return;
       }
       state.model = model; more()?.begin(live.body); decorate(live);
       // What was done earlier in this visit is shown again by replaying the list. It is held in memory only.

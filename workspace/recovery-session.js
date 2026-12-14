@@ -31,8 +31,19 @@
         && entry[1].options.every(option => Number.isSafeInteger(option.id) && option.id > 0 && operations(option.ops)))) throw Error('Recovery copy has an unsupported format.');
     return data;
   }
+  // Shared edits have no owner. Bachelor edits are keyed by Bachelor, not course ID.
+  const applies = (op, chapter, bachelor) => op.chapter === chapter && (!op.who || op.who === bachelor);
+  function resetChapter(data, {chapter, language, course, bachelor}) {
+    const s = data.session;
+    const visit = s.visits.find(([lang]) => lang === language)[1];
+    visit.ops = visit.ops.filter(op => !applies(op, chapter, bachelor));
+    visit.scopes = visit.scopes.filter(([key]) => !key.startsWith(chapter + '||') && !key.startsWith(chapter + '|' + bachelor + '|'));
+    s.options = s.options.filter(([key]) => !key.startsWith(chapter + '|' + language + '|'));
+    delete data.base[language + '|' + course + '|' + chapter];
+    return data;
+  }
   // Unit tests can exercise validation without starting the browser host.
-  if (typeof module !== 'undefined' && module.exports) { module.exports = {decode, KEY}; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = {decode, KEY, resetChapter}; return; }
   const status = document.querySelector('#recovery-status');
   let lab, base = {}, original = null, lastRaw = null, timer, dirty = false, blocked = false, writable = false, ready = false, release;
   const say = (text, warning = false) => { status.textContent = text; status.dataset.warning = String(warning); };
@@ -76,14 +87,14 @@
     }
     try {
       lastRaw = localStorage.getItem(KEY);
-      const discard = document.querySelector("#recovery-discard");
-      if (discard) discard.disabled = false;
       if (lastRaw) {
         original = decode(lastRaw);
         if (!lab.state.registry.courses.some(course => course.bachelor + '.' + course.id === original.session.course)) throw Error('The recovered course is no longer in the registry.');
         base = {...original.base}; lab.session.restore(original.session);
         say('Restoring this browser’s recovery copy…');
       } else say('Ready · recovery copies stay in this browser');
+      const discard = document.querySelector('#recovery-discard');
+      if (discard) discard.disabled = false;
     } catch {
       pause('Recovery could not be opened safely. Export the original copy, or archive it and start fresh.');
       lab.state.mode = 'read'; document.querySelector('#lab-mode').disabled = true; return;
@@ -98,9 +109,16 @@
     const source = JSON.stringify(model.items.map(item => [item.id, item.base, item.example?.map(field => field.value)]));
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source)))].map(byte => byte.toString(16).padStart(2,'0')).join('');
     const saved = lab.session.capture();
-    const hasWork = state.ops.some(op => op.chapter === state.chapter) || saved.options.some(([id]) => id.startsWith(state.chapter + '|' + state.language + '|'));
+    const hasWork = state.ops.some(op => applies(op, state.chapter, lab.bachelor().id)) || saved.options.some(([id]) => id.startsWith(state.chapter + '|' + state.language + '|'));
     if (hasWork && base[key] && base[key] !== hash) {
-      pause('Recovery paused: this page changed since your last visit. Open Tools to archive or discard your local work and load the latest version.');
+      pause('Recovery paused. Choose how to reopen this chapter.');
+      conflict = target();
+      resolve.hidden = false;
+      for (const id of ['recovery-restart','recovery-discard']) {
+        const button = document.getElementById(id);
+        if (button) button.hidden = true;
+      }
+      confirmRestart('conflict');
       return false;
     }
     base[key] = hash; return true;
@@ -112,42 +130,65 @@
     const link = document.createElement('a'); link.href = url; link.download = 'aiwise-workspace-recovery-' + new Date().toISOString().slice(0,10) + '.json';
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  let conflict;
+  const target = () => {
+    const {chapter, language, course} = lab.state;
+    return {chapter, language, course, bachelor:lab.bachelor().id};
+  };
+  const resolve = document.createElement('button');
+  resolve.id = 'resolve-recovery'; resolve.hidden = true;
+  resolve.textContent = 'Resume editing';
+  document.querySelector('.workspace-recovery').after(resolve);
   const dialog = document.createElement('dialog'); dialog.className = 'lab-confirm';
+  dialog.id = 'recovery-choice';
   dialog.setAttribute('aria-labelledby','recovery-reset-title');
-  dialog.innerHTML = '<form method="dialog"><h2 id="recovery-reset-title"></h2><p></p><div class="lab-confirm-buttons"><button value="cancel" autofocus>Cancel</button><button value="restart">Archive and restart</button></div></form>';
+  dialog.setAttribute('aria-describedby','recovery-explanation');
+  dialog.innerHTML = '<form method="dialog"><h2 id="recovery-reset-title"></h2><p id="recovery-explanation"></p><div class="lab-confirm-buttons"><button value="restart">Archive and load latest</button><button value="discard">Discard and load latest</button><button value="cancel" autofocus>Cancel</button></div></form>';
   document.body.append(dialog);
   document.querySelector('#recovery-export').addEventListener('click', download);
-  const action = dialog.querySelector('[value="restart"]');
-  function confirmRestart(discard) {
-    dialog.querySelector('h2').textContent = discard ? 'Discard local work and load latest?' : 'Archive and start fresh?';
-    dialog.querySelector('p').textContent = discard
-      ? 'This permanently discards the active recovery copy for all chapters and languages in this browser, including local edits and bookmarks. No new archive will be made. Existing archives and team saves stay intact.'
-      : 'Your current recovery copy will be archived in this browser before the latest version opens. You can find it in Recovery archive.';
-    action.value = discard ? 'discard' : 'restart';
-    action.textContent = discard ? 'Discard and load latest' : 'Archive and restart';
+  function confirmRestart(choice) {
+    const area = conflict || target();
+    const label = area.chapter.toUpperCase() + ' · ' + (area.language === 'nl' ? 'Nederlands' : 'English');
+    dialog.querySelector('h2').textContent = conflict ? label + ' has changed' : 'Reload ' + label + '?';
+    dialog.querySelector('p').textContent = 'Reload only ' + label + '. This replaces local changes to shared content and ' + lab.bachelor().name +
+      ' examples. Other chapters, languages and bookmarks stay intact. ' +
+      (choice === 'restart' ? 'A copy will be kept in Recovery archive.' : 'Discarding cannot be undone.');
+    if (blocked && !conflict) {
+      dialog.querySelector('h2').textContent = 'Archive unreadable recovery copy?';
+      dialog.querySelector('p').textContent = 'The whole session will be kept in Recovery archive. This copy cannot be separated by chapter.';
+    }
+    dialog.querySelector('[value="restart"]').hidden = choice === 'discard';
+    dialog.querySelector('[value="discard"]').hidden = choice === 'restart';
     dialog.returnValue = '';
     dialog.showModal();
   }
-  document.querySelector('#recovery-restart').addEventListener('click', () => confirmRestart(false));
-  document.querySelector('#recovery-discard')?.addEventListener('click', () => confirmRestart(true));
+  resolve.onclick = () => confirmRestart('conflict');
+  document.querySelector('#recovery-restart').addEventListener('click', () => confirmRestart('restart'));
+  document.querySelector('#recovery-discard')?.addEventListener('click', () => confirmRestart('discard'));
   dialog.addEventListener('close', () => {
     if (!['restart','discard'].includes(dialog.returnValue)) return;
     if (!writable) { say('Close the other editor before starting fresh.', true); return; }
     try {
       const current = localStorage.getItem(KEY);
       if (current !== lastRaw) { pause('Recovery changed in another tab. Export this work before reloading.'); return; }
+      if (blocked && !conflict && dialog.returnValue !== 'restart') return;
+      const area = conflict || target();
+      const next = envelope();
+      next.base = {...next.base};
+      const raw = JSON.stringify(next);
       if (dialog.returnValue === 'restart') {
         if (current) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), current);
-        if (dirty && lab) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), JSON.stringify(envelope()));
+        if (dirty) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), raw);
       }
       const url = new URL(location.href);
-      const {chapter, course, language, mode} = lab.state;
-      url.searchParams.set('page', chapter);
-      url.searchParams.set('course', course);
-      url.searchParams.set('lang', language);
-      url.searchParams.set('mode', mode);
+      url.searchParams.set('page', area.chapter);
+      url.searchParams.set('course', area.course);
+      url.searchParams.set('lang', area.language);
+      url.searchParams.set('mode', lab.state.mode);
       history.replaceState(null, '', url);
-      localStorage.removeItem(KEY);
+      const updated = JSON.stringify(resetChapter(next,area));
+      decode(updated);
+      localStorage.setItem(KEY, updated);
       blocked = true; dirty = false; clearTimeout(timer);
       location.reload();
     } catch { say('Could not restart safely. Export your work first.', true); }

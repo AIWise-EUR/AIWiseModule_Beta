@@ -68,3 +68,8 @@
  #field-dialog[open]{transition:opacity .28s,transform .28s}
  @starting-style{#field-dialog[open]{opacity:0;transform:translateY(8px)}}
 }
+
+#resolve-recovery{position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:50;border:0;border-radius:999px;padding:11px 22px;background:var(--dark);color:white;box-shadow:var(--float);cursor:pointer}
+#recovery-choice .lab-confirm-buttons{grid-template-columns:1fr}
+#recovery-choice button[value="restart"]{background:var(--dark);color:white}
+#recovery-choice button[hidden],#recovery-menu button[hidden]{display:none}
