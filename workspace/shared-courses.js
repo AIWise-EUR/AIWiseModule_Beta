@@ -4,6 +4,10 @@
   let revision = 0, refreshPromise;
   const auth = () => window.AIWiseAuth.snapshot();
   const messages = {
+    scope_exists: 'That ID is already in use. Choose a different ID for the new example group.',
+    examples_setup: 'Ask an administrator to install course registration and update workspace-courses.',
+    source_unavailable: 'The example group could not be prepared. Check the ID and the English and Dutch source examples.',
+    activation_pending: 'Course files saved. Choose Refresh shared list to finish setting up examples before opening the editor.',
     setup_required: 'Shared course registration needs server setup. Ask the administrator to deploy workspace-courses. Your details are still here.',
     administrator_required: 'An active administrator account is required to register courses.',
     sign_in_required: 'Sign in again before registering this course.',
@@ -45,5 +49,5 @@
     const next = state.status === 'member' && state.role === 'admin' ? state.user?.id || '' : '';
     if (next !== identity) { revision++; identity = next; refreshPromise = null; }
   });
-  window.AIWiseSharedCourses = Object.freeze({refresh, save: (action, course, sha) => call({action, course, expected_sha: sha})});
+  window.AIWiseSharedCourses = Object.freeze({refresh, save: (action, course, sha, examples) => call({action, course, expected_sha: sha, ...examples})});
 })();

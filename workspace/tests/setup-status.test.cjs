@@ -17,7 +17,7 @@ function healthy(overrides={}){
   rpc:{workspace_page_versions:{page_versions:1,separate_stars:1,home:1},workspace_wording_closing:{closing:1,overlay:true},workspace_wording:{wording_options:1,revisions:1,stars:1,keys:1,installer:2,home:1},workspace_studio_capabilities:{blocks:1,sat_phases:1,approval_merge:1,example_boxes:1,bidirectional_layout:1},workspace_github_status:true,workspace_release_status:true},
   rows:{workspace_content_scopes:[{id:'common',kind:'common',name:'Common',retired:false},...registry.bachelors.map(b=>({id:b.id,kind:'bachelor',name:b.name,retired:false}))],
    workspace_content_sources:[...areas,'common/home'].flatMap(a=>['en','nl'].map(locale=>{const [course,chapter]=a.split('/');return {course,chapter,locale};})),workspace_github_jobs:[]},
-  invoke:{'workspace-courses':{ok:true,capability:'workspace-courses-v1'}},
+  invoke:{'workspace-courses':{ok:true,capability:'workspace-courses-v1',examples:true}},
   json:url=>url.includes('/actions/runs')?{workflow_runs:[{id:7,name:'pages build and deployment',status:'completed',conclusion:'success'}]}:{sha:'a'.repeat(40)},
   ...overrides};
  const answer=(group,name)=>{const v=data[group][name];if(v instanceof Error||v?.code||v?.status||v?.context)throw v;return v;};

@@ -28,6 +28,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await as('select workspace_apply_content_approval($1,1,$2,$3,$4,$5,$6)',[id,context.release,context.latest,[],next,'Reviewed translation']);
  assert.equal((await owner('select status from workspace_submissions where id=$1',[id]))[0].status,'approved');
  const registry=JSON.parse(fs.readFileSync(path.join(root,'common/courses/registry.json')));
+ for(const f of migrations.filter(f=>f>repair))await db.exec(fs.readFileSync(path.join(dir,f),'utf8'));
  const general=JSON.parse(fs.readFileSync(path.join(root,'course-specific/general/general.json')));
  await db.exec('reset role');
  await db.exec(fs.readFileSync(path.join(dir,'20261214000000_general_orientation.sql'),'utf8'));
@@ -39,7 +40,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   for(const [key,value] of Object.entries(row.slots))assert.deepEqual(value,key.split('.').reduce((v,k)=>v[k],content));
  }
  const scopes=await owner("select id,name from workspace_content_scopes where kind='bachelor' and not retired order by id");
- assert.deepEqual(scopes,registry.bachelors.map(b=>({id:b.id,name:b.name})).sort((a,b)=>a.id.localeCompare(b.id)));
+ assert.deepEqual(scopes,registry.bachelors.filter(b=>!b.ticket).map(b=>({id:b.id,name:b.name})).sort((a,b)=>a.id.localeCompare(b.id)));
  const rows=await owner("select chapter,locale,slots from workspace_content_sources where course='dpas' order by chapter,locale");assert.equal(rows.length,4);
  const content=JSON.parse(fs.readFileSync(path.join(root,'course-specific/dpas/dpas.json')));
  for(const row of rows){for(const [key,value]of Object.entries(row.slots))assert.deepEqual(value,key.split('.').reduce((v,k)=>v[k],content));assert.equal((await owner('select workspace_valid_content($1,$1) v',[row.slots]))[0].v,true);}
@@ -56,5 +57,25 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await db.exec('set role anon');assert.deepEqual((await db.query('select workspace_studio_capabilities() c')).rows[0].c,{blocks:1,sat_phases:1,approval_merge:1});
  await assert.rejects(db.query("update workspace_content_scopes set name='Changed' where id='dpas'"),/permission denied/);
  await assert.rejects(db.query('select workspace_prepare_content_approval($1,1)',[id]),/permission denied/);
+ const request=async payload=>(await as('select workspace_register_examples($1) r',[payload]))[0].r;
+ const fresh={action:'prepare',mode:'independent',id:'new-demo',title:'Demo',source:'general'};
+ await assert.rejects(db.query('select workspace_register_examples($1)',[fresh]),/permission denied/);
+ const prepared=await request(fresh);
+ assert.equal(prepared.rows.length,4);
+ assert.equal((await owner("select count(*)::int n from workspace_content_scopes where id='new-demo'"))[0].n,0);
+ assert.ok((await request({action:'status'})).pending.includes(prepared.ticket));
+ const activate={action:'activate',id:fresh.id,ticket:prepared.ticket};
+ await assert.rejects(request({...activate,id:'dpas'}));
+ for(let i=0;i<2;i++)assert.equal((await request(activate)).active,true);
+ assert.equal((await owner("select count(*)::int n from workspace_content_sources where course='new-demo'"))[0].n,4);
+ await assert.rejects(request(fresh),/occupied/);
+ const copy=await request({...fresh,id:'new-copy',source:'dpas',mode:'copy'});
+ assert.equal(copy.rows.length,4);
+ for(const row of copy.rows){
+  const actual=(await owner('select coalesce(b.slots,s.slots) slots from workspace_content_sources s left join workspace_beta_content b using(course,chapter,locale) where s.course=$1 and s.locale=$2 and s.chapter=$3',['dpas',row.locale,row.chapter]))[0];
+  assert.deepEqual(row.slots,actual.slots);
+ }
+ await owner("update workspace_members set role='member' where user_id=$1",[admin]);
+ await assert.rejects(request({action:'activate',id:'new-copy',ticket:copy.ticket}),/Administrator required/);
  await db.close();console.log('PASS full migration readiness: SAT regression, all capability flags, NL approval, DPAS sources/approval, General EN/NL sources, grants, repeat-safe preservation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

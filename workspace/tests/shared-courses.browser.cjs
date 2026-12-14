@@ -15,11 +15,16 @@ const server = http.createServer(async (req, res) => {
     if (body.action !== 'load') {
       if (mode === 'conflict') { res.writeHead(409).end(JSON.stringify({code:'registry_conflict'}));return; }
       assert.equal(body.expected_sha, sha);
+      if(body.action==='provision'){
+        assert.equal(body.course.bachelor,body.course.id);
+        assert.equal(body.source,body.mode==='copy'?'psychology':'general');
+        registry.bachelors.push({id:body.course.id,name:body.title,content:'course-specific/registered/demo.json',aliases:[]});
+      }
       const existing = registry.courses.find(c=>c.bachelor===body.course.bachelor&&c.id===body.course.id);
       if (existing) Object.assign(existing, body.course); else registry.courses.push(body.course);
       sha = 'b'.repeat(40); writes++;
     }
-    res.end(JSON.stringify({ok:true,capability:'workspace-courses-v1',sha,commit:body.action==='load'?null:'c'.repeat(40),registry}));return;
+    res.end(JSON.stringify({ok:true,capability:'workspace-courses-v1',examples:true,sha,commit:body.action==='load'?null:'c'.repeat(40),registry}));return;
   }
   if (p === '/workspace/tutorials.js') {res.setHeader('Content-Type','text/javascript');res.end('window.AIWiseGuides={show:()=>{},mount:()=>{}};');return;}
   if (p === '/workspace/auth.js' || p === '/workspace/supabase-connection.js') {res.setHeader('Content-Type','text/javascript');res.end(p.endsWith('/auth.js')?auth:backend);return;}
@@ -73,12 +78,28 @@ const server = http.createServer(async (req, res) => {
     await page.waitForFunction(()=>document.getElementById('course-save') && !document.getElementById('course-save').disabled);
     assert.equal(await page.locator('#course-name').inputValue(),'Test Skills');assert.equal(await page.locator('#course-id').inputValue(),'test-skills');assert.equal(await page.locator('#course-bachelor').isDisabled(),true);
     await page.locator('#course-name').fill('Updated test skills');await page.locator('#course-save').click();await page.getByRole('heading',{name:'Shared names saved'}).waitFor();assert.equal(writes,2);
+    for(const option of ['independent','copy']) {
+      await page.evaluate(()=>location.hash='#courses/new');
+      await page.waitForSelector('#course-save:enabled');
+      await page.selectOption('#example-mode',option);
+      assert.equal(await page.isVisible('#course-bachelor'),option==='copy');
+      if(option==='copy')await page.selectOption('#course-bachelor','psychology');
+      await page.fill('#example-title','Example '+option);
+      await page.fill('#course-id','demo-'+option);
+      await page.fill('#course-name','Demo '+option);
+      await page.fill('#course-short','Demo');
+      await page.click('#course-save');
+      await page.getByRole('heading',{name:'Course registered with team'}).waitFor();
+      assert.match(await page.getByRole('link',{name:'Open editor',exact:true}).getAttribute('href'),new RegExp('demo-'+option+'[.]demo-'+option));
+      await page.evaluate(()=>location.hash='#courses');
+      await page.waitForSelector('.course-add');
+    }
     mode='missing';await page.evaluate(()=>location.hash='#courses/new');
     await page.waitForFunction(()=>document.getElementById('course-message')?.textContent.includes('deploy workspace-courses'));
     assert.equal(await page.locator('#course-save').isDisabled(),true);
     await page.locator('#course-name').fill('Keep this input');await page.locator('#course-refresh').click();
     await page.waitForFunction(()=>!document.getElementById('course-refresh').disabled);assert.equal(await page.locator('#course-name').inputValue(),'Keep this input');
-    assert.equal(writes,2);assert.deepEqual(errors,[]);
+    assert.equal(writes,4);assert.deepEqual(errors,[]);
     console.log('PASS shared courses: validation, conflict, legacy preservation, two-account Studio discovery, name editing, missing deployment');
   } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

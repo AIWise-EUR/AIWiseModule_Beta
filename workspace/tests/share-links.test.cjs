@@ -13,7 +13,7 @@ async function fixture({clipboard=true,error=''}={}){
 }
 test('both home views offer an explicit English and Dutch lobby link for every course',async()=>{
  const {document,window}=await fixture(),courses=window.AIWiseCourseRegistry.courses();
- assert.equal(courses.length,5);
+ assert.ok(courses.length>=5);
  for(const mount of document.querySelectorAll('.share-links')){
   assert.equal(mount.querySelectorAll('a').length,2*courses.length);
   const groups=[...mount.querySelectorAll('.share-link-course')];

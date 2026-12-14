@@ -15,6 +15,27 @@ function setup(options = {}) {
     const u = new URL(url), method = init.method || 'GET'; state.calls.push(method + ' ' + u.pathname);
     if (u.pathname === '/auth/v1/user') return json(options.invalidAuth ? {} : {id: 'account', is_anonymous: !!options.anonymous}, options.invalidAuth ? 401 : 200);
     if (u.pathname === '/rest/v1/rpc/workspace_role') return json(options.role || (options.revoke && state.roles++ ? 'member' : 'admin'));
+    if(u.pathname==='/rest/v1/rpc/workspace_register_examples'){
+      const input=JSON.parse(init.body).p_request;
+      if(input.action==='status')return json({version:1,pending:state.pending?[state.ticket]:[]});
+      if(input.action==='activate'){
+        assert.equal(input.ticket,state.ticket);
+        if(options.interrupt){options.interrupt=false;return json({},503);}
+        state.pending=false;return json({active:true});
+      }
+      state.ticket=crypto.randomUUID();state.pending=true;
+      const rows=['en','nl'].flatMap(locale=>['c2','c3'].map(chapter=>({locale,chapter,slots:{[chapter+'.examples']:[{title:locale}]}})));
+      return json({ticket:state.ticket,rows});
+    }
+    if(u.pathname.endsWith('/commits/development'))return json({sha:C,commit:{tree:{sha:A}}});
+    if(u.pathname.endsWith('/git/blobs')){state.next=JSON.parse(JSON.parse(init.body).content);return json({sha:B});}
+    if(u.pathname.endsWith('/git/trees')){state.tree=JSON.parse(init.body).tree;return json({sha:C});}
+    if(u.pathname.endsWith('/git/commits'))return json({sha:B});
+    if(u.pathname.endsWith('/git/refs/heads/development')){
+      assert.equal(JSON.parse(init.body).force,false);
+      if(options.conflict)return json({},422);
+      state.registry=state.next;state.writes.push(state.tree);state.sha=B;return json({object:{sha:B}});
+    }
     if (u.pathname === '/orgs/AIWise-EUR/installation') return json({id: 12, account: {login: 'AIWise-EUR', type: 'Organization'}, permissions: {contents: 'write'}});
     if (u.pathname === '/app/installations/12/access_tokens') {
       assert.deepEqual(JSON.parse(init.body), {repositories: ['AIWiseModule_Beta'], permissions: {contents: 'write'}});
@@ -100,4 +121,29 @@ test('uncertain response can be retried without another commit', async () => {
   assert.equal((await call({action: 'create', expected_sha: A, course})).status, 503);
   assert.equal((await call({action: 'create', expected_sha: A, course})).status, 200);
   assert.equal(state.writes.length, 1);
+});
+
+const provision={action:'provision',expected_sha:A,source:'general',mode:'independent',title:'Demo',course:{...course,bachelor:course.id}};
+test('independent and copied examples use one commit, no duplicate after retry',async()=>{
+ for(const input of [provision,{...provision,mode:'copy',source:'psychology'}]){
+  const {call,state}=setup();
+  assert.equal((await call(input)).status,200);
+  assert.equal(state.pending,false);
+  assert.equal(state.tree[0].path,'common/courses/registry.json');
+  assert.equal(state.tree[1].path,state.registry.bachelors.at(-1).content);
+  assert.equal(JSON.parse(state.tree[1].content).nl.c2.examples[0].title,'nl');
+  assert.equal((await call(input)).status,200);
+  assert.equal(state.writes.length,1);
+ }
+});
+test('uncommitted examples stay private and Refresh repairs interrupted activation',async()=>{
+ const collision=setup({conflict:true});
+ assert.equal((await collision.call(provision)).status,409);
+ assert.equal(collision.state.pending,true);
+ assert.deepEqual(collision.state.registry,fixture);
+ const interrupted=setup({interrupt:true});
+ assert.equal((await interrupted.call(provision)).body.code,'activation_pending');
+ assert.equal((await interrupted.call({action:'load'})).body.examples,true);
+ assert.equal(interrupted.state.pending,false);
+ assert.equal(interrupted.state.writes.length,1);
 });

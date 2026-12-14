@@ -1,6 +1,6 @@
 # Shared course registration
 
-Prepared 2026-11-02. **Owner deployment required; no SQL to run.**
+Updated 2026-12-14. **Owner installation required once for independent examples.**
 
 The Workspace now registers a course in `common/courses/registry.json` on
 `AIWise-EUR/AIWiseModule_Beta` → `development`. Content Studio reads that same list.
@@ -9,8 +9,10 @@ are retained byte-for-byte and can be registered with a chosen bachelor.
 
 ## Apply in the Supabase Dashboard
 
-1. Open project `cvcvdiohckwgpgoxibia` → **Edge Functions** → create a function
-   using the editor. Name it exactly **`workspace-courses`** (lowercase).
+1. In the Workspace SQL Editor run [General](migrations/20261214000000_general_orientation.sql)
+   followed by [course registration](migrations/20261214010000_course_registration.sql).
+   Both are repeat-safe. Open **Edge Functions → workspace-courses** in the same project.
+   Update the existing function in place.
 2. Replace `index.ts` with the complete contents of
    [`functions/workspace-courses/index.ts`](functions/workspace-courses/index.ts).
    The file is self-contained; no extra imports or SQL migrations are needed.
@@ -38,17 +40,32 @@ Then, as an active Workspace administrator:
    course chooser catches up when that deployment completes. Publishing to the
    student site remains a separate, existing release operation.
 
-**DPAS's bachelor has not been confirmed.** The existing bachelors are Psychology
-and Pedagogical Sciences. Do not choose one merely to pass validation. If DPAS
-needs another bachelor, first set up its content files and database content scope;
-this function deliberately cannot create arbitrary scopes or course overrides.
+## Registering a course
+
+Choose **Courses → Add course** with an active administrator account.
+
+- **Share existing examples** links to the selected group. Later edits apply to that group.
+- **Start with independent examples** seeds both languages from the General baseline.
+- **Copy existing examples** takes the selected group's approved C2/C3 content in
+  each language, falling back to the source where there is no approved row.
+  No reviewer information, private drafts, stars or approval history are copied.
+
+For the last two options give the new group a name and choose a globally unused
+course ID. The ID also identifies the new group. Future courses can share it.
+Common chapters remain shared. Copying examples does not copy activity pages
+or change the home layout. Check **Setup status → Add course service** after deployment.
 
 ## Safety and troubleshooting
 
 - The server checks the bearer token with Auth and the current `workspace_role()`
   before reading and again immediately before a write. Only active admins qualify.
-- Only one fixed JSON path and branch can be written. Requests cannot choose a
-  repository, path, commit author, content source or arbitrary registry properties.
+- The function writes to development. Independent examples are staged privately.
+  The registry and the generated file under `course-specific/registered/` are
+  committed together with a non-force Git update. Only then does the database
+  activate the four source rows in one transaction.
+- If activation is interrupted, use **Refresh shared list** as an administrator.
+  This retries only tickets in the committed registry. Failed GitHub writes leave
+  inactive staging records, never additional live scopes.
 - A registry SHA prevents concurrent overwrites. On conflict refresh, review the
   still-filled fields and save again. Names can change; bachelor and ID stay fixed.
 - A retry with identical existing course details succeeds without another commit.
@@ -67,6 +84,4 @@ Local server tests cover authorization/revocation, allowed path/branch, input
 validation, cross-account reads, name updates preserving metadata, stale writes,
 conflicts and lost-response retries. Browser fixtures use two isolated sessions
 against a simulated server; they do not register test courses in the live project.
-The function is deployed (it rejects unsigned calls, checked 2026-11-30). Live
-authenticated registration still awaits first use with the
-course's confirmed bachelor.
+The previous service was deployed. The expanded service still needs owner installation and a signed-in live check.

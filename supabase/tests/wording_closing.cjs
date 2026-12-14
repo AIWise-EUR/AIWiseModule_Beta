@@ -7,6 +7,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
  const root=path.resolve(__dirname,'../..');for(const f of fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8'));
+ await require('./registered-examples.js')(db,root);
  const approval=(await db.query("select pg_get_functiondef('aiwise_private.approve_release(uuid)'::regprocedure) definition")).rows[0].definition;assert.match(approval,/delete from aiwise_private\.beta_draft_checks where updated_at <= stamp/i,'publication cleanup must include a cutoff predicate for safe-update protection');assert.doesNotMatch(approval,/delete from aiwise_private\.beta_draft_checks\s*;/i);
  const admin='11111111-1111-4111-8111-111111111111',member='22222222-2222-4222-8222-222222222222',legacy=crypto.randomUUID();
  for(const u of [admin,member])await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[u,u+'@example.test']);

@@ -92,7 +92,7 @@
   function dirty() { return !!form && values() !== initial; }
   function canLeave() { if (saving) return false; return !dirty() || window.confirm('Leave without saving these course details?'); }
   function dispose() { generation++; form = null; initial = ''; snapshot = null; saving = false; }
-  const sharedNote = '<p>Register a course in the team list and connect it to its bachelor’s examples. Examples are shared by all courses in that bachelor. Student publication is a separate step.</p>';
+  const sharedNote = '<p>Choose how to manage C2 and C3 examples. All courses use the same common chapters. Students see changes after publication.</p>';
   const refreshToolbar = () => '<div class="toolbar"><button id="shared-courses-refresh" class="button" type="button">Refresh shared list</button><span id="shared-courses-status" role="status"></span></div>';
   function mountRefresh(updated) {
     const button = document.getElementById('shared-courses-refresh'), status = document.getElementById('shared-courses-status');
@@ -123,16 +123,53 @@
       const registered = !!course.connected, token = ++generation;
       snapshot = read().raw;
       let sha = '', loaded = false;
-      const options = () => '<option value="">Select bachelor…</option>' + registry.bachelors().map(b => `<option value="${esc(b.id)}" ${b.id === course.bachelor ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+      const options = () => '<option value="">Select group…</option>' + registry.bachelors().map(b => `<option value="${esc(b.id)}" ${b.id === course.bachelor ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+      const exampleFields = isNew ? `
+        <label for="example-mode">C2 and C3 examples</label>
+        <select id="example-mode" name="mode" aria-describedby="example-help">
+          <option value="share">Share existing examples</option>
+          <option value="independent">Start with independent examples</option>
+          <option value="copy">Copy existing examples</option>
+        </select>
+        <p id="example-help"></p>
+        <div id="example-group" hidden>
+          <label for="example-title">New group name</label>
+          <input id="example-title" name="title" maxlength="80" disabled>
+          <p>This name appears in the course menu. The course ID also identifies the new group.</p>
+        </div>` : '';
       shell(null, registered ? 'Edit course' : isNew ? 'Add course' : 'Register course with team', sharedNote + (!isNew && !registered ? '<p>Your existing browser copy will be preserved.</p>' : ''),
-        `<form id="course-form" class="card course-form" novalidate><label for="course-bachelor">Bachelor</label><select id="course-bachelor" name="bachelor" required ${registered ? 'disabled' : ''} aria-describedby="course-bachelor-help">${options()}</select><p id="course-bachelor-help">Choose the course’s actual bachelor. If it is missing, ask the administrator to set up that bachelor first.</p><label for="course-id">Course ID</label><input id="course-id" name="id" value="${esc(course.slug || course.id)}" required maxlength="40" ${registered ? 'readonly' : ''} aria-describedby="course-id-help"><p id="course-id-help">Lowercase letters, numbers, and hyphens; start with a letter. For example: dpas-skills. Bachelor and ID stay fixed after registration.</p><label for="course-short">Short name</label><input id="course-short" name="short_name" value="${esc(course.short_name)}" required maxlength="40" placeholder="e.g. Skills"><label for="course-name">Full course name</label><input id="course-name" name="full_name" value="${esc(course.name || course.full_name)}" required maxlength="160" placeholder="e.g. DPAS - B1 - 1.1 Skills"><p id="course-message" role="status" aria-live="polite"></p><div class="toolbar"><button id="course-save" type="submit" class="button primary" disabled>${registered ? 'Save shared names' : 'Register with team'}</button><button id="course-refresh" type="button" class="button">Refresh shared list</button><a class="button" href="#courses${isNew ? '' : '/' + course.id}">Cancel</a></div></form>`, false);
+        `<form id="course-form" class="card course-form" novalidate>${exampleFields}<div id="example-source"><label for="course-bachelor">Example group</label><select id="course-bachelor" name="bachelor" required ${registered ? 'disabled' : ''} aria-describedby="course-bachelor-help">${options()}</select><p id="course-bachelor-help">Select the group that supplies the examples.</p></div><label for="course-id">Course ID</label><input id="course-id" name="id" value="${esc(course.slug || course.id)}" required maxlength="40" ${registered ? 'readonly' : ''} aria-describedby="course-id-help"><p id="course-id-help">Lowercase letters, numbers, and hyphens; start with a letter. For example: dpas-skills. Bachelor and ID stay fixed after registration.</p><label for="course-short">Short name</label><input id="course-short" name="short_name" value="${esc(course.short_name)}" required maxlength="40" placeholder="e.g. Skills"><label for="course-name">Full course name</label><input id="course-name" name="full_name" value="${esc(course.name || course.full_name)}" required maxlength="160" placeholder="e.g. DPAS - B1 - 1.1 Skills"><p id="course-message" role="status" aria-live="polite"></p><div class="toolbar"><button id="course-save" type="submit" class="button primary" disabled>${registered ? 'Save shared names' : 'Register with team'}</button><button id="course-refresh" type="button" class="button">Refresh shared list</button><a class="button" href="#courses${isNew ? '' : '/' + course.id}">Cancel</a></div></form>`, false);
       form = document.getElementById('course-form'); initial = values();
       const activeForm = form, message = document.getElementById('course-message'), save = document.getElementById('course-save'), refresh = document.getElementById('course-refresh');
+      const mode = activeForm.querySelector('#example-mode'), group = activeForm.querySelector('#example-title');
+      let provisionReady = false;
+      function syncMode() {
+        if (!mode) return;
+        const independent = mode.value === 'independent', shared = mode.value === 'share';
+        activeForm.querySelector('#example-source').hidden = independent;
+        activeForm.querySelector('#course-bachelor').disabled = independent || saving;
+        activeForm.querySelector('#example-group').hidden = shared;
+        group.disabled = shared;
+        activeForm.querySelector('#example-help').textContent = shared
+          ? 'Changes to examples apply to every course in the selected group.'
+          : independent ? 'Start with the General examples in English and Dutch. Your edits stay in the new group.'
+          : 'Copy approved examples in English and Dutch once. Where approval is pending, use the original examples. Drafts and stars stay behind.';
+        save.disabled = saving || !loaded || (!shared && !provisionReady);
+      }
+      if (mode) {
+        mode.onchange = () => {
+          syncMode();
+          message.textContent = mode.value !== 'share' && !provisionReady
+            ? 'Independent examples need the course registration SQL and the updated workspace-courses service.' : '';
+        };
+        syncMode();
+        initial = values();
+      }
       const current = () => token === generation && form === activeForm && activeForm.isConnected;
       const setError = error => {
         message.textContent = error.message;
         activeForm.querySelectorAll('[aria-invalid]').forEach(n => n.removeAttribute('aria-invalid'));
-        const ids = {bachelor:'course-bachelor', id:'course-id', short_name:'course-short', name:'course-name'};
+        const ids = {title:'example-title', bachelor:'course-bachelor', id:'course-id', short_name:'course-short', name:'course-name'};
         if (ids[error.field]) { const input = document.getElementById(ids[error.field]); input.setAttribute('aria-invalid', 'true'); input.focus(); }
       };
       refresh.onclick = async () => {
@@ -141,7 +178,7 @@
         try {
           const result = await window.AIWiseSharedCourses.refresh();
           if (!current()) return;
-          loadError = ''; sha = result.sha; loaded = true;
+          loadError = ''; sha = result.sha; loaded = true; provisionReady = result.examples === true;
           const selection = document.getElementById('course-bachelor');
           const chosen = selection.value; selection.innerHTML = options(); selection.value = chosen;
           const latest = registered && registry.course(course.id);
@@ -150,9 +187,9 @@
             document.getElementById('course-short').value = latest.short_name;
             document.getElementById('course-name').value = latest.name; initial = values();
           }
-          message.textContent = 'Shared list loaded. Review your bachelor and course names before saving.';
+          message.textContent = 'Shared list loaded. Review your example group and course names before saving.';
         } catch (error) { if (current()) setError(error); }
-        finally { if (current()) { refresh.disabled = false; save.disabled = !loaded; } }
+        finally { if (current()) { refresh.disabled = false; save.disabled = !loaded; syncMode(); } }
       };
       activeForm.addEventListener('submit', async event => {
         event.preventDefault();
@@ -162,15 +199,22 @@
           Object.keys(input).forEach(k => { input[k] = input[k].trim(); });
           input.bachelor = registered ? course.bachelor : input.bachelor;
           const invalid = (text, field) => { throw Object.assign(Error(text), {field}); };
-          if (!registry.bachelors().some(b => b.id === input.bachelor)) invalid('Select the bachelor this course belongs to.', 'bachelor');
+          const provision = isNew && input.mode !== 'share';
+          if (provision && !provisionReady) throw Error('Independent examples need server setup.');
+          if (provision && !input.title) invalid('Enter a name for the new group.', 'title');
+          if (input.mode === 'independent') input.bachelor = 'general';
+          if (!registry.bachelors().some(b => b.id === input.bachelor)) invalid('Select an example group.', 'bachelor');
           if (!/^[a-z][a-z0-9-]{0,39}$/.test(input.id) || ['new','edit','common','constructor','prototype'].includes(input.id)) invalid('Course ID: use lowercase letters, numbers and hyphens, starting with a letter. Example: dpas-skills.', 'id');
           if (!input.short_name || input.short_name.length > 40 || /[\u0000-\u001f\u007f]/.test(input.short_name)) invalid('Enter a short name using 1–40 characters.', 'short_name');
           if (!input.full_name || input.full_name.length > 160 || /[\u0000-\u001f\u007f]/.test(input.full_name)) invalid('Enter a full course name using 1–160 characters.', 'name');
           if (read().raw !== snapshot) throw Error('Browser course information changed in another tab. Your inputs are preserved; copy them before reopening this form.');
           if (registered && input.id !== course.slug) throw Error('The course ID cannot be changed.');
+          const examples = provision ? {mode:input.mode,source:input.bachelor,title:input.title} : undefined;
+          if (provision) input.bachelor = input.id;
+          if (mode) mode.disabled = true;
           saving = true; save.disabled = true; refresh.disabled = true; activeForm.querySelectorAll('input').forEach(n => n.readOnly = true); document.getElementById('course-bachelor').disabled = true; message.textContent = 'Saving to the team course list…';
           const payload = {bachelor:input.bachelor, id:input.id, short_name:input.short_name, name:input.full_name};
-          const result = await window.AIWiseSharedCourses.save(registered ? 'update' : 'create', payload, sha);
+          const result = await window.AIWiseSharedCourses.save(provision ? 'provision' : registered ? 'update' : 'create', payload, sha, examples);
           if (!current()) return;
           const registeredId = input.bachelor + '.' + input.id;
           if (!isNew && !registered && read().raw === snapshot) {
@@ -186,12 +230,12 @@
           const hub = document.createElement('a'); hub.className = 'button'; hub.href = '#courses/' + registeredId; hub.textContent = 'Open course';
           activeForm.replaceChildren();
           const heading = document.createElement('h2'); heading.textContent = registered ? 'Shared names saved' : 'Course registered with team';
-          const note = document.createElement('p'); note.textContent = 'Open the editor after deployment to see this course and its bachelor’s examples. The student site changes only after a separate publish.';
+          const note = document.createElement('p'); note.textContent = 'Open the editor after deployment to see this course and its examples. The student site changes only after a separate publish.';
           const actions = document.createElement('div'); actions.className = 'toolbar'; actions.append(link, hub); activeForm.append(heading, note, actions); initial = values();
           if (result.commit) { const commit = document.createElement('a'); commit.href = 'https://github.com/AIWise-EUR/AIWiseModule_Beta/commit/' + result.commit; commit.textContent = 'View saved change ↗'; commit.target = '_blank'; commit.rel = 'noopener noreferrer'; actions.append(commit); }
           window.dispatchEvent(new Event('aiwise:courses-changed'));
         } catch (error) { if (current()) setError(error); }
-        finally { if (current()) { saving = false; save.disabled = !loaded; refresh.disabled = false; if (document.getElementById('course-bachelor')) { document.getElementById('course-bachelor').disabled = registered; activeForm.querySelectorAll('input').forEach(n => n.readOnly = registered && n.name === 'id'); } } }
+        finally { if (current()) { saving = false; save.disabled = !loaded; refresh.disabled = false; if (document.getElementById('course-bachelor')) { document.getElementById('course-bachelor').disabled = registered; if (mode) mode.disabled = false; syncMode(); activeForm.querySelectorAll('input').forEach(n => n.readOnly = registered && n.name === 'id'); } } }
       });
       refresh.click();
       return;

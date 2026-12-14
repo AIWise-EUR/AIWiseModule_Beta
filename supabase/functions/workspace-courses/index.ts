@@ -35,6 +35,25 @@ function validateRegistry(raw: any) {
   }
   return raw;
 }
+// Rebuild nested renderer data from the same four validated rows the DB activates.
+export function exampleFile(rows: any[], course: Course) {
+  const data: any = {course:{id:course.bachelor,short_name:course.short_name,full_name:course.name},nl:{}};
+  if (!Array.isArray(rows) || rows.length !== 4) throw new CourseError('source_unavailable');
+  for (const {chapter,locale,slots} of rows) {
+    const root = locale === 'nl' ? data.nl : data;
+    if (!['en','nl'].includes(locale) || !['c2','c3'].includes(chapter) || root[chapter]) throw new CourseError('source_unavailable');
+    root[chapter] = {};
+    for (const [key,value] of Object.entries(slots)) {
+      if (key === '_studio') { (root._studio ??= {})[chapter] = value; continue; }
+      const path = key.split('.');
+      if (path.length < 2 || path[0] !== chapter || path.some(k=>!/^[a-z][a-z0-9_]*$/.test(k) || reserved.has(k))) throw new CourseError('source_unavailable');
+      let parent = root;
+      for (const k of path.slice(0,-1)) parent = parent[k] ??= {};
+      parent[path.at(-1)!] = value;
+    }
+  }
+  return JSON.stringify(data,null,2)+'\n';
+}
 export function createHandler(deps: Dependencies) {
   async function request(url: string, init: RequestInit = {}) {
     try { return await deps.fetch(url, {...init, redirect: 'error', signal: AbortSignal.timeout(10000)}); }
@@ -72,9 +91,9 @@ export function createHandler(deps: Dependencies) {
       if (text.length > 3000) throw new CourseError('invalid_request');
       let input;
       try { input = JSON.parse(text); } catch { throw new CourseError('invalid_request'); }
-      if (!input || !['load', 'create', 'update'].includes(input.action)) throw new CourseError('invalid_request');
-      const mutation = input.action !== 'load';
-      if (Object.keys(input).sort().join(',') !== (mutation ? 'action,course,expected_sha' : 'action')) throw new CourseError('invalid_request');
+      if (!input || !['load', 'create', 'update', 'provision'].includes(input.action)) throw new CourseError('invalid_request');
+      const mutation = input.action !== 'load', provision = input.action === 'provision';
+      if (Object.keys(input).sort().join(',') !== (provision ? 'action,course,expected_sha,mode,source,title' : mutation ? 'action,course,expected_sha' : 'action')) throw new CourseError('invalid_request');
       const course = mutation ? courseInput(input.course) : null;
       if (mutation && !SHA.test(input.expected_sha || '')) throw new CourseError('refresh_required', 409);
       async function github(path: string, init: RequestInit = {}, jwt = '') {
@@ -101,13 +120,74 @@ export function createHandler(deps: Dependencies) {
       const access = await github(`/app/installations/${install.id}/access_tokens`, {method: 'POST', body: JSON.stringify({repositories: [REPO], permissions: {contents: 'write'}})}, jwt);
       if (typeof access?.token !== 'string' || !access.token) throw new CourseError('github_unavailable', 503);
       token = access.token;
+      // Read the head first. A concurrent update makes the final non-force ref update fail.
+      const head = provision ? await github(BASE + '/commits/' + BRANCH) : null;
       const blob = await github(`${BASE}/contents/${PATH}?ref=${BRANCH}`);
       if (!SHA.test(blob?.sha) || blob.encoding !== 'base64' || typeof blob.content !== 'string' || blob.content.length > 1400000) throw new CourseError('invalid_registry', 502);
       let raw;
       try { raw = validateRegistry(JSON.parse(Buffer.from(blob.content, 'base64').toString('utf8'))); }
       catch { throw new CourseError('invalid_registry', 502); }
-      const result = (sha: string, commit: string | null = null) => ({ok: true, capability: 'workspace-courses-v1', registry: raw, sha, commit});
+      async function examples(payload: object) {
+        const res = await request(url + '/rest/v1/rpc/workspace_register_examples', {
+          method:'POST',headers:userHeaders,body:JSON.stringify({p_request:payload})
+        });
+        if (!res.ok) throw new CourseError(res.status===404?'examples_setup':'source_unavailable',409);
+        return res.json();
+      }
+      async function activate(id:string,ticket:string) {
+        try {
+          if ((await examples({action:'activate',id,ticket})).active !== true) throw Error();
+        } catch { throw new CourseError('activation_pending',503); }
+      }
+      let ready=false;
+      if (!course) {
+        // A lost response after committing to GitHub can be repaired by Refresh.
+        try {
+          const status=await examples({action:'status'});
+          ready=status?.version===1;
+          for (const b of raw.bachelors) if (b.ticket && status?.pending?.includes(b.ticket)) await activate(b.id,b.ticket);
+        } catch (error) {
+          if (error instanceof CourseError && error.code==='activation_pending') throw error;
+        }
+      }
+      const result = (sha: string, commit: string | null = null) => ({ok: true, capability: 'workspace-courses-v1', examples:ready, registry: raw, sha, commit});
       if (!course) return reply(result(blob.sha));
+      if (provision) {
+        const id=course.bachelor;
+        if (id!==course.id || reserved.has(id) || !label(input.title,80) ||
+          !['independent','copy'].includes(input.mode) || (input.mode==='independent' && input.source!=='general') ||
+          !raw.bachelors.some((b:any)=>b.id===input.source)) throw new CourseError('invalid_request');
+        const prior=raw.bachelors.find((b:any)=>b.id===id);
+        if (prior?.ticket && prior.name===input.title && prior.seed===input.source && prior.mode===input.mode &&
+            raw.courses.some((c:any)=>c.bachelor===id && c.id===id && c.name===course.name && c.short_name===course.short_name)) {
+          await activate(id,prior.ticket);
+          return reply(result(blob.sha));
+        }
+        if (prior || raw.bachelors.some((b:any)=>b.aliases?.includes(id)) || raw.courses.some((c:any)=>c.aliases?.includes(id)))
+          throw new CourseError('scope_exists',409,'id');
+        if (input.expected_sha!==blob.sha || !SHA.test(head?.sha) || !SHA.test(head?.commit?.tree?.sha)) throw new CourseError('registry_conflict',409);
+        await requireAdmin();
+        const {ticket,rows}=await examples({action:'prepare',id,title:input.title,source:input.source,mode:input.mode});
+        if (!/^[a-f0-9-]{36}$/.test(ticket)) throw new CourseError('source_unavailable');
+        const content='course-specific/registered/'+ticket+'.json';
+        raw.bachelors.push({id,name:input.title,content,aliases:[],ticket,seed:input.source,mode:input.mode});
+        raw.courses.push(course);
+        const post=(path:string,body:object,method='POST')=>github(BASE+'/git/'+path,{method,body:JSON.stringify(body)});
+        const {sha}=await post('blobs',{content:JSON.stringify(raw,null,2)+'\n',encoding:'utf-8'});
+        if (!SHA.test(sha)) throw new CourseError('save_unconfirmed',502);
+        const tree=await post('trees',{base_tree:head.commit.tree.sha,tree:[
+          {path:PATH,mode:'100644',type:'blob',sha},
+          {path:content,mode:'100644',type:'blob',content:exampleFile(rows,course)}
+        ]});
+        if (!SHA.test(tree?.sha) || !SHA.test(sha)) throw new CourseError('save_unconfirmed',502);
+        const commit=await post('commits',{message:'Register course with independent examples',tree:tree.sha,parents:[head.sha]});
+        if (!SHA.test(commit?.sha)) throw new CourseError('save_unconfirmed',502);
+        await requireAdmin();
+        const saved=await post('refs/heads/'+BRANCH,{sha:commit.sha,force:false},'PATCH');
+        if (saved?.object?.sha!==commit.sha) throw new CourseError('save_unconfirmed',502);
+        await activate(id,ticket);
+        return reply(result(sha,commit.sha));
+      }
       if (!raw.bachelors.some((b: any) => b.id === course.bachelor)) throw new CourseError('unknown_bachelor', 400, 'bachelor');
       const existing = raw.courses.find((c: any) => c.bachelor === course.bachelor && c.id === course.id);
       // Lost-response retries are safe; preserve existing aliases and activity metadata.

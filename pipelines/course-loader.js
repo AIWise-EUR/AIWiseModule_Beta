@@ -297,8 +297,9 @@
           return r.json();
         })
         .then(function (data) {
-          if (entry.bachelor === "general" && window.AIWiseLanguage?.current() === "nl" && data.nl) {
+          if (window.AIWiseLanguage?.current() === "nl" && data.nl) {
             data = data.nl;
+            data.bundledDutch = true;
           }
           data.course = { id: entry.id, short_name: entry.short_name, full_name: entry.full_name, bachelor: entry.bachelor };
           return data;
@@ -315,7 +316,7 @@
       .then(function (data) {
         /* approved examples are stored per bachelor */
         return window.AIWiseBetaContent ? window.AIWiseBetaContent.read(data.course.bachelor,window.AIWiseLanguage?.current() || "en").then(function(rows) { var chapter=document.querySelector('[data-current-block]')?.dataset.currentBlock;
-          if((data.course.bachelor !== 'general' || window.AIWisePublished) && window.AIWiseLanguage?.current()==='nl' && ['c2','c3'].includes(chapter) && (!rows.some(r=>r.chapter===chapter)||rows.find(r=>r.chapter===chapter)?.fallback_locale==='en')) {
+          if((!data.bundledDutch || window.AIWisePublished) && window.AIWiseLanguage?.current()==='nl' && ['c2','c3'].includes(chapter) && (!rows.some(r=>r.chapter===chapter)||rows.find(r=>r.chapter===chapter)?.fallback_locale==='en')) {
             var note=document.createElement('p');note.dataset.languageNotice='';note.setAttribute('role','status');note.textContent='Nederlands course examples are not approved yet. English examples are shown.';
             note.style.cssText='padding:12px;background:#fff3e8;color:#682b1b';document.querySelector('main')?.prepend(note);
           }

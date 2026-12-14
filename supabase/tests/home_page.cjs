@@ -8,6 +8,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
  const root=path.resolve(__dirname,'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
  for(const f of fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await db.exec(read('supabase/migrations/'+f));
+ await require('./registered-examples.js')(db,root);
  const admin='11111111-1111-4111-8111-111111111111',member='22222222-2222-4222-8222-222222222222';
  for(const u of [admin,member])await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[u,u+'@example.test']);
  await db.query("insert into workspace_members(user_id,role,active) values($1,'admin',true),($2,'member',true)",[admin,member]);

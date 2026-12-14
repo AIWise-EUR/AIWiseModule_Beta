@@ -123,6 +123,9 @@
     const setup = {action: 'Deploy the workspace-courses function with Verify JWT enabled.', link: note('WORKSPACE_COURSES_SETUP.md')};
     try {
       const response = await io.invoke('workspace-courses', {action: 'load'});
+      if (response?.ok && response.capability === 'workspace-courses-v1' && response.examples !== true)
+        return problem('course-registration.examples',title,'Shared examples only. Independent registration is unavailable.',
+          'Install the course registration SQL and deploy the updated workspace-courses function.',setup.link);
       if (response?.ok === true && response.capability === 'workspace-courses-v1') return ok('course-registration', title, 'Deployed and answering for this account.');
       return problem('course-registration.outdated', title, 'The service answered, but not in the form this Workspace expects.', setup.action + ' ' + owner, setup.link);
     } catch (error) { return failed('course-registration', title, error, setup); }

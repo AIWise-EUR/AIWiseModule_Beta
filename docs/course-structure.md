@@ -172,7 +172,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 | 12 | Control Tower item approval | live; signed-in previews verified | [Comparison rules and rollout](control-tower-item-approval.md) |
 | 14 | S.A.T per-cycle editing | live; activation verified | Empty cycles hidden; per-box Add/Delete; [record](sat-phase-editing.md) |
 | 15 | C2 reading link | live; browser verified | Passeport citation links to the verified preprint; [record](studio-block-editing.md#2026-10-07-passeport-reading-link) |
-| 16 | Shared course registration | live; `workspace-courses` deployed and rejecting unsigned calls (verified 2026-11-30); a signed-in registration has not been observed by an agent | Bachelor selection, shared registry writes, Studio course links, preserved browser entries; [setup](../supabase/WORKSPACE_COURSES_SETUP.md) |
+| 16 | Shared course registration | Extended locally, awaiting owner SQL and Edge deployment | Shared, independent and copied examples in [Add course](../supabase/WORKSPACE_COURSES_SETUP.md) |
 | 17 | Common language structure | live; superseded by step 18 on 2026-11-05 | Dutch reader review notice removed; approved English layout, preserved Dutch drafts and translations; [record](common-language-structure-sync.md) |
 | 18 | Bidirectional language layout and DPAS editing | Live; 61 test files and ten live checks passed | Shared structure, separate translations; [record](bidirectional-layout.md) |
 | 19 | Shared heading shortcuts | live; Common and DPAS browser verified | [Entry points and coverage audit](shared-heading-shortcuts.md) |
@@ -759,3 +759,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - 2026-12-14 (Codex) Added general.orientation with one orientation entry and
   independent English and Dutch C2/C3 examples. Shared text field order is unchanged.
   Apply General setup before enabling the registry on development.
+
+- 2026-12-14 (Codex) Extended Courses → Add course with independent and copied
+  bilingual examples. The registration service stages data privately, commits
+  both files together and activates the group. Refresh retries activation.
