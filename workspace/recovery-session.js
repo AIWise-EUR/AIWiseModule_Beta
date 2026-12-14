@@ -76,6 +76,8 @@
     }
     try {
       lastRaw = localStorage.getItem(KEY);
+      const discard = document.querySelector("#recovery-discard");
+      if (discard) discard.disabled = false;
       if (lastRaw) {
         original = decode(lastRaw);
         if (!lab.state.registry.courses.some(course => course.bachelor + '.' + course.id === original.session.course)) throw Error('The recovered course is no longer in the registry.');
@@ -98,7 +100,7 @@
     const saved = lab.session.capture();
     const hasWork = state.ops.some(op => op.chapter === state.chapter) || saved.options.some(([id]) => id.startsWith(state.chapter + '|' + state.language + '|'));
     if (hasWork && base[key] && base[key] !== hash) {
-      pause('Recovery paused: this page changed since your last visit. Your recovery copy is preserved; export it or archive and start fresh.');
+      pause('Recovery paused: this page changed since your last visit. Open Tools to archive or discard your local work and load the latest version.');
       return false;
     }
     base[key] = hash; return true;
@@ -112,19 +114,43 @@
   }
   const dialog = document.createElement('dialog'); dialog.className = 'lab-confirm';
   dialog.setAttribute('aria-labelledby','recovery-reset-title');
-  dialog.innerHTML = '<form method="dialog"><h2 id="recovery-reset-title">Start a fresh workspace?</h2><p>The current recovery copy will be archived in this browser. Export a copy first if you want to keep it elsewhere.</p><div class="lab-confirm-buttons"><button value="cancel" autofocus>Cancel</button><button value="restart">Archive and restart</button></div></form>';
+  dialog.innerHTML = '<form method="dialog"><h2 id="recovery-reset-title"></h2><p></p><div class="lab-confirm-buttons"><button value="cancel" autofocus>Cancel</button><button value="restart">Archive and restart</button></div></form>';
   document.body.append(dialog);
   document.querySelector('#recovery-export').addEventListener('click', download);
-  document.querySelector('#recovery-restart').addEventListener('click', () => { dialog.returnValue = ''; dialog.showModal(); });
+  const action = dialog.querySelector('[value="restart"]');
+  function confirmRestart(discard) {
+    dialog.querySelector('h2').textContent = discard ? 'Discard local work and load latest?' : 'Archive and start fresh?';
+    dialog.querySelector('p').textContent = discard
+      ? 'This permanently discards the active recovery copy for all chapters and languages in this browser, including local edits and bookmarks. No new archive will be made. Existing archives and team saves stay intact.'
+      : 'Your current recovery copy will be archived in this browser before the latest version opens. You can find it in Recovery archive.';
+    action.value = discard ? 'discard' : 'restart';
+    action.textContent = discard ? 'Discard and load latest' : 'Archive and restart';
+    dialog.returnValue = '';
+    dialog.showModal();
+  }
+  document.querySelector('#recovery-restart').addEventListener('click', () => confirmRestart(false));
+  document.querySelector('#recovery-discard')?.addEventListener('click', () => confirmRestart(true));
   dialog.addEventListener('close', () => {
-    if (dialog.returnValue !== 'restart') return;
+    if (!['restart','discard'].includes(dialog.returnValue)) return;
     if (!writable) { say('Close the other editor before starting fresh.', true); return; }
     try {
       const current = localStorage.getItem(KEY);
-      if (current) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), current);
-      if (dirty && lab) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), JSON.stringify(envelope()));
-      localStorage.removeItem(KEY); dirty = false; location.reload();
-    } catch { say('Could not archive safely. Export your work first; nothing was removed.', true); }
+      if (current !== lastRaw) { pause('Recovery changed in another tab. Export this work before reloading.'); return; }
+      if (dialog.returnValue === 'restart') {
+        if (current) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), current);
+        if (dirty && lab) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), JSON.stringify(envelope()));
+      }
+      const url = new URL(location.href);
+      const {chapter, course, language, mode} = lab.state;
+      url.searchParams.set('page', chapter);
+      url.searchParams.set('course', course);
+      url.searchParams.set('lang', language);
+      url.searchParams.set('mode', mode);
+      history.replaceState(null, '', url);
+      localStorage.removeItem(KEY);
+      blocked = true; dirty = false; clearTimeout(timer);
+      location.reload();
+    } catch { say('Could not restart safely. Export your work first.', true); }
   });
   const file = document.querySelector('#recovery-file');
   document.querySelector('#recovery-import').addEventListener('click', () => file.click());

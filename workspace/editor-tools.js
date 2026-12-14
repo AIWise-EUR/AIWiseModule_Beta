@@ -61,7 +61,44 @@
     $('system-map').onclick = () => open('map');
     window.AIWiseFields.openExample = slot => open('examples',slot);
   }
-  $('recovery-menu').addEventListener('click', e => {
+  // Use the top layer so help stays visible beyond the scrolling menu.
+  const recoveryMenu = $('recovery-menu');
+  const tip = document.createElement('div');
+  tip.id = 'tool-hint';
+  tip.popover = 'manual';
+  tip.setAttribute('role', 'tooltip');
+  document.body.append(tip);
+  function hideHint() {
+    if (tip.matches(':popover-open')) tip.hidePopover();
+  }
+  function showHint(button) {
+    if (!recoveryMenu.matches(':popover-open')) return;
+    tip.textContent = button.getAttribute('aria-description') +
+      (button.disabled ? ' Unavailable until the editor is ready.' : '');
+    if (!tip.matches(':popover-open')) tip.showPopover();
+    const menu = recoveryMenu.getBoundingClientRect(), row = button.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = menu.right + 10, y = row.top + (row.height - h) / 2;
+    if (x + w > innerWidth - 8) {
+      x = menu.left - w - 10;
+      if (x < 8) {
+        x = (innerWidth - w) / 2;
+        y = row.bottom + h + 16 <= innerHeight ? row.bottom + 8 : row.top - h - 8;
+      }
+    }
+    tip.style.left = x + 'px';
+    tip.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+  }
+  for (const button of recoveryMenu.querySelectorAll('button[aria-description]')) {
+    button.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') showHint(button); });
+    button.addEventListener('pointerleave', hideHint);
+    button.addEventListener('focus', () => { if (button.matches(':focus-visible')) showHint(button); });
+    button.addEventListener('blur', hideHint);
+  }
+  recoveryMenu.addEventListener('beforetoggle', hideHint);
+  recoveryMenu.addEventListener('scroll', hideHint);
+  addEventListener('resize', hideHint);
+  recoveryMenu.addEventListener('click', e => {
     if (e.target.closest('button')) $('recovery-menu').hidePopover();
   });
   // Top-layer menus stay clear of the iframe and the dock's glass animation.

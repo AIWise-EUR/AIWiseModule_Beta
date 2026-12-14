@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
 <link rel="stylesheet" href="wording-options.css?v=wording-5">
-<link rel="stylesheet" href="editor-shell.css?v=shell-6">
+<link rel="stylesheet" href="editor-shell.css?v=recovery-tools-1">
 </head>
 <body data-mode="read" data-recovery-required>
 <header class="lab-banner workspace-recovery">
@@ -24,16 +24,17 @@
 <div id="recovery-menu" class="editor-pop" popover>
 <strong>Recovery</strong>
 <span>Recovery copies stay in this browser. They are not shared or published.</span>
-<button type="button" id="recovery-export">Export recovery copy</button>
-<button type="button" id="recovery-import">Import recovery file</button>
+<button type="button" id="recovery-export" aria-description="Download a JSON backup of your local work. When recovery is paused, the file also keeps the original copy.">Export recovery copy</button>
+<button type="button" id="recovery-import" aria-description="Open an exported recovery file. Your current browser copy is archived first.">Import recovery file</button>
 <input type="file" id="recovery-file" accept="application/json,.json" hidden>
-<button type="button" id="recovery-archive">Recovery archive</button>
-<button type="button" id="recovery-restart">Archive and start fresh</button>
+<button type="button" id="recovery-archive" aria-description="Restore or delete earlier copies saved in this browser.">Recovery archive</button>
+<button type="button" id="recovery-restart" aria-description="Keep your current work in the browser archive, then reopen this page from the latest source.">Archive and start fresh</button>
+<button type="button" id="recovery-discard" aria-description="Remove the active recovery copy across all chapters and languages without archiving it. Reopen this page from the latest source." disabled>Discard and load latest</button>
 <strong>Chapter drafts</strong>
 <span>Double-click sentences on the page. Use these tools for other fields.</span>
-<button id="chapter-fields">Navigation &amp; labels</button>
-<button id="example-fields">Bachelor examples</button>
-<button id="system-map">System map</button>
+<button id="chapter-fields" aria-description="Edit shared navigation text, headings and labels for this chapter.">Navigation &amp; labels</button>
+<button id="example-fields" aria-description="Edit examples shared by courses in this Bachelor for the selected language.">Bachelor examples</button>
+<button id="system-map" aria-description="Edit the shared labels and descriptions in the C1 system map.">System map</button>
 </div>
 <div id="editor-status" class="editor-pop" popover><strong>Workspace status</strong>
 <p id="local-detail"></p><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
@@ -116,13 +117,13 @@
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
 <script src="field-panel.js?v=1"></script>
-<script src="editor-tools.js?v=6"></script>
+<script src="editor-tools.js?v=recovery-tools-1"></script>
 <script src="block-keys.js?v=keys-2"></script>
 <script src="../pipelines/course-loader.js" data-render-only></script>
 <script src="../pipelines/content-language.js" data-editor-only></script>
 <script src="chapter-options.js?v=4"></script>
 <script src="wording-options.js?v=wording-6"></script>
-<script src="recovery-session.js?v=recovery-5"></script>
+<script src="recovery-session.js?v=recovery-tools-1"></script>
 <script src="../lab/group-model.js?v=lab-9"></script>
 <script src="paragraph.js?v=2"></script>
 <script src="../lab/group-view.js?v=lab-45"></script>

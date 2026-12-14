@@ -17,7 +17,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
-| Browser recovery foundation | Implemented and browser-verified in separate `workspace/editor.html` |
+| Browser recovery foundation | Tools offers export, import, archive, archive and restart, or confirmed discard and reload in `workspace/editor.html` |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
 | Item options, shared stars and cross-language notices | Wording and team layout options installed. Independent stars verified. Unified page versions await owner SQL. Structural publication and cross-language notices remain separate work. |
@@ -475,3 +475,9 @@ deployed, and no student release was made.
 
 - 2026-12-14 (Codex) Hid Course Profiler from Workspace tools, the shared
   sidebar, recent pages and the home guide. Direct access and saved profiles remain available.
+
+- 2026-12-14 (Codex) Added hover and keyboard descriptions to Tools. Discard
+  and load latest requires confirmation, checks the active browser copy and
+  editor lock, then reopens the current course, chapter and language. It clears
+  the whole active recovery session across languages and chapters. Existing
+  archives and team records are untouched. Archive and start fresh remains available.

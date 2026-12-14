@@ -31,7 +31,15 @@
 .editor-pop strong{font-size:15px}
 #recovery-menu:popover-open{display:grid;gap:6px}
 #recovery-menu span{margin:2px 6px 6px}
-#recovery-restart{color:var(--warn)}
+#recovery-discard{color:var(--warn)}
+#recovery-menu button:disabled{opacity:.55;cursor:default}
+#tool-hint{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(256px,calc(100vw - 16px));padding:12px 15px;border:0;border-radius:16px;background:var(--dark);color:white;box-shadow:var(--float);font:13px/1.5 system-ui,sans-serif;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #tool-hint{opacity:0;transition:opacity .18s,display .18s allow-discrete,overlay .18s allow-discrete}
+ #tool-hint:popover-open{opacity:1}
+ @starting-style{#tool-hint:popover-open{opacity:0}}
+}
+.lab-confirm .lab-confirm-buttons button[value="discard"]{background:#9c291b;color:white}
 .workspace-recovery :is(button,a):hover,#editor-tools #status-open:hover{background:white;color:var(--dark)}
 @media(max-width:1100px){#editor-tools strong{display:none}}
 @media(max-width:760px){.workspace-recovery{height:50px}#editor-tools{scrollbar-width:none}#editor-tools #status-open{min-width:160px}#fold-tools{min-height:32px}}

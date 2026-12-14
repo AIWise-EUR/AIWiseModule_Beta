@@ -139,7 +139,32 @@ const server=http.createServer((req,res)=>{
   await page.reload();await page.waitForFunction(()=>document.querySelector('#recovery-status').textContent.startsWith('Recovery paused'));
   assert.equal(await page.isDisabled('#lab-mode'),true);
   assert.ok(await page.evaluate(key=>Object.values(JSON.parse(localStorage.getItem(key)).base).every(v=>v==='changed'),key));
+  const snapshot=()=>page.evaluate(key=>({copy:localStorage.getItem(key),archive:Object.keys(localStorage).filter(k=>k.startsWith(key+':archive:')).sort().map(k=>localStorage.getItem(k))}),key);
+  const paused=await snapshot();
+  await page.click('#recovery-menu-open');
+  for(const button of await page.locator('#recovery-menu button:visible').all()){
+    await button.hover();
+    assert.ok(await button.getAttribute('aria-description'));
+    await page.waitForFunction(text=>document.querySelector('#tool-hint:popover-open')?.textContent.startsWith(text),await button.getAttribute('aria-description'),{timeout:2000});
+  }
+  await page.keyboard.press('Escape');
   await page.setViewportSize({width:390,height:844});await shot('workspace-recovery-phone');
+  await page.click('#recovery-menu-open');
+  await page.hover('#recovery-discard');
+  const hint=await page.locator('#tool-hint').boundingBox();
+  assert.ok(hint.x>=0 && hint.x+hint.width<=390 && hint.y>=0 && hint.y+hint.height<=844);
+  await page.click('#recovery-discard');
+  await page.click('.lab-confirm[open] [value="cancel"]');
+  assert.deepEqual(await snapshot(),paused);
+  await page.click('#recovery-menu-open');await page.click('#recovery-discard');
+  await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="discard"]')]);
+  await ready('c2');await saved();
+  const fresh=await snapshot();
+  assert.deepEqual(fresh.archive,paused.archive);
+  assert.equal(JSON.parse(fresh.copy).session.course,JSON.parse(paused.copy).session.course);
+  assert.equal(JSON.parse(fresh.copy).session.language,JSON.parse(paused.copy).session.language);
+  assert.ok(!fresh.copy.includes('Unsaved quota change'));
+  assert.equal(await page.isDisabled('#lab-mode'),false);
   assert.deepEqual(errors,[]);
   console.log('PASS Workspace recovery: restart, languages, options, cross-tab lock, storage failure, export, archive, source mismatch.');
  }finally{await browser.close();server.close();}
