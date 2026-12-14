@@ -9,7 +9,6 @@
   // Under Courses, each bachelor opens the same list with that bachelor's courses.
   const paths = {
     home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
-    profiler:'M14 2H5v20h14V7l-5-5v6h5M8 12h7m-7 5h5',
     editor:'M14 5 4 15l-1 6 6-1L21 8l-5-5-2 2 5 5M14 21h7',
     tower:'M3 15V4h18v16H3zM3 14h5l2 3h4l2-3h5',
     beta:'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -23,7 +22,6 @@
   const glyph = id => `<svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
   const areas = [
     ['home', 'Workspace', `${base}#home`],
-    ['profiler', 'Course Profiler', `${base}course-profiler/`],
     ['editor', 'Workspace editor', `${base}editor.html?mode=edit`, true],
     ['tower', 'Control Tower', `${base}#tower`],
     ['beta', 'AI-Wise Preview', `${base}#beta`, true],

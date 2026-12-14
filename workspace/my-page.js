@@ -25,7 +25,7 @@
   if(!valid(s))throw Error('Reopen My page with your team account.');const b=await window.AIWiseBackend.getClient(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);s.requests.add(controller);
   try{const {data,error}=await make(b).abortSignal(controller.signal);if(error)throw Error('Could not load this section. Please retry.');if(!valid(s))throw Error('Your account changed.');return data;}finally{clearTimeout(timer);s.requests.delete(controller);}
  }
- function recent(s){const records=read(s.owner,'recent',[]),rows=Array.isArray(records)?records.filter(r=>r&&allowed(r.hash,s.role)).slice(0,5):[];dialog.querySelector('[data-mp-recent]').innerHTML=links(rows.map(r=>({...r,href:pageLink(r.hash,r.lang),detail:'Visited'})),'Pages you visit will appear here.');}
+ function recent(s){const records=read(s.owner,'recent',[]),rows=Array.isArray(records)?records.filter(r=>r&&allowed(r.hash,s.role)&&!/^#profiler(?:[/?]|$)/.test(r.hash)).slice(0,5):[];dialog.querySelector('[data-mp-recent]').innerHTML=links(rows.map(r=>({...r,href:pageLink(r.hash,r.lang),detail:'Visited'})),'Pages you visit will appear here.');}
  async function section(s,target,loader,empty){
   const epoch=++s.epochs[target],node=dialog.querySelector(`[data-mp-${target}]`);node.innerHTML='<p class="mp-empty" role="status">Loading…</p>';
   try{const rows=await loader();if(valid(s)&&epoch===s.epochs[target])node.innerHTML=links(rows,empty);}

@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{
   }
   await page.waitForSelector('#home:not([hidden]) .dash-hero');
   assert.equal(await page.getAttribute('.dash-actions a','href'),'editor.html?mode=edit');
-  assert.equal(await page.locator('#home a:is([href="#studio"],[href="#common"],[href="#manager"]),.sidebar-area:is([data-area-row="manager"],[data-area-row="common"],[data-area-row="studio"])').count(),0);
+  assert.equal(await page.locator('#home a:is([href="#studio"],[href="#common"],[href="#manager"],[href="#profiler"]),.sidebar-area:is([data-area-row="manager"],[data-area-row="profiler"],[data-area-row="common"],[data-area-row="studio"])').count(),0);
   assert.ok(await page.evaluate(()=>document.querySelector('.dash-hero img').naturalWidth>0));
   assert.ok(await page.isHidden('#home .campus'));
   for(const width of [1360,768,390,320]){

@@ -83,7 +83,8 @@ const server=http.createServer((req,res)=>{
     assert.ok(await page.evaluate(()=>document.querySelector('.sidebar-main').scrollWidth<=document.querySelector('.sidebar-main').clientWidth));
     await page.goto(origin+'/workspace/course-profiler/');
     await page.click('.sidebar-rail button');
-    await page.waitForSelector('.workspace-sidebar [data-area="profiler"][aria-current]');
+    await page.waitForSelector('.workspace-sidebar [data-area="home"]');
+    assert.equal(await page.locator('.workspace-sidebar [data-area="profiler"]').count(),0);
    }
   }
   await page.close();

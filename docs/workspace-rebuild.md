@@ -12,7 +12,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
-| Workspace home | Dashboard replaces the campus on the administrator home. Course maps and reviewer access remain separate. |
+| Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -472,3 +472,6 @@ without approved text, the Dutch page, a mismatching copy, the Editor's items, a
 double-click and a team save; release and worker tests cover thirteen and eleven
 files. Not checked: anything on the live project. Nothing was installed or
 deployed, and no student release was made.
+
+- 2026-12-14 (Codex) Hid Course Profiler from Workspace tools, the shared
+  sidebar, recent pages and the home guide. Direct access and saved profiles remain available.
