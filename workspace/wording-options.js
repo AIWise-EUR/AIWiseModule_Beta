@@ -38,6 +38,8 @@
  };
  function message(text) {if(status) status.textContent=text;}
  // Called before local operations replay. Local unsaved wording wins over the team star.
+ const byModel=new WeakMap();
+ api.cards=model=>byModel.get(model)||[];
  let closed='';
  api.apply=async(state,model,blocks)=>{
   closed='';
@@ -55,16 +57,18 @@
    if(closed)throw Error(closed);
    const rows=await rpc({action:'page',chapter:ch,locale:loc,scope:sc});
    if(epoch!==generation || state.chapter!==ch || state.language!==loc) return;
-   const additions=[]; let stale=0;
+   const additions=[], cards=[]; let stale=0;
    for(const item of model.items) {
     if(!eligible(item)) continue;
     const ident=await identity(state,item), row=rows.find(r=>r.item_key===ident.item_key&&r.scope===ident.scope);
     if(!row) continue;
     if(row.base_hash!==ident.base_hash) {stale++;continue;}
+    if(row.options.length) cards.push({item,ident,row,source:original(item)});
     const chosen=row.options.find(o=>o.id===row.star);
     if(chosen && chosen.words.length===original(item).length) additions.push({type:'words',chapter:ch,language:loc,who:ident.scope==='common'?'':ident.scope,targets:[item.id],words:chosen.words,sharedWording:true});
    }
    if(epoch!==generation) return;
+   byModel.set(model,cards);
    state.settled.push(...additions);
    message(stale?'Some source text changed; those team options need reconciliation.':'Team wording loaded. Local changes take priority; use Refresh team preview to check newer saves.');
   } catch(error) {if(epoch===generation)message(error.message);}

@@ -490,3 +490,12 @@ deployed, and no student release was made.
   other chapters and languages, bookmarks and team records survive.
   Archive keeps the original complete session for recovery. Unreadable copies
   can only be archived as a whole. Verified in Chromium and recovery unit tests.
+
+- 2026-12-14 (Codex) Show edits in Edit mode marks visible parts with saved
+  team wording options. Open the count badge for a comparison, or use Page
+  layout at the top of the page to preview the whole layout and chapter fields.
+  Swipe the card, drag it or use the arrows. Closing restores the previous
+  layout. Comparison replays into a read-only frame without adding operations
+  to Undo or recovery. Only the star changes the team selection. Selecting
+  Original clears it. Local edits and explicitly loaded versions keep priority.
+  Existing wording and page version requests handle both choices.

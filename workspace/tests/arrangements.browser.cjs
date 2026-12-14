@@ -93,6 +93,19 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.locator('#layout-dialog [data-star]').last().click();
  await page.waitForFunction(id=>document.querySelector('#layout-dialog [data-star]').dataset.star!==id,first);
  await page.waitForSelector('#layout-dialog :text("Remove star")');
+ const before=await other.evaluate(()=>JSON.stringify(AIWiseLab.state.ops));
+ await other.click('#show-edits');
+ await other.click('.version-page');
+ const loaded='.whole-page [title="Next version"]:enabled';
+ await other.waitForSelector(loaded);
+ assert.deepEqual(await cards(other),expected);
+ await other.click(loaded);
+ await other.waitForSelector(loaded);
+ assert.notDeepEqual(await cards(other),expected);
+ assert.equal(await other.evaluate(()=>JSON.stringify(AIWiseLab.state.ops)),before);
+ await other.click('.whole-page [title="Close comparison"]');
+ await other.waitForSelector('#layout-open:enabled');
+ await other.click('#show-edits');
  await other.click('#layout-open');
  await other.waitForSelector('#layout-dialog :text("Remove star")');
  assert.deepEqual(await cards(other),initial);
@@ -108,6 +121,19 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await other.reload();await other.waitForSelector('#layout-open:enabled');
  assert.deepEqual(await cards(other),expected);
  assert.equal(await frame(other).locator('[data-common-copy] [data-copy]').first().textContent(),'Combined layout and label');
+ // A star changes the shared choice, preserving the explicitly loaded local layout.
+ await other.click('#show-edits');
+ await other.click('.version-page');
+ await other.waitForSelector(loaded);
+ await other.click(loaded);
+ await other.waitForSelector('.whole-page .version-star:enabled');
+ await other.click('.whole-page .version-star');
+ await other.waitForSelector('#layout-open:enabled');
+ await other.waitForSelector('.version-page');
+ assert.deepEqual(await cards(other),expected);
+ await other.click('#layout-open');
+ await other.waitForSelector('#layout-dialog :text("Remove star")');
+ assert.equal(await other.locator('#layout-dialog [data-star]').first().getAttribute('data-star'),first);
  console.log('PASS arrangement save, star, two profiles, move, addition, text, delete, undo, redo, recovery');
  }finally{await browser.close();server.close();await db.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

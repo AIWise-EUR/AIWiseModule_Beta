@@ -92,6 +92,26 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  assert.equal(saved.chapter,'home');assert.equal(saved.scope,'common');assert.equal(saved.item_key,'home.block-4#Text 2');assert.deepEqual(saved.options,[['Orientation first']]);
  await page.click('[data-close]');
 
+ await ready();
+ await page.click('#show-edits');
+ await page.locator('.version-mark .version-badge').click();
+ const copy=await page.locator('.version-copy').boundingBox();
+ await page.mouse.move(copy.x+115,copy.y+12);
+ await page.mouse.down();
+ await page.mouse.move(copy.x+15,copy.y+12);
+ await page.mouse.up();
+ assert.equal(await text('.version-copy'),'Orientation first');
+ await page.keyboard.press('ArrowLeft');
+ assert.notEqual(await text('.version-copy'),'Orientation first');
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await text('.version-copy'),'Orientation first');
+ assert.equal(await page.evaluate(()=>__requests.filter(r=>r.action==='star').length),0);
+ await page.click('.version-star');
+ await page.waitForFunction(()=>__rows[0].star===__rows[0].options[0].id);
+ await ready();
+ await page.click('#show-edits');
+ assert.equal(await page.locator('.versions button').count(),0);
+
  // 4. Dutch, and a server without the installer: the reason is said and nothing is sent.
  for(const [url,home,reason] of [['lang=nl',true,/Dutch home page cannot be shared/],['lang=en',false,/not installed on the server/]]){
   await page.goto(origin+'/workspace/editor.html?page=home&'+url+'&course=psychology.aws1&mode=edit&launch=1');

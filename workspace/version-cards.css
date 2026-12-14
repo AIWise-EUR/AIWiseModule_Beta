@@ -1,0 +1,21 @@
+#show-edits{align-self:center;justify-self:center;grid-column:1;margin-top:4px;font-size:13px}
+body:not([data-mode=edit]) #show-edits,#show-edits[hidden],.versions[hidden],.versions [hidden]{display:none}
+.versions{position:fixed;z-index:22;overflow:hidden;pointer-events:none;color:var(--dark);font-size:14px}
+.version-mark{position:absolute;outline:2px solid #8874cd;outline-offset:2px;border-radius:7px;background:#9980ec0d}
+.version-badge,.version-card,.version-note{position:absolute;pointer-events:auto;border:1px solid #ffffffbf;box-shadow:0 5px 20px #261a5229;border-radius:20px}
+.version-badge{background:#45366e;color:white;font-weight:600;padding:4px 10px;min-height:26px;white-space:nowrap;right:0;top:0;transform:translateY(-45%);transition:background .25s}
+.version-badge:hover,.version-badge:focus-visible{background:#7054b1}
+.version-page,.version-note,.whole-page{top:10px;left:50%;transform:translateX(-50%);right:auto}
+.version-page{padding:7px 16px}
+.version-note{background:#f2effc;padding:7px 14px}
+.version-note:empty{display:none}
+.version-card{box-sizing:border-box;max-width:calc(100% - 12px);max-height:calc(100% - 16px);overflow:auto;padding:9px;background:#f2effcf7;backdrop-filter:blur(18px);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.version-card.whole-page{width:390px}
+.version-bar{display:flex;align-items:center;gap:5px}
+.version-bar strong{flex:1;text-align:center;overflow-wrap:anywhere;font-size:13px}
+.version-bar button{flex:none;width:32px;height:32px;background:white;border:0;border-radius:50%;font-size:22px;color:inherit;line-height:1;transition:background .25s,color .25s}
+.version-bar button:enabled:hover,.version-star[aria-pressed=true]{background:var(--dark);color:white;opacity:1}
+.version-copy:not(:empty){background:white;padding:12px 15px;border-radius:13px;line-height:1.55;margin-top:8px;overflow-wrap:anywhere;max-height:36vh;overflow:auto;white-space:pre-wrap}
+.version-hint{font-size:12px;line-height:1.4;text-align:center;margin:7px 4px 0;color:#51496b}
+.versions:has(.whole-page){box-shadow:inset 0 0 0 3px #8874cd}
+@media(min-width:761px){.lab-dock:not(.is-upright):has(#show-edits) #block-key{grid-row:1/4}}

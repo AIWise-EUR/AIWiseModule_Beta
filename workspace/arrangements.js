@@ -40,7 +40,7 @@
       : op.after || op.of ? ' after ' + label(op.after || op.of) : '';
     return verb + ': ' + label(op.target) + detail;
   }
-  function prepare(option,automatic=false) {
+  function prepare(option,automatic=false,comparison=false) {
     const rest = [];
     for (const op of state.ops) {
       if (op.chapter !== state.chapter) { rest.push(op); continue; }
@@ -55,8 +55,10 @@
       return {...op,teamLayout:true,chapter,who:'',targets:[target],places:{[target]:place}};
     });
     if (option.id) incoming.unshift({type:'pageVersion',id:option.id,chapter,targets:[],places:{},automatic});
-    pending = {automatic,ops:[...rest,...incoming], made:state.made, chapter, locale:state.language};
-    for (const op of incoming) if (op.type === 'add') pending.made = Math.max(pending.made,Number(op.targets[0].slice(4)));
+    const plan = {automatic,ops:[...rest,...incoming], made:state.made, chapter, locale:state.language};
+    for (const op of incoming) if (op.type === 'add') plan.made = Math.max(plan.made,Number(op.targets[0].slice(4)));
+    if (comparison) return plan.ops;
+    pending=plan;
   }
   const request=data=>window.AIWiseChapterOptions.request(data);
   const marker=()=> (pending?.ops || state.ops).find(op=>op.chapter===state.chapter && op.type==='pageVersion');
@@ -92,12 +94,22 @@
     warning=message;
     if (pending) failed=true;
   }
+  // Comparison replays into a fresh frame. Never commit its operations to Undo or recovery.
+  let comparison=null;
   window.AIWiseLayouts = {
+    matches: option => !!visible && !option.stale && (!option.base_hash || option.base_hash===visible.hash),
+    compare(option,refresh=false) {
+      if (!option) restoring=!refresh;
+      comparison=option && {id:option.id,chapter:state.chapter,locale:state.language,course:state.course};
+      hub.reload();
+    },
+    comparisonReady: () => !!comparison?.ops && !failed,
     capture,unavailable,
     restoreHistory() { restoring=true; },
-    sourceOnly() { return restoring && !marker(); },
+    sourceOnly() { return comparison ? !comparison.id : restoring && !marker(); },
     selected(ctx) {
       if (!active(ctx)) return null;
+      if (comparison) return comparison.id;
       const item=marker();
       return item && (restoring || !item.automatic) ? item.id : null;
     },
@@ -114,16 +126,23 @@
         if (pending) unavailable(warning);
         return false;
       }
+      if (comparison) {
+        if ((option?.id || null)!==comparison.id) return false;
+        comparison.ops=prepare(option?.id?option:{ops:[]},false,true);
+        return true;
+      }
       if (follow && (current || option?.id)) prepare(option?.id?option:{ops:[]},true);
       return true;
     },
     draft() {
+      if (comparison) { failed=false; return comparison.ops || []; }
       failed = !!pending && !visible;
       if (pending && (pending.chapter !== state.chapter || pending.locale !== state.language)) pending = null;
       return pending?.ops;
     },
     invalid() { failed = true; },
     replayed() {
+      if (comparison) return true;
       if (!pending) {
         if (failed) warning = 'Some layout references no longer match this page. Review before saving.';
         return true;
@@ -144,7 +163,10 @@
       return true;
     }
   };
-  lab.on('loading', () => { visible=null; open.disabled = true; if (dialog.open) dialog.close(); });
+  lab.on('loading', () => {
+    if (comparison && (comparison.chapter!==state.chapter || comparison.locale!==state.language || comparison.course!==state.course)) comparison=null;
+    if (comparison) delete comparison.ops;
+    visible=null; open.disabled = true; if (dialog.open) dialog.close(); });
   lab.on('page', () => {
     restoring=false;
     if (!state.model) pending = null;
