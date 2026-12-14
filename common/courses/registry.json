@@ -22,6 +22,12 @@
       "name": "DPAS",
       "content": "course-specific/dpas/dpas.json",
       "aliases": []
+    },
+    {
+      "id": "general",
+      "name": "General",
+      "content": "course-specific/general/general.json",
+      "aliases": []
     }
   ],
   "courses": [
@@ -56,6 +62,12 @@
       "id": "dpas-skills",
       "name": "DPAS - B1 - 1.1 Skills",
       "short_name": "Skills"
+    },
+    {
+      "bachelor": "general",
+      "id": "orientation",
+      "name": "AI Orientation",
+      "short_name": "General"
     }
   ]
 }

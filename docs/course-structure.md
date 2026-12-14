@@ -157,11 +157,12 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 | # | Step | State | Notes |
 |---|---|---|---|
+| General | AI Orientation | local, pending owner SQL | [General setup](../supabase/GENERAL_ORIENTATION_SETUP.md) |
 | 1 | Registry | on `development` | |
 | 2 | Content scopes | live | SQL applied by the owner on 2026-10-04 |
 | 3 | Workspace, loaders, functions | live; in regular use | approvals have been committed by the publisher bot under the new scope ids since 2026-10-05 |
 | 4 | Per-course publishing | fixed share links implemented; folder bundles pending | `?course=<bachelor.course>&fixed=1`; no SQL/function changes for this stage |
-| 5 | Share links | English/Dutch pairs; module badge shows bachelor name | Eight fixed lobby links with Copy, below Published in map and list views; [record](fixed-course-links.md) |
+| 5 | Share links | English/Dutch pairs; module badge shows bachelor name | Ten fixed lobby links with Copy, below Published in map and list views; [record](fixed-course-links.md) |
 | 6 | Activities | not started | |
 | 7 | Course overrides | not started | not needed yet |
 | 8 | Published ID compatibility | live; browser verified | [Hotfix and full-transition plan](published-course-compat.md) |
@@ -754,3 +755,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - 2026-12-14 (Codex) Hid Course Profiler from Workspace tools, the shared
   sidebar, recent pages and the home guide. Direct access and saved profiles remain available.
+
+- 2026-12-14 (Codex) Added general.orientation with one orientation entry and
+  independent English and Dutch C2/C3 examples. Shared text field order is unchanged.
+  Apply General setup before enabling the registry on development.

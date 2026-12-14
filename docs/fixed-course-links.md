@@ -2,7 +2,8 @@
 
 ## Status
 
-English/Dutch links implemented for all four courses (eight links in each home view).
+English/Dutch links implemented for five versions (ten links in each home view).
+General requires the [SQL setup](../supabase/GENERAL_ORIENTATION_SETUP.md) and a new publication before sharing.
 Both languages start at the lobby; Dutch links show Dutch descriptive text and
 retain their language through module navigation. Local and browser checks passed.
 Separate
@@ -18,7 +19,7 @@ Add `&fixed=1` to a course-specific entry URL:
 - Psychodiagnostics: https://aiwise-eur.github.io/AI-Wise/aiwise-c1-final.html?course=psychology.psychodiagnostics&fixed=1
 - Inleiding: https://aiwise-eur.github.io/AI-Wise/aiwise-c1-final.html?course=pedagogical-sciences.inleiding&fixed=1
 
-`lobby.html` is also a valid fixed entry. A fixed link displays the existing course
+`lobby.html` is also a valid fixed entry. General uses `course=general.orientation&fixed=1`, omits the badge and shows just the orientation card. Other fixed links display the existing course
 pill as a read-only name, with no Change button or course-selection modal. Chapter
 links, home links and the C1 map iframe carry the same course. Opening two fixed
 courses in different tabs does not change either tab or the remembered course for
@@ -101,3 +102,6 @@ before committing. Live Workspace verification follows the Pages deployment.
 - 2026-10-07 — Added the requested Share link rows beneath Published on the home map
   and in list view, using the existing visual styles and the three fixed student
   home links. No separate Share links screen or data migration.
+
+- 2026-12-14 (Codex) Added General EN/NL to the registry and tested both fixed
+  paths with independent examples and no AWS continuation.

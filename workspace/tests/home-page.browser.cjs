@@ -103,7 +103,37 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
   assert.equal(await page.locator('#wording-dialog[open], dialog[open] [data-new]').count(),0);
   assert.equal(await page.evaluate(()=>window.__requests.some(r=>['load','save','star','page'].includes(r.action))),false);
  }
+ // A separate General choice for each language, with no course-specific destinations.
+ approved=[];
+ for(const lang of ['en','nl']){
+  const query='?course=general.orientation&fixed=1&lang='+lang;
+  for(const name of ['lobby','aiwise-c1-final','aiwise-c2-final','aiwise-c3-final']){
+   await page.goto(origin+'/common/'+name+'.html'+query);
+   await page.evaluate(()=>Promise.all([window.AIWiseCommonReady,window.AIWiseCourseReady]));
+   assert.equal(await page.evaluate(()=>window.AIWISE_COURSE_ID),'general.orientation');
+   assert.equal(await page.locator('#aiwiseCourseLabel, a[href*="sub-lobby"]:visible').count(),0);
+   assert.doesNotMatch(await page.locator('body').innerText(),/AWS I|GenAI in AWS/);
+   if(name==='lobby'){
+    assert.equal(await page.locator('.card:visible').count(),1);
+    assert.match(await text('.general-summary'),lang==='nl'?/Ontdek/:/Explore/);
+    const href=new URL(await page.locator('.card-accent').evaluate(a=>a.href));
+    assert.equal(href.searchParams.get('course'),'general.orientation');
+    assert.equal(href.searchParams.get('fixed'),'1');
+    await page.setViewportSize({width:390,height:844});
+    const box=await page.locator('.card-accent').boundingBox();
+    assert.ok(Math.abs(box.x+box.width/2-195)<2);
+    assert.ok(box.width<390);
+    await page.setViewportSize({width:1440,height:1000});
+   }
+   if(name==='aiwise-c2-final')assert.match(await page.locator('.carousel-card-header').first().textContent(),lang==='nl'?/Twee bronnen/:/Comparing two/);
+   if(name==='aiwise-c3-final')assert.match(await page.locator('[data-slot="c3.techniques.clear_instruction"]').first().textContent(),lang==='nl'?/bezoekers/:/visitor counts/);
+  }
+ }
+ await page.goto(origin+'/workspace/editor.html?page=home&lang=en&course=general.orientation&mode=edit&launch=1');
+ await ready();
+ assert.equal(await page.locator('#lab-course option[value^="general.orientation"]').count(),2);
+ assert.equal(await frame.locator('.card:visible').count(),1);
  assert.deepEqual(errors,[]);
- console.log('PASS home page: unchanged without content, approved wording, Dutch kept, refused mismatch, editor kinds, double-click, team option, closed cases');
+ console.log('PASS home page: unchanged without content, approved wording, Dutch kept, refused mismatch, editor kinds, double-click, team option, closed cases, General EN/NL mobile and chapters');
  } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

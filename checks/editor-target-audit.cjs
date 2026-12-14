@@ -74,6 +74,8 @@ function buildInventory({transformSource=(_file,text)=>text}={}){
  let approvedRecords=0;
  for(const locale of ['en','nl'])for(const scope of ['common',...registry.bachelors.map(b=>b.id)]){
   const dir=`content/approved/${locale}/${scope}`;
+  // Newly registered scopes have no archive directory until their first approval.
+  if(!fs.existsSync(path.join(root,dir)))continue;
   for(const name of fs.readdirSync(path.join(root,dir)).filter(n=>n.endsWith('.json')).sort()){
    const file=dir+'/'+name,row=JSON.parse(source(file));approvedRecords++;
    if(scope==='common'){

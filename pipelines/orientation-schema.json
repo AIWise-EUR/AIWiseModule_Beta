@@ -1,6 +1,6 @@
 {
   "c1": {
-    "html_sha256": "9fb797a775059d3c10726fe9d85eab94c028eb1d6805b162ffcec029bfe74b01",
+    "html_sha256": "1450acdea57bd8ad0d87f61dfc073e41318fe48d2ff44808958c73d88067401d",
     "slots": {
       "c1.block-0": {
         "Heading 1": ""
@@ -213,7 +213,7 @@
     }
   },
   "c2": {
-    "html_sha256": "30126d0dabeefccf9af161a042d635546e08ac067f851a0cb7bb6264bf79e757",
+    "html_sha256": "0bcf0385021e4bc6892b9019b4f12f5dc6bcdf3913ace47b7fe4bc4ff2f36f4d",
     "slots": {
       "c2.block-0": {
         "Heading 1": ""
@@ -600,7 +600,7 @@
     }
   },
   "c3": {
-    "html_sha256": "de746156507e2e63844d1cb5f534c8fa248e7756b998c141d8400eb9189cf723",
+    "html_sha256": "e6ddbe0d4339f68a7c0c51d5dab133493b77765cb89b0cfcf62dcf33cfdb46a5",
     "slots": {
       "c3.block-0": {
         "Heading 1": ""
@@ -1385,7 +1385,7 @@
     }
   },
   "home": {
-    "html_sha256": "e88f9f842982ea7280833c00069824b0aa3f9ad64d9ed1de898d1bbe1ca67066",
+    "html_sha256": "503f56778284f658c5cefb8d9de6d75401061bf63726017f9c4fb9ff4b3419b2",
     "slots": {
       "home.block-0": {
         "Heading 1": "",

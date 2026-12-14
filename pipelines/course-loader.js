@@ -225,6 +225,7 @@
     var slots = (root || document).querySelectorAll("[data-slot]");
     slots.forEach(function (node) {
       var path = node.getAttribute("data-slot");
+      if (path === "course.summary" && data.course?.bachelor !== "general") return;
       var value = getPath(data, path);
       var type = node.getAttribute("data-slot-type");
 
@@ -296,6 +297,9 @@
           return r.json();
         })
         .then(function (data) {
+          if (entry.bachelor === "general" && window.AIWiseLanguage?.current() === "nl" && data.nl) {
+            data = data.nl;
+          }
           data.course = { id: entry.id, short_name: entry.short_name, full_name: entry.full_name, bachelor: entry.bachelor };
           return data;
         });
@@ -311,7 +315,7 @@
       .then(function (data) {
         /* approved examples are stored per bachelor */
         return window.AIWiseBetaContent ? window.AIWiseBetaContent.read(data.course.bachelor,window.AIWiseLanguage?.current() || "en").then(function(rows) { var chapter=document.querySelector('[data-current-block]')?.dataset.currentBlock;
-          if(window.AIWiseLanguage?.current()==='nl' && ['c2','c3'].includes(chapter) && (!rows.some(r=>r.chapter===chapter)||rows.find(r=>r.chapter===chapter)?.fallback_locale==='en')) {
+          if((data.course.bachelor !== 'general' || window.AIWisePublished) && window.AIWiseLanguage?.current()==='nl' && ['c2','c3'].includes(chapter) && (!rows.some(r=>r.chapter===chapter)||rows.find(r=>r.chapter===chapter)?.fallback_locale==='en')) {
             var note=document.createElement('p');note.dataset.languageNotice='';note.setAttribute('role','status');note.textContent='Nederlands course examples are not approved yet. English examples are shown.';
             note.style.cssText='padding:12px;background:#fff3e8;color:#682b1b';document.querySelector('main')?.prepend(note);
           }
@@ -320,6 +324,17 @@
       .then(function (data) {
         document.getElementById("aiwise-beta-error")?.remove();
         document.getElementById("aiwise-course-unavailable")?.remove();
+        if (data.course.bachelor !== "general") document.documentElement.removeAttribute("data-general");
+        if (data.course.bachelor === "general") {
+          document.documentElement.setAttribute("data-general", "");
+          data.course.summary = window.AIWiseLanguage?.current() === "nl"
+            ? "Ontdek hoe generatieve AI werkt, waar de grenzen liggen en hoe je de antwoorden zelf kunt controleren."
+            : "Explore how generative AI works, where it falls short and how to check its answers for yourself.";
+          document.querySelectorAll('.next-bar a[href*="sub-lobby"]').forEach(function(link) {
+            link.style.display = "none";
+            if (link.previousElementSibling?.matches(".next-bar-text")) link.previousElementSibling.style.display = "none";
+          });
+        }
         fillSlots(data);
         toggleRequired(data);
         announce(data, id);
@@ -409,7 +424,7 @@
       : (window.AIWISE_COURSE && window.AIWISE_COURSE.course && window.AIWISE_COURSE.course.short_name) || copy("choose-course", "Choose your course");
 
     if (pinnedCourse()) {
-      if (!entry) return;
+      if (!entry || entry.bachelor === "general") return;
       var badge = el("div", "aiwise-course-switch");
       badge.id = "aiwiseCourseLabel";
       badge.style.cssText = "cursor:default;transform:none";
@@ -514,6 +529,8 @@
     return;
   }
 
+  // Hide course-only cards before asynchronous content loading.
+  if (resolveCourseId() === "general.orientation") document.documentElement.setAttribute("data-general", "");
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start);
   } else {

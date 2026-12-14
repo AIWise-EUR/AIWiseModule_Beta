@@ -28,6 +28,16 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await as('select workspace_apply_content_approval($1,1,$2,$3,$4,$5,$6)',[id,context.release,context.latest,[],next,'Reviewed translation']);
  assert.equal((await owner('select status from workspace_submissions where id=$1',[id]))[0].status,'approved');
  const registry=JSON.parse(fs.readFileSync(path.join(root,'common/courses/registry.json')));
+ const general=JSON.parse(fs.readFileSync(path.join(root,'course-specific/general/general.json')));
+ await db.exec('reset role');
+ await db.exec(fs.readFileSync(path.join(dir,'20261214000000_general_orientation.sql'),'utf8'));
+ const seeds=await owner("select chapter,locale,slots,workspace_valid_content(slots,slots) valid from workspace_content_sources where course='general'");
+ assert.equal(seeds.length,4);
+ for(const row of seeds){
+  assert.equal(row.valid,true,row.chapter+' '+row.locale);
+  const content=row.locale==='nl'?general.nl:general;
+  for(const [key,value] of Object.entries(row.slots))assert.deepEqual(value,key.split('.').reduce((v,k)=>v[k],content));
+ }
  const scopes=await owner("select id,name from workspace_content_scopes where kind='bachelor' and not retired order by id");
  assert.deepEqual(scopes,registry.bachelors.map(b=>({id:b.id,name:b.name})).sort((a,b)=>a.id.localeCompare(b.id)));
  const rows=await owner("select chapter,locale,slots from workspace_content_sources where course='dpas' order by chapter,locale");assert.equal(rows.length,4);
@@ -46,5 +56,5 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await db.exec('set role anon');assert.deepEqual((await db.query('select workspace_studio_capabilities() c')).rows[0].c,{blocks:1,sat_phases:1,approval_merge:1});
  await assert.rejects(db.query("update workspace_content_scopes set name='Changed' where id='dpas'"),/permission denied/);
  await assert.rejects(db.query('select workspace_prepare_content_approval($1,1)',[id]),/permission denied/);
- await db.close();console.log('PASS full migration readiness: SAT regression, all capability flags, NL approval, DPAS sources/approval, grants, repeat-safe preservation');
+ await db.close();console.log('PASS full migration readiness: SAT regression, all capability flags, NL approval, DPAS sources/approval, General EN/NL sources, grants, repeat-safe preservation');
 })().catch(e=>{console.error(e);process.exitCode=1;});
