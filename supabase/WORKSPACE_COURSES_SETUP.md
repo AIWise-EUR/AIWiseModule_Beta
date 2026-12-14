@@ -1,6 +1,6 @@
 # Shared course registration
 
-Updated 2026-12-14. **Owner installation required once for independent examples.**
+Updated 2026-12-14. **Installed on the Workspace project.**
 
 The Workspace now registers a course in `common/courses/registry.json` on
 `AIWise-EUR/AIWiseModule_Beta` → `development`. Content Studio reads that same list.
@@ -50,7 +50,7 @@ Choose **Courses → Add course** with an active administrator account.
   each language, falling back to the source where there is no approved row.
   No reviewer information, private drafts, stars or approval history are copied.
 
-For the last two options give the new group a name and choose a globally unused
+For the last two options select **+ Add new Bachelor**, enter the Bachelor name and choose a globally unused
 course ID. The ID also identifies the new group. Future courses can share it.
 Common chapters remain shared. Copying examples does not copy activity pages
 or change the home layout. Check **Setup status → Add course service** after deployment.
@@ -84,4 +84,4 @@ Local server tests cover authorization/revocation, allowed path/branch, input
 validation, cross-account reads, name updates preserving metadata, stale writes,
 conflicts and lost-response retries. Browser fixtures use two isolated sessions
 against a simulated server; they do not register test courses in the live project.
-The previous service was deployed. The expanded service still needs owner installation and a signed-in live check.
+The expanded service and SQL were verified on 2026-12-14. A signed-in live registration remains untested.

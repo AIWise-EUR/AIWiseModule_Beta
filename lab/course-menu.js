@@ -32,6 +32,15 @@
       }
       menu.append(section);
     }
+    const registration = document.querySelector('#editor-tools [data-new-bachelor]');
+    if (registration) {
+      const add = document.createElement('button');
+      add.type = 'button'; add.tabIndex = -1; add.setAttribute('role', 'option');
+      add.dataset.newBachelor = registration.dataset.newBachelor;
+      add.textContent = '+ Add new Bachelor ↗';
+      add.setAttribute('aria-label', 'Add new Bachelor in Workspace (admin, opens a new tab)');
+      menu.append(add);
+    }
     sync();
   }
   function open() {
@@ -65,6 +74,11 @@
   menu.addEventListener('toggle', () => trigger.setAttribute('aria-expanded', String(opened())));
   menu.addEventListener('click', event => {
     const option = event.target.closest('[role=option]'); if (!option) return;
+    if (option.dataset.newBachelor) {
+      close(true);
+      window.open(option.dataset.newBachelor, '_blank', 'noopener');
+      return;
+    }
     select.value = option.dataset.value; close(true); sync(); select.dispatchEvent(new Event('change', {bubbles: true}));
   });
   let search = '', lastKey = 0;

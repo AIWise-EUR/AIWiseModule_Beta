@@ -133,6 +133,17 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await ready();
  assert.equal(await page.locator('#lab-course option[value^="general.orientation"]').count(),2);
  assert.equal(await frame.locator('.card:visible').count(),1);
+ await page.click('#lab-course-trigger');
+ // The static fixture does not serve directory indexes. The signed-in form
+ // at this route is tested separately in shared-courses.browser.cjs.
+ await context.route(origin+'/workspace/',route=>route.fulfill({contentType:'text/html',body:'<main>Workspace</main>'}));
+ const opened=context.waitForEvent('page');
+ await page.click('#lab-course-menu [data-new-bachelor]');
+ const tab=await opened;
+ await tab.waitForLoadState();
+ assert.equal(tab.url(),origin+'/workspace/#courses/new/bachelor');
+ assert.equal(await page.inputValue('#lab-course'),'general.orientation');
+ await tab.close();
  assert.deepEqual(errors,[]);
  console.log('PASS home page: unchanged without content, approved wording, Dutch kept, refused mismatch, editor kinds, double-click, team option, closed cases, General EN/NL mobile and chapters');
  } finally {await browser.close();server.close();}
