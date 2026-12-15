@@ -779,3 +779,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - 2026-12-15 (Codex) Added box and section deletion to the page, including General home.
   See [Workspace rebuild](workspace-rebuild.md).
+
+- 2026-12-16 (Claude) Add a section on the home page makes a title and a paragraph
+  instead of copying the section chosen. See [Workspace rebuild](workspace-rebuild.md).

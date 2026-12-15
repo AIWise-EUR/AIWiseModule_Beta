@@ -507,3 +507,25 @@ deployed, and no student release was made.
   recovery and page version replay together. The General home preview collapses
   the empty card area when Orientation is removed. Removing the guide section
   also hides its jump link. Interactive slide and table internals remain protected.
+
+## 2026-12-16 · A new section on the home page is made, not copied (Claude)
+
+Owner added a section after the footer of the home page in the Editor, typed text,
+and saw nothing. Add a section copies the section chosen. On C1–C3 every section
+opens with a tag, a title and a paragraph, so the copy can be read. The home page
+has no two sections alike: the copy of the page end is a second "Last updated"
+line (11px, 55% grey) and a second footer, the copy of the video section a second
+video, the copy of the cards three more cards.
+
+On the home page `lab/actions.js` now makes the section: an `h3` (Section title) and
+a `p` (Body), as wide as the cards, styled on the element. Asked for after the page
+end, it is placed before it, so the footer stays last. C1–C3 are unchanged. The
+operation recorded is the same (`add`, `as: section`), so the server is unchanged.
+
+It remains a layout change: an Editor preview, not part of what is published.
+A section that reaches the student site's first page is separate work.
+
+Checked: `workspace/tests/home-section.browser.cjs` (new). Not checked on the live
+Editor with a team account. `home-page`, `lab-view` and `wording-options` browser
+tests fail on `fbcc699` before this change and are not addressed here.
+

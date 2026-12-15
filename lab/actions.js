@@ -157,6 +157,23 @@
       node.setAttribute('data-lab-added', id); dress(node, kind); anchor.after(node);
       const block = hub.wholeOf(after), piece = block.node.contains(node) ? block : hub.adoptPiece({role: 'Block', name: 'New ' + kind.name.toLowerCase(), node, scope: 'common', path: null, id: id + '/b0', items: [], added: true});
       hub.adopt({kind, node, id: id + '/0', path: null, component: 'added', keys: ['Text'], places: [0], live: [node.firstChild], values: [kind.name], text: kind.name, added: true, made: true}, piece);
+    } else if (op.as === 'section' && state.chapter === 'home') {
+      /* The home page has no two sections alike (opening, link, cards, video, page end),
+         so a copy of the one chosen gives a second footer or a second video, and wording
+         typed into a copy of the page end is an 11px line nobody can read (owner,
+         2026-12-16). A new section here is made, not copied: a title and one paragraph,
+         as wide as the cards. The page end stays last. */
+      const after = nodeAt(op.after)?.closest('section'); if (!after) return null;
+      const section = doc().createElement('section'), title = kindOf('section-title'), body = kindOf('body');
+      section.className = 'section'; section.id = 'section-' + id; section.setAttribute('data-lab-added', id);
+      section.style.cssText = 'box-sizing:border-box;width:100%;max-width:1080px;margin:0 auto;padding:12px 32px 28px;background:none;animation:none';
+      const parts = [[title, 'h3', 'margin:0 0 10px;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-0.005em;color:var(--text)'],
+        [body, 'p', 'margin:0;max-width:720px;font-size:15px;line-height:1.7;color:var(--text)']];
+      for (const [kind, tag, look] of parts) { const node = doc().createElement(tag); node.textContent = kind.name; node.style.cssText = look; section.append(node); }
+      if (after.matches('.page-end')) after.before(section); else after.after(section);
+      model.sections.push({id: section.id, node: section, title: 'New section', added: true});
+      const piece = hub.adoptPiece({role: 'Block', name: 'New section', node: section, scope: 'common', path: null, id: id + '/b0', items: [], added: true});
+      parts.forEach(([kind], i) => { const node = section.children[i]; hub.adopt({kind, node, id: id + '/' + i, path: null, component: 'added', keys: ['Text'], places: [0], live: [node.firstChild], values: [kind.name], text: kind.name, added: true, made: true}, piece); });
     } else if (op.as === 'section') {
       const after = nodeAt(op.after), from = after?.matches('.section') ? after : model.sections.find(section => section.node.matches('.section') && origin.get(section.node))?.node;
       const clone = after && from && copyOf(from); if (!clone) return null;
