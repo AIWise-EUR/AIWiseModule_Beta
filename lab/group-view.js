@@ -519,6 +519,32 @@
     doc.head.append(style);
     const layer = doc.createElement('div'); layer.setAttribute('data-lab-layer', ''); layer.setAttribute('aria-hidden', 'true'); doc.body.append(layer);
     state.layer = layer;
+    state.container = null;
+    const scope = doc.createElement('div');
+    scope.hidden = true;
+    scope.setAttribute('data-lab-scope','');
+    scope.setAttribute('role','group');
+    scope.setAttribute('aria-label','Deletion scope');
+    for (const [level,label] of [['part','Item'],['box','Box'],['section','Section']]) {
+      const button = doc.createElement('button');
+      button.type='button'; button.dataset.level=level; button.textContent=label;
+      scope.append(button);
+    }
+    doc.body.append(scope);
+    state.scopeBar=scope;
+    style.textContent += `
+      [data-lab-frame=container]{box-shadow:inset 0 0 0 2px #bf5a20;background:rgba(238,140,60,.09);border-radius:10px}
+      [data-lab-scope]{position:absolute;z-index:26;background:#f2effc;border-radius:18px;padding:2px;box-shadow:0 2px 10px #24194126;white-space:nowrap;line-height:1}
+      [data-lab-scope] button{padding:5px 9px;font:600 12px/1.2 system-ui;border:0;border-radius:16px;background:transparent;color:#27223c;cursor:pointer}
+      [data-lab-scope] button:hover{background:white}
+      [data-lab-scope] button[aria-pressed=true]{background:#27223c;color:white}
+      [data-lab-scope][hidden],[data-lab-scope] button[hidden]{display:none!important}
+      @media(pointer:coarse){[data-lab-scope] button{min-height:40px}}
+      html[data-general] .content:has(.card-accent[data-lab-off=deleted]),
+      .video-cta-section:has(.video-cta-link[data-lab-off=deleted]),
+      body:has(#guide-video[data-lab-off=deleted]) .video-cta-section{display:none!important}
+      .content-wrap:has(>.content[data-lab-off=deleted]),html[data-general] .content-wrap:has(.card-accent[data-lab-off=deleted]){flex:none}
+    `;
     // Keep the interactive control outside the aria-hidden mark layer.
     const remove = doc.createElement('button');
     remove.type = 'button'; remove.textContent = '×'; remove.hidden = true;
@@ -694,12 +720,24 @@
     doc.addEventListener('click', event => {
       // The names and counts together.js draws over a block are its own controls, not parts of the page.
       if (event.target.closest('[data-lab-team]')) return;
+      if (scope.contains(event.target)) {
+        const level=event.target.dataset.level, item=items()[Number(remove.dataset.index)];
+        if (!level || !item || state.mode!=='edit' || state.editing) return;
+        const node=level==='part'?item.node:more().containers(item)[level];
+        if (!node) return;
+        state.hover=null;
+        select(item.index);
+        state.container=level==='part'?null:{node,item,level,pinned:true};
+        paint();
+        return;
+      }
       if (event.target.closest('[data-lab-delete]')) {
         event.preventDefault(); event.stopImmediatePropagation();
         if (state.mode === 'edit' && !remove.hidden) {
           const index = Number(remove.dataset.index);
           state.hover = null;
-          more()?.deletePart(index);
+          if (state.container) state.container.pinned=false;
+          more()?.deletePart(index,remove.dataset.level);
           paint();
         }
         return;
@@ -707,6 +745,15 @@
       const held = state.held; state.held = false;
       if (state.mode !== 'edit' || state.revealing || held || host.contains(event.target)) return;
       const at = itemAt(event.target);
+      const container=at===null && !state.editing && more()?.background?.(event.target);
+      if (container && !event.target.closest('button,input,video,select,textarea,a:not(.card)')) {
+        event.preventDefault();
+        select(container.item.index);
+        state.container={...container,pinned:true};
+        paint();
+        return;
+      }
+      state.container=null;
       if (at !== null) {
         // A link inside a part would leave the page. The page's own tabs and cards still open on the first click.
         if (event.target.closest('a[href]')) event.preventDefault();
@@ -732,12 +779,17 @@
       // A dismissed confirmation can deliver a last hover from the departing page.
       if (state.model?.node.ownerDocument !== doc) return;
       // Crossing from the item onto its corner control must keep the target alive.
-      if (event.target.closest('[data-lab-delete]')) return;
+      // Clicking a scope locks the highlighted target while crossing its children to the corner.
+      if (state.container?.pinned || event.target.closest('[data-lab-delete],[data-lab-scope]')) return;
       const at = state.mode === 'edit' && !host.contains(event.target) ? itemAt(event.target) : null;
-      if (at !== state.hover) { state.hover = at; paint(); }
+      const container=at===null && state.mode==='edit' && !state.editing && !host.contains(event.target)
+        && !event.target.closest('button,input,video,select,textarea,a:not(.card)') ? more()?.background?.(event.target) : null;
+      if (at !== state.hover || container?.node !== state.container?.node) {
+        state.container=container; state.hover=at; paint();
+      }
     };
     doc.addEventListener('mouseover', point);
-    doc.documentElement.addEventListener('mouseleave', () => { if (state.hover !== null) { state.hover = null; paint(); } });
+    doc.documentElement.addEventListener('mouseleave', () => { if (!state.container?.pinned && (state.hover !== null || state.container)) { state.container=null; state.hover = null; paint(); } });
     // The page moves under the layer when a card opens, a tab switches or an entrance animation ends.
     const again = () => { paint(); place(); };
     const later = () => { const win = doc.defaultView; win.requestAnimationFrame(again); win.setTimeout(again, 250); win.setTimeout(again, 700); };
@@ -775,6 +827,8 @@
       if (whole && whole !== item.node) mark('whole', {node: whole, scope: 'common'});
       mark('item', item);
     }
+    const container=state.mode==='edit' && !state.editing && state.container;
+    if (container) mark('container',container);
     while (layer.children.length > frames.length) layer.lastChild.remove();
     while (layer.children.length < frames.length) layer.append(layer.ownerDocument.createElement('div'));
     frames.forEach((f, i) => {
@@ -785,16 +839,33 @@
     const remove = state.removeButton;
     if (remove) {
       const target = state.mode === 'edit' && !state.editing && more()?.deletePart
-        ? items()[state.hover ?? state.selected] : null;
-      const rect = target && visible(target.node, win);
+        ? container?.item || items()[state.hover ?? state.selected] : null;
+      const rect = target && visible(container?.node || target.node, win);
+      const scope=state.scopeBar;
       remove.hidden = !rect || rect.bottom <= 0 || rect.top >= win.innerHeight || rect.right <= 0 || rect.left >= win.innerWidth;
+      scope.hidden=remove.hidden || !more()?.containers || (!container && (target!==item || more().open));
       if (!remove.hidden) {
         const size = remove.offsetWidth;
         remove.dataset.index = target.index;
-        const label = 'Delete ' + target.kind.name.toLowerCase() + ': ' + clip(target.node.textContent.trim(), 60);
+        remove.dataset.level=container?.level || 'part';
+        const label = 'Delete ' + (container?.level || target.kind.name.toLowerCase()) + ': ' + clip((container?.node || target.node).textContent.trim(), 60);
         remove.setAttribute('aria-label', label); remove.title = label;
         remove.style.left = (win.scrollX + Math.max(2, Math.min(rect.right - size / 2, win.innerWidth - size - 2))) + 'px';
-        remove.style.top = (win.scrollY + Math.max(2, rect.top - size / 2)) + 'px';
+        const top=container ? Math.max(2, Math.min(rect.bottom-size, Math.max(70,rect.top-size/2))) : Math.max(2,rect.top-size/2);
+        remove.style.top=(win.scrollY+top)+'px';
+        if (!scope.hidden) {
+          const parents=more().containers(target);
+          const selected=target===item && target.node.getClientRects().length;
+          for (const button of scope.children) {
+            const level=button.dataset.level;
+            button.hidden=selected ? level!=='part' && !parents[level] : level!==container.level;
+            button.setAttribute('aria-pressed',String(level===remove.dataset.level));
+          }
+          scope.style.left=Math.max(2,remove.offsetLeft-scope.offsetWidth-3)+'px';
+          // Straddle the edge, leaving the centres of both this row and its neighbour clickable.
+          const overlap=Math.min(scope.offsetHeight/2, Math.max(0,(rect.bottom-rect.top)/2-6));
+          scope.style.top=(win.scrollY+Math.max(2,top+size/2-scope.offsetHeight+overlap))+'px';
+        }
       }
     }
     // Others draw over the page too (together.js) and follow the same moments.
@@ -939,7 +1010,7 @@
   }
   const focusWindow = () => (state.box.querySelector('[data-current] textarea, [data-current] [data-paragraph], [data-current] [data-bachelor]') || state.box.querySelector('[data-close]'))?.focus({preventScroll: true});
   function select(index, editing = false) {
-    state.selected = index; state.editing = editing; if (!editing) state.choosing = false;
+    state.container=null; state.selected = index; state.editing = editing; if (!editing) state.choosing = false;
     state.jump = editing;
     render(); state.later?.();
     if (editing) focusWindow();
@@ -950,7 +1021,7 @@
   }
   function close(restoreFocus = true) {
     const returnTo = picked()?.node, wasEditing = state.editing;
-    state.selected = null; state.editing = false; state.choosing = false;
+    state.container=null; state.selected = null; state.editing = false; state.choosing = false;
     render(); state.later?.(); emit('select');
     if (restoreFocus && wasEditing && returnTo?.isConnected) returnTo.focus({preventScroll: true});
   }
@@ -959,7 +1030,7 @@
      page and makes every part of the page something that can be chosen. */
   function setMode(mode) {
     state.mode = mode === 'edit' ? 'edit' : 'read';
-    if (state.mode === 'read') { state.selected = null; state.editing = false; state.choosing = false; state.hover = null; }
+    if (state.mode === 'read') { state.container=null; state.selected = null; state.editing = false; state.choosing = false; state.hover = null; }
     modeSwitch.setAttribute('aria-checked', String(state.mode === 'edit'));
     document.body.dataset.mode = state.mode;
     if (state.model) {

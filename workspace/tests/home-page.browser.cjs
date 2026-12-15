@@ -153,6 +153,38 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await ready();
  assert.equal(await page.locator('#lab-course option[value^="general.orientation"]').count(),2);
  assert.equal(await frame.locator('.card:visible').count(),1);
+ // Delete a whole background without first deleting the text inside it.
+ const corner=frame.locator('[data-lab-delete]');
+ const remove=async level=>{
+  await frame.locator('[data-lab-delete][data-level="'+level+'"]').click();
+  await page.waitForSelector('#lab-confirm-delete[open]');
+  assert.match(await text('#lab-confirm-note'),/shared across courses/);
+  await page.click('#lab-confirm-delete [value="delete"]');
+ };
+ const undo=async()=>{await page.click('#lab-undo');await ready();};
+ await frame.locator('.card-accent').hover({position:{x:12,y:16}});
+ await remove('box');
+ await frame.locator('.card-accent').waitFor({state:'hidden'});
+ assert.equal(await frame.locator('section.content').isVisible(),false);
+ assert.ok(await frame.locator('.hero').isVisible());
+ await undo();
+ await frame.locator('.card-accent .card-title').click();
+ await frame.locator('[data-lab-scope] [data-level="box"]').click();
+ assert.equal(await corner.getAttribute('data-level'),'box');
+ await corner.click();
+ await page.click('#lab-confirm-delete [value="cancel"]');
+ assert.ok(await frame.locator('.card-accent').isVisible());
+ await frame.locator('.hero').hover({position:{x:22,y:24}});
+ await remove('section');
+ await frame.locator('.hero').waitFor({state:'hidden'});
+ await undo();
+ await frame.locator('#guide-video').evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+ await frame.locator('#guide-video').hover({position:{x:14,y:20}});
+ await remove('section');
+ await frame.locator('#guide-video').waitFor({state:'hidden'});
+ assert.equal(await frame.locator('.video-cta-section').isVisible(),false);
+ await undo();
+ assert.ok(await frame.locator('.video-cta-section').isVisible());
  await page.click('#lab-course-trigger');
  // The static fixture does not serve directory indexes. The signed-in form
  // at this route is tested separately in shared-courses.browser.cjs.

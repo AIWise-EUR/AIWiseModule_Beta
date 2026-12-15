@@ -19,6 +19,21 @@
      carousel), drawings and table cells. One more or one fewer would break the page,
      so the prototype does not add, move or take out these. */
   const FIXED = '.critique-stepper-tab,.critique-slide,.carousel-slide,.carousel-dot,svg,svg *,th,td,tr,.cycle-step';
+  // Only standalone containers: never offer an arbitrary ancestor, slide or table cell.
+  const BOX = '.card,.fn-card,.dual-card,.framework-card,.principle-card,.result-card,.checklist-card,.framing-box,.figure-box,.part-block,.template-block,.framework-transition-block,.sources-block,.hero-quote,.code-panel';
+  const SECTION = 'section.section,section.hero';
+  function containers(item) {
+    const section=item.node.closest(SECTION);
+    const box=item.node.parentElement?.closest(BOX);
+    return {box:box && section?.contains(box) ? box : null, section};
+  }
+  function background(target) {
+    const node=target.closest(BOX + ',' + SECTION);
+    if (!node || node.closest('[data-lab-off="deleted"]')) return null;
+    const level=node.matches(SECTION)?'section':'box';
+    const item=hub.items().find(i=>node.contains(i.node) && containers(i)[level]===node);
+    return item ? {item,level,node} : null;
+  }
   const NAMES = {card: 'card', row: 'row', node: 'step', pane: 'technique', tab: 'technique', col: 'column', block: 'block', panel: 'panel', li: 'list item', p: 'paragraph'};
   let snapshot = null, origin = new WeakMap(), panel = null, chip = null;
 
@@ -284,6 +299,7 @@
           const node = nodeAt(ref), item = ref && find(ref.split('^')[0]);
           if (!node || !item) return null;
           const {part, unit, section} = levels(item);
+          if (op.type==='off' && op.how==='deleted' && node.matches(BOX) && node.closest(SECTION) && node.contains(item.node)) return node;
           return [part, unit, section].includes(node) ? node : null;
         };
         const id = op.targets[0], node = resolve(id);
@@ -329,7 +345,7 @@
      too, with the reason, so an author sees what a part allows when choosing it. */
   const levels = item => {
     const unit = unitOf(item.node), section = item.node.closest('section');
-    return {part: item.node, unit, section, same: unit === item.node, name: unit ? nameOf(unit, item) : ''};
+    return {part: item.node, box: containers(item).box, unit, section, same: unit === item.node, name: unit ? nameOf(unit, item) : ''};
   };
   const button = (act, level, label, on = true, extra = '') => '<button type="button" data-act="' + act + '" data-level="' + level + '"' + (on ? '' : ' disabled') + extra + '>' + label + '</button>';
   const offNow = node => node.getAttribute('data-lab-off') || '';
@@ -364,7 +380,7 @@
     const isSection = section.matches('.section');
     html += '<section><h3>This section <span>' + escape(clip(sectionOf(section)?.title || 'Opening', 48)) + '</span></h3>'
       + '<div class="lab-actions-row">' + button('section', 'section', 'Add a section after it') + '</div>'
-      + (isSection ? '<div class="lab-actions-row">' + moving('section', section) + taking('section', section) + '</div>' : '<p class="lab-actions-why">The opening of the page stays first and is not hidden or deleted here.</p>') + '</section>';
+      + (isSection ? '<div class="lab-actions-row">' + moving('section', section) + taking('section', section) + '</div>' : '<p class="lab-actions-why">The opening stays first. Use its corner control to delete it.</p>') + '</section>';
     panel.innerHTML = html;
   }
   /* The panel hangs below the floating controls, or above them where they sit low on
@@ -417,12 +433,17 @@
   deleteDialog.setAttribute('aria-describedby', 'lab-confirm-target lab-confirm-note');
   deleteDialog.innerHTML = '<form method="dialog"><h2 id="lab-confirm-title">Delete this item?</h2><p id="lab-confirm-target"></p><p id="lab-confirm-note">You can restore it with Undo.</p><div class="lab-confirm-buttons"><button value="cancel" autofocus>Cancel</button><button value="delete" class="lab-confirm-danger">Delete</button></div></form>';
   document.body.append(deleteDialog);
-  function confirmDelete(label) {
+  function confirmDelete(label, level='part') {
     if (pendingDelete) return Promise.resolve(false);
     pendingDelete = true;
     const active = document.activeElement;
     const origin = active?.tagName === 'IFRAME' ? active.contentDocument?.activeElement : active;
+    const kind=level==='section'?'section':level==='box'||level==='unit'?'box':'item';
+    deleteDialog.querySelector('#lab-confirm-title').textContent='Delete this '+kind+'?';
     deleteDialog.querySelector('#lab-confirm-target').textContent = label;
+    deleteDialog.querySelector('#lab-confirm-note').textContent =
+      (kind==='item'?'':'This removes everything inside the '+kind+'. ') +
+      'This layout is shared across courses in this language. Undo is available.';
     deleteDialog.returnValue = '';
     return new Promise(resolve => {
       deleteDialog.addEventListener('close', () => {
@@ -439,9 +460,9 @@
     const item = hub.picked(); if (!item) return;
     if (name === 'options') { lab.options?.open(item); return; }
     const at = levels(item), node = at[level], who = '', where = G.PAGES[state.chapter].label + (item.piece.section?.title ? ' · ' + item.piece.section.title : '');
-    const what = level === 'part' ? item.kind.name.toLowerCase() : level === 'unit' ? at.name : 'section', title = level === 'part' ? clip(item.text, 32) : level === 'unit' ? titleOf(at.unit) : clip(sectionOf(at.section)?.title || '', 32);
+    const what = level === 'part' ? item.kind.name.toLowerCase() : level === 'box' ? 'box' : level === 'unit' ? at.name : 'section', title = level === 'part' ? clip(item.text, 32) : level === 'box' ? titleOf(node) : level === 'unit' ? titleOf(at.unit) : clip(sectionOf(at.section)?.title || '', 32);
     const about = verb => ({chapter: state.chapter, section: item.piece.section?.id ?? '', item: item.id, scope: 'common', label: verb + ': ' + what + (title ? ' “' + title + '”' : ''), where});
-    if (name === 'delete' && !confirmed && !(await confirmDelete(what + (title ? ' “' + title + '”' : '')))) return;
+    if (name === 'delete' && !confirmed && !(await confirmDelete(what + (title ? ' “' + title + '”' : ''), level))) return;
     if (hub.picked() !== item || !item.node.isConnected) return;
     hint(null);
     if (name === 'differ') {
@@ -533,16 +554,21 @@
     else state.ops.splice(state.ops.indexOf(op), 1);
     hub.emit('edits'); hub.emit('structure'); hub.refresh(); render();
   }
-  async function deletePart(index) {
+  async function deletePart(index, level='part') {
     const item = hub.items()[index];
-    if (state.mode !== 'edit' || !item?.node.isConnected || item.node.closest('[data-lab-off="deleted"]')) return;
-    if (!(await confirmDelete(item.kind.name.toLowerCase() + ' “' + clip(item.node.textContent.trim(), 60) + '”'))) return;
-    if (state.mode !== 'edit' || hub.items()[index] !== item || !item.node.isConnected) return;
+    if (state.mode !== 'edit' || state.editing || !item?.node.isConnected) return;
+    const target = () => level==='part' ? item.node : containers(item)[level];
+    const node = target();
+    if (!node || node.closest('[data-lab-off="deleted"]') || !refOf(node)) return;
+    const label = level==='part' ? item.kind.name.toLowerCase() : level;
+    const text = node.getAttribute('aria-label') || node.innerText || node.textContent;
+    if (!(await confirmDelete(label + ' “' + clip(text.trim().replace(/\s+/g,' '), 60) + '”',level))) return;
+    if (state.mode !== 'edit' || hub.items()[index] !== item || !node.isConnected || target()!==node) return;
     hub.select(index);
-    act('delete', 'part', undefined, true);
+    act('delete', level, undefined, true);
   }
   // For options.js: a thing's place in its row as the page was read, and its neighbours of the same shape, the deleted among them.
   const first = node => { const from = origin.get(node); return from?.parentElement ? [...from.parentElement.children].indexOf(from) : -1; };
   const rowOf = node => [...node.parentElement.children].filter(other => shape(other) === shape(node));
-  const api = lab.actions = {layoutReplay: true, open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, refOf, nodeAt, titleOf, first, rowOf};
+  const api = lab.actions = {layoutReplay: true, open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, background, containers, refOf, nodeAt, titleOf, first, rowOf};
 })();

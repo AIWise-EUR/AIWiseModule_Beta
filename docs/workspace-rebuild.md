@@ -499,3 +499,11 @@ deployed, and no student release was made.
   to Undo or recovery. Only the star changes the team selection. Selecting
   Original clears it. Local edits and explicitly loaded versions keep priority.
   Existing wording and page version requests handle both choices.
+
+- 2026-12-15 (Codex) The corner control targets an item, a supported standalone
+  box or its section, including the opening hero. Hover padding or select a part
+  and choose its scope. Confirmation explains that layout changes are shared
+  across courses in the same language. The existing off operation keeps Undo,
+  recovery and page version replay together. The General home preview collapses
+  the empty card area when Orientation is removed. Removing the guide section
+  also hides its jump link. Interactive slide and table internals remain protected.
