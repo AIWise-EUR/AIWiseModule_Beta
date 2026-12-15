@@ -529,3 +529,10 @@ Checked: `workspace/tests/home-section.browser.cjs` (new). Not checked on the li
 Editor with a team account. `home-page`, `lab-view` and `wording-options` browser
 tests fail on `fbcc699` before this change and are not addressed here.
 
+## General lobby · 2026-12-16
+
+- 2026-12-16 (Codex) General home keeps the brand, AI Orientation, a short
+  introduction, a single start action and three expandable questions. No
+  eyebrow, tutorial link or video. Other courses retain their tutorial.
+  The questions are General-specific static copy. Shared home fields and
+  layout references stay in place. Regenerated the home HTML digest.

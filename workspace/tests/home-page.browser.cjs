@@ -135,12 +135,29 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
    assert.doesNotMatch(await page.locator('body').innerText(),/AWS I|GenAI in AWS/);
    if(name==='lobby'){
     assert.equal(await page.locator('.card:visible').count(),1);
-    assert.match(await text('.general-summary'),lang==='nl'?/Ontdek/:/Explore/);
+    assert.match(await text('.general-summary'),lang==='nl'?/Ontdek/:/Learn/);
+    assert.equal(await page.locator('.hero-title:visible,.hero-eyebrow:visible,.card-tag:visible,.video-cta-section:visible,#guide-video:visible').count(),0);
+    assert.equal(await text('.general-start'),lang==='nl'?'Start de AI-oriëntatie':'Start AI Orientation');
+    assert.equal(await page.locator('.general-info summary:visible').count(),3);
+    assert.equal(await page.locator('.general-info details[open]').count(),0);
+    const question=page.locator('.general-info summary:visible').first();
+    assert.match(await question.innerText(),lang==='nl'?/Wat leer ik/:/What will I learn/);
+    if(process.env.LOBBY_SHOTS)await page.screenshot({path:path.join(process.env.LOBBY_SHOTS,lang+'-desktop.png'),fullPage:true});
+    await question.click();
+    assert.equal(await page.locator('.general-info p:visible').count(),1);
+    await question.click();
     const href=new URL(await page.locator('.card-accent').evaluate(a=>a.href));
     assert.equal(href.searchParams.get('course'),'general.orientation');
     assert.equal(href.searchParams.get('fixed'),'1');
     await page.setViewportSize({width:390,height:844});
-    const box=await page.locator('.card-accent').boundingBox();
+    const box=await page.locator('.general-start').boundingBox();
+    assert.ok(box.y+box.height<844);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+    if(process.env.LOBBY_SHOTS)await page.screenshot({path:path.join(process.env.LOBBY_SHOTS,lang+'-mobile.png'),fullPage:true});
+    await page.click('.general-start');
+    await page.waitForURL('**/aiwise-c1-final.html*');
+    assert.equal(new URL(page.url()).searchParams.get('course'),'general.orientation');
+    if(lang==='nl')assert.equal(new URL(page.url()).searchParams.get('lang'),'nl');
     assert.ok(Math.abs(box.x+box.width/2-195)<2);
     assert.ok(box.width<390);
     await page.setViewportSize({width:1440,height:1000});
@@ -178,13 +195,8 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await remove('section');
  await frame.locator('.hero').waitFor({state:'hidden'});
  await undo();
- await frame.locator('#guide-video').evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
- await frame.locator('#guide-video').hover({position:{x:14,y:20}});
- await remove('section');
- await frame.locator('#guide-video').waitFor({state:'hidden'});
- assert.equal(await frame.locator('.video-cta-section').isVisible(),false);
- await undo();
- assert.ok(await frame.locator('.video-cta-section').isVisible());
+ assert.equal(await frame.locator('#guide-video').isVisible(),false);
+ assert.equal(await frame.locator('.general-info summary:visible').count(),3);
  await page.click('#lab-course-trigger');
  // The static fixture does not serve directory indexes. The signed-in form
  // at this route is tested separately in shared-courses.browser.cjs.
@@ -197,6 +209,17 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  assert.equal(await page.inputValue('#lab-course'),'general.orientation');
  await tab.close();
  assert.deepEqual(errors,[]);
+ // Other courses retain the tutorial and the editor can still remove it.
+ await page.goto(origin+'/workspace/editor.html?page=home&course=psychology.aws1&mode=edit&launch=1');
+ await ready();
+ assert.equal(await frame.locator('.general-info:visible').count(),0);
+ await frame.locator('#guide-video').evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+ await frame.locator('#guide-video').hover({position:{x:14,y:20}});
+ await remove('section');
+ await frame.locator('#guide-video').waitFor({state:'hidden'});
+ assert.equal(await frame.locator('.video-cta-section').isVisible(),false);
+ await undo();
+ assert.ok(await frame.locator('.video-cta-section').isVisible());
  console.log('PASS home page: unchanged without content, approved wording, Dutch kept, refused mismatch, editor kinds, double-click, team option, closed cases, General EN/NL mobile and chapters');
  } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

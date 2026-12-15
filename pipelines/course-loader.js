@@ -225,7 +225,7 @@
     var slots = (root || document).querySelectorAll("[data-slot]");
     slots.forEach(function (node) {
       var path = node.getAttribute("data-slot");
-      if (path === "course.summary" && data.course?.bachelor !== "general") return;
+      if ((path === "course.summary" || path === "course.start") && data.course?.bachelor !== "general") return;
       var value = getPath(data, path);
       var type = node.getAttribute("data-slot-type");
 
@@ -328,9 +328,21 @@
         if (data.course.bachelor !== "general") document.documentElement.removeAttribute("data-general");
         if (data.course.bachelor === "general") {
           document.documentElement.setAttribute("data-general", "");
-          data.course.summary = window.AIWiseLanguage?.current() === "nl"
-            ? "Ontdek hoe generatieve AI werkt, waar de grenzen liggen en hoe je de antwoorden zelf kunt controleren."
-            : "Explore how generative AI works, where it falls short and how to check its answers for yourself.";
+          const dutch = window.AIWiseLanguage?.current() === "nl";
+          const start = document.getElementById("general-start");
+          if (start) {
+            const card = start.closest("a");
+            const info = document.getElementById("general-info");
+            if (info) card.closest(".content").after(info.content);
+            card.setAttribute("aria-labelledby", start.id);
+            const heading = card.querySelector(".card-title");
+            heading.setAttribute("role", "heading");
+            heading.setAttribute("aria-level", "1");
+          }
+          data.course.start = dutch ? "Start de AI-oriëntatie" : "Start AI Orientation";
+          data.course.summary = dutch
+            ? "Ontdek hoe generatieve AI werkt, wanneer AI je kan helpen bij je studie en hoe je de antwoorden controleert. Je oefent met het kiezen van de onderdelen die je zelf wilt doen."
+            : "Learn how generative AI works, when it can help you study and how to check its answers. You’ll practise deciding which parts of a task to do yourself.";
           document.querySelectorAll('.next-bar a[href*="sub-lobby"]').forEach(function(link) {
             link.style.display = "none";
             if (link.previousElementSibling?.matches(".next-bar-text")) link.previousElementSibling.style.display = "none";
