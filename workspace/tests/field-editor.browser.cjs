@@ -47,12 +47,14 @@ const server=http.createServer((req,res)=>{
  const field=page.frameLocator('#field-frame');
  const input=field.locator('.cs-editor[open] .cs-fields :is(input:not([type]),input[type=text],textarea)').first();
  const open=async id=>{
-  await page.click('#recovery-menu-open');
-  if ('#'+id==='#system-map') {
-   // The map editor is parked. Keep exercising its saved drafts without a visible shortcut.
-   assert.ok(await page.isHidden('#system-map'));
-   await page.locator('#system-map').evaluate(button=>button.click());
-  } else await page.click('#'+id);
+  const selector='#'+id;
+  if(selector==='#system-map') {
+   await page.evaluate(()=>AIWiseFields.open('System map',{scope:'common',chapter:'map',lang:'en',course:AIWiseLab.state.course}));
+  } else {
+   const frame=page.frameLocator('#lab-frame');
+   const node=selector==='#chapter-fields'?'#sideNav [data-copy-use="nav-c1"]':'[data-slot="c2.examples"] .carousel-card';
+   await frame.locator(node).first().dblclick();
+  }
   await input.waitFor();
  };
  const back=()=>page.click('#field-back');
@@ -62,6 +64,20 @@ const server=http.createServer((req,res)=>{
  try{
   await page.goto(origin+'/workspace/editor.html?page=c2&mode=edit');
   await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c2' && document.querySelector('#recovery-status').textContent.startsWith('Recovery saved'));
+  const moduleFrame=page.frameLocator('#lab-frame');
+  async function verifyDirect(selector,expected) {
+   await moduleFrame.locator(selector).first().dblclick();
+   const target=field.locator('.cs-fields [name="'+expected+'"]');
+   await target.waitFor({state:'visible'});
+   assert.equal(await target.evaluate(el=>el.ownerDocument.activeElement===el),true,selector);
+   assert.equal(await field.locator('[data-cs-submit]').isVisible(),false);
+   await back();await closed();
+  }
+  await verifyDirect('#sideNav [data-copy-use="nav-c2-section-2"]','Navigation c2 section 2 1');
+  await verifyDirect('.header-logo','alt 1');
+  if(!await moduleFrame.locator('details.sat-example').evaluate(el=>el.open)) await moduleFrame.locator('details.sat-example summary').click();
+  await verifyDirect('.sat-example-body','phases.0.label');
+  await verifyDirect('.carousel-card .layer-thinking p','thinking');
   await open('example-fields');
   await shot('fields-example');
   await field.locator('[data-chapter-open]').click();
@@ -127,6 +143,10 @@ const server=http.createServer((req,res)=>{
   assert.equal(await field.locator('#chapter-options').isVisible(),false);
   await field.getByText(/Team access required/).waitFor();
   await back();await closed();
+  await page.goto(origin+'/workspace/editor.html?page=c2&lang=en&course=general.orientation&mode=edit&launch=1');
+  await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c2');
+  if(!await moduleFrame.locator('details.sat-example').evaluate(el=>el.open)) await moduleFrame.locator('details.sat-example summary').click();
+  await verifyDirect('.sat-step-text','phases.0.steps.0.text');
   await page.goto(origin+'/workspace/editor.html?page=c3&lang=nl&course=psychology.aws1&mode=edit&launch=1');
   await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c3');
   await page.waitForFunction(()=>document.querySelector('#review-link').href.includes('page=c3'));
@@ -134,7 +154,10 @@ const server=http.createServer((req,res)=>{
   const reviewUrl=new URL(await page.locator('#review-link').evaluate(a=>a.href));
   assert.equal(reviewUrl.searchParams.get('lang'),'nl');
   assert.equal(reviewUrl.searchParams.get('course'),'psychology.aws1');
-  await page.evaluate(()=>AIWiseFields.openExample('c3.amd_example'));
+  await verifyDirect('[data-slot="c3.template_compare.md"] .comment','0.lines.0');
+  await verifyDirect('[data-slot="c3.template_compare.xml"] .tag','0.tag');
+  await verifyDirect('.amd-reason','items.0.reason');
+  await page.frameLocator('#lab-frame').locator('[data-slot="c3.amd_example"]').dblclick();
   await input.waitFor();
   assert.equal(await field.locator('[data-cs-language]').inputValue(),'nl');
   assert.match(await field.locator('#cs-editor-title').innerText(),/A.?M.?D|adopt/i);

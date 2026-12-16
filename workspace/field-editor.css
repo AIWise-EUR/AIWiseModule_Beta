@@ -82,3 +82,8 @@ body {background:var(--paper);font:14px/1.45 var(--font-body);padding:0 14px 14p
 #chapter-options details {padding:6px;overflow-wrap:anywhere}
 #chapter-options summary {cursor:pointer}
 #chapter-options button[data-share]:enabled:hover,#chapter-options button[data-close]:hover {background:#453c63}
+
+#cs-studio [data-cs-submit][hidden]{display:none}
+.cs-fields > details > summary{cursor:pointer;font-size:13px;font-weight:600;padding:10px 0}
+.cs-fields > details > label{display:block;margin:14px 0}
+.cs-editor-foot > div{flex-wrap:wrap;gap:6px}

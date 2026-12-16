@@ -445,7 +445,7 @@
     // Restored C2 records store the carousel separately. Keep the source order.
     s.items=catalogItems(s.slotOrder,data);s.catalog[s.chapter]=s.items;
     if (s.requestedPath) {
-      const index = s.items.findIndex(item => item.path === s.requestedPath);
+      const index = s.items.findIndex(item => item.path === s.requestedPath && (s.fieldHost?.example == null || item.example === s.fieldHost.example));
       if (index >= 0) s.index = index;
       else if (s.fieldHost) throw Error('The requested example is unavailable.');
       s.requestedPath = null;
@@ -542,7 +542,24 @@
       }
       s.dialog.querySelector('.cs-editor-body').scrollTop = 0;
     } else if (!s.dialog.open) s.dialog.showModal();
-    container.querySelector('input,textarea,select')?.focus({preventScroll: true});
+    const inputs = [...container.querySelectorAll('input,textarea,select')];
+    const focus = s.fieldHost?.field && s.fieldHost.slot === item.path && (s.fieldHost.example===null || s.fieldHost.example===item.example) && inputs.find(el=>el.name===s.fieldHost.field);
+    if (focus) {
+      const detail=focus.closest('details');
+      if(detail) detail.open=true;
+      if(s.isCommon && inputs.length>1){
+        const rest=document.createElement('details'), summary=document.createElement('summary');
+        summary.textContent='Other labels in this group';
+        rest.append(summary);
+        for(const input of inputs) if(input!==focus) {
+          const label=input.closest('label');
+          if(label?.parentElement===container) rest.append(label);
+        }
+        container.append(rest);
+      }
+    }
+    (focus || inputs[0])?.focus({preventScroll:true});
+    if (focus) focus.scrollIntoView({block:'center'});
   }
   function closeEditor(s) {
     if (!s.dialog.open || s.cancelEditorClose) return;
@@ -732,7 +749,9 @@
       else if (s.fieldHost) {
         const labels = s.commonBlocks?.findIndex(b => b.node.hasAttribute('data-common-copy'));
         const annotation = s.commonBlocks?.findIndex(b => b.node.hasAttribute('data-anatomy-copy'));
-        const index = s.chapter === 'map' ? annotation : labels;
+        const index = s.chapter === 'map' ? annotation : s.isCommon && s.requestedPath
+          ? s.commonBlocks.findIndex(b=>b.path===s.requestedPath) : labels;
+        if (s.isCommon && s.requestedPath && index < 0) throw Error('This label is unavailable.');
         openEditor(s, index >= 0 ? index : s.index);
         window.AIWiseChapterOptions?.mount(s, {dirty,save:()=>save(s),load:(option,auto)=>loadTeamChapter(s,option,auto)});
       }

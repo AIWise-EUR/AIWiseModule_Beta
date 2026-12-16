@@ -92,41 +92,12 @@
       if (release) release.href='closing.html?'+new URLSearchParams({course:state.course,lang:state.language,page:state.chapter});
     });
   });
-  if (window.AIWiseFields) {
-    const lab = () => window.AIWiseLab;
-    const menu = $('recovery-menu');
-    menu.addEventListener('beforetoggle', e => {
-      if (e.newState !== 'open') return;
-      const state = lab()?.state;
-      // The home page has no bachelor examples, and its few labels have no panel yet.
-      $('example-fields').hidden = !state || ['c1','home'].includes(state.chapter);
-      $('chapter-fields').hidden = state?.chapter === 'home';
-      $('tools-chapter').hidden = state?.chapter === 'home';
-      for (const id of ['chapter-fields','example-fields','system-map']) $(id).disabled = !state?.model;
-    });
-    function open(type, slot) {
-      const {state, bachelor} = lab();
-      if (!state.model) return;
-      const scope = type === 'examples' ? bachelor().id : 'common';
-      const chapter = type === 'map' ? 'map' : state.chapter;
-      const title = type === 'map' ? 'System map' : chapter.toUpperCase() + ' · ' +
-        (type === 'examples' ? bachelor().name + ' examples' : 'Navigation & labels');
-      window.AIWiseFields.open(title + ' · ' + state.language.toUpperCase(),
-        {scope,chapter,lang:state.language,course:state.course,slot:slot || ''});
-    }
-    $('example-fields').onclick = () => open('examples');
-    $('chapter-fields').onclick = () => open('shared');
-    $('system-map').onclick = () => open('map');
-    window.AIWiseFields.openExample = slot => open('examples',slot);
-  }
   // Use the top layer so help stays visible beyond the scrolling menu.
   const recoveryMenu = $('recovery-menu');
   recoveryMenu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
-    const files = $('tools-files'), wording = $('wording-open'), why = window.AIWiseWording?.reason?.() || '';
+    const files = $('tools-files');
     if (files) files.open = status.dataset.warning === 'true';
-    wording.disabled = !!why;
-    wording.dataset.why = why;
     recoveryMenu.scrollTop = 0;
   });
   const tip = document.createElement('div');

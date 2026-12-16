@@ -49,6 +49,17 @@
     const compare=find('[data-compare]');
     const active = () => !s.abort.signal.aborted && !document.getElementById('field-work').hidden;
     const editor=context.chapter!=='map' && window.frameElement?.id==='field-frame' ? parent.AIWiseLayouts : null;
+    if(editor && s.fieldHost.slot) {
+      const save=document.createElement('button');
+      save.type='button';
+      save.className='button primary';
+      save.textContent='Save page variation';
+      save.onclick=()=>open.click();
+      const local=s.host.querySelector('[data-cs-save]');
+      local.classList.remove('primary');
+      local.textContent='Save locally';
+      local.after(save);
+    }
     if (!editor) dialog.querySelector('p').textContent=context.chapter==='map'
       ? 'Save the system map as one version. The star selects the map for team preview.'
       : 'Save the displayed fields with the team preview layout. The star selects a page variation for everyone.';
@@ -246,12 +257,10 @@
         item.text=item.node.textContent.trim();
       }
     }
-    const labels=blocks.find(b=>b.node.hasAttribute('data-common-copy'));
-    if (shared && labels) {
-      const original=shared.base[labels.path], next=shared.slots[labels.path];
-      for (const node of doc.querySelectorAll('[data-common-copy] [data-copy]')) {
-        const key=node.dataset.copy.replace(/^nav-/,'Navigation ').replace(/-/g,' ')+' 1';
-        if (typeof next?.[key]==='string' && original?.[key]===node.textContent) node.textContent=next[key];
+    if (shared) {
+      for (const {slot,field,text} of model.directFields || []) {
+        const next=shared.slots[slot]?.[field];
+        if (typeof next==='string' && shared.base[slot]?.[field]===text.nodeValue) text.nodeValue=next;
       }
     }
     if (shared || examples) win.AIWiseCommonContent.sync(doc);

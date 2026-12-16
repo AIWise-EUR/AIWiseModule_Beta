@@ -75,12 +75,13 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
   return page;
  }
  async function open(page,selector){
-  await page.click('#recovery-menu-open');
-  if (selector==='#system-map') {
-   // The map editor is parked. Keep exercising its saved drafts without a visible shortcut.
-   assert.ok(await page.isHidden('#system-map'));
-   await page.locator('#system-map').evaluate(button=>button.click());
-  } else await page.click(selector);
+  if(selector==='#system-map') {
+   await page.evaluate(()=>AIWiseFields.open('System map',{scope:'common',chapter:'map',lang:'en',course:AIWiseLab.state.course}));
+  } else {
+   const frame=page.frameLocator('#lab-frame');
+   const node=selector==='#chapter-fields'?'#sideNav [data-copy-use="nav-c1"]':'[data-slot="c2.examples"] .carousel-card';
+   await frame.locator(node).first().dblclick();
+  }
   const f=page.frameLocator('#field-frame');
   const input=f.locator('.cs-fields input:not([type]),.cs-fields input[type=text],.cs-fields textarea').first();
   await input.waitFor();

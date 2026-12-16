@@ -700,3 +700,17 @@ to be fixed in order.
 
 Checked by `workspace/tests/editor-tools.browser.cjs` at 1440, 1100 and 390 pixels.
 Not checked with a signed-in account or a touch screen. No SQL or Edge Function change.
+
+### 2026-12-17 · Edit labels and examples on the page
+
+Restore point `backup/pre-direct-edit-d2efd3c`. Tools contains Recovery only.
+In edit mode, double-click a chapter link, label, image or structured example
+to open its field. The page catalogue supplies the shared keys. A course slot
+supplies the bachelor, example and language context. Shared labels remain
+shared across courses. The field popup keeps draft recovery, page variations
+and star selection. Submit through the main editor. The paused system map
+does not have a shortcut.
+
+Page variations stays next to Show edits even before the first save.
+Select a text item for Text variations. Normal reading mode keeps its links.
+No SQL or Edge Function installation is required.

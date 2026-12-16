@@ -31,8 +31,9 @@ const server=http.createServer((req,res)=>{
 
    // 2. Text variations stands with the chosen part and is closed in Tools while nothing is chosen.
    await page.click('#recovery-menu-open');
-   assert.ok(await page.isDisabled('#wording-open'));
-   assert.match(await page.locator('#wording-open').getAttribute('data-why'),/Select a text/);
+   assert.equal(await page.locator('#wording-open,#tools-versions,#tools-chapter').count(),0);
+   assert.equal(await page.locator('#recovery-menu [role=group] strong').first().innerText(),'Recovery');
+   assert.ok(await page.isVisible('#edit-options #layout-open'));
    await page.keyboard.press('Escape');
    await frame.locator('.fn-card-title').first().click();
    assert.ok(await page.isEnabled('.lab-tools [data-variations]'));

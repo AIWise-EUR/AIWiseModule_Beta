@@ -167,7 +167,7 @@
   lab=window.AIWiseLab; if(!lab)return;
   status=document.getElementById('wording-status');dialog=document.getElementById('wording-dialog');
   if(!dialog)return;
-  document.getElementById('wording-open').onclick=()=>open();
+
   document.getElementById('wording-reload').onclick=()=>{if(!busy)lab.hub.reload();};
   dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
   let receipt='';

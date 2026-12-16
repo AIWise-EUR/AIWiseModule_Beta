@@ -8,6 +8,8 @@
   let owner, form, revoked = false;
   const host = window.AIWiseFieldHost = {
     course: params.get('course'),
+    slot, field: params.get('field'),
+    example: params.has('example') ? Number(params.get('example')) : null,
     // Keep aligned with the scope check in CHAPTER_OPTIONS_SETUP.sql.
     editable(path) {
       if (scope === 'common') return chapter === 'map' || path.startsWith(chapter+'.extra-');
@@ -41,7 +43,10 @@
     editor.querySelector('#cs-editor-help').textContent =
       'Save draft keeps a browser copy. Double-click sentences on the Editor page to change wording.';
     editor.querySelector('[data-cs-close]').textContent = 'Preview';
-    work.querySelector('[data-cs-submit]').textContent = 'Send for review';
+    if (chapter !== 'map' && !params.has('review')) {
+      work.querySelector('[data-cs-submit]').hidden = true;
+      editor.querySelector('#cs-editor-help').textContent = 'Save a page variation, then star it for your team. Submit for review from the editor.';
+    }
     work.querySelector('[data-cs-edit]').textContent = 'Edit fields';
     work.querySelector('iframe').title = 'Chapter draft preview';
   }
@@ -51,7 +56,7 @@
     const course = registry.course(host.course);
     if (!course || (scope !== 'common' && course.bachelor !== scope) ||
         !(scope === 'common' ? ['c1','c2','c3','map'] : ['c2','c3']).includes(chapter) ||
-        (slot && (scope === 'common' || !slot.startsWith(chapter+'.')))) throw Error('Invalid chapter or course.');
+        (slot && (!slot.startsWith(chapter+'.') || !host.editable(slot)))) throw Error('Invalid chapter or course.');
     status.textContent = '';
     await studio.render(shell, scope, chapter, slot || 0, null, host);
   }

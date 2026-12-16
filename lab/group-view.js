@@ -174,6 +174,7 @@
       const differs = model.blockPaths.filter(path => { const block = blocks.find(b => b.path === path); return JSON.stringify(Object.keys(block.fields)) !== JSON.stringify(Object.keys(recorded[path] || {})); });
       const swap = node => locate(live, position(node));
       model.node = live.body;
+      window.AIWiseDirectFields?.bind(state, model, blocks, swap);
       model.sections.forEach(section => { section.node = swap(section.node); });
       model.pieces.forEach(piece => { piece.node = swap(piece.node); piece.id = piece.path || piece.slot; piece.items.forEach(item => Object.assign(item, {piece, scope: piece.scope, id: item.slot || item.path + '#' + item.keys[0]})); });
       const every = model.items = model.pieces.flatMap(piece => piece.items);
@@ -769,7 +770,7 @@
       if (state.mode !== 'edit' || state.revealing || held || host.contains(event.target)) return;
       const at = itemAt(event.target);
       const container=at===null && !state.editing && more()?.background?.(event.target);
-      if (container && !event.target.closest('button,input,video,select,textarea,a:not(.card)')) {
+      if (container && !event.target.closest('button,summary,input,video,select,textarea,a:not(.card)')) {
         event.preventDefault();
         select(container.item.index);
         state.container={...container,pinned:true};
@@ -806,7 +807,7 @@
       if (state.container?.pinned || event.target.closest('[data-lab-delete],[data-lab-scope]')) return;
       const at = state.mode === 'edit' && !host.contains(event.target) ? itemAt(event.target) : null;
       const container=at===null && state.mode==='edit' && !state.editing && !host.contains(event.target)
-        && !event.target.closest('button,input,video,select,textarea,a:not(.card)') ? more()?.background?.(event.target) : null;
+        && !event.target.closest('button,summary,input,video,select,textarea,a:not(.card)') ? more()?.background?.(event.target) : null;
       if (at !== state.hover || container?.node !== state.container?.node) {
         state.container=container; state.hover=at; paint();
       }

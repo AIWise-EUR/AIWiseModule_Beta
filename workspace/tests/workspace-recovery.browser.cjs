@@ -91,10 +91,10 @@ const server=http.createServer((req,res)=>{
   // Every command is on view at once; only the backup files are folded.
   assert.equal(await page.locator('#recovery-menu summary:visible').count(),1);
   assert.deepEqual(await page.locator('#recovery-menu button:visible').allInnerTexts(),
-    ['Page variations','Text variations','Navigation & labels','Bachelor examples','Load latest version…','Recovery history']);
-  // Nothing is chosen on the page, so there is no text to show variations of.
-  assert.ok(await page.isDisabled('#wording-open'));
-  await page.click('#example-fields');
+    ['Load latest version…','Recovery history']);
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>AIWiseLab.setMode('edit'));
+  await page.frameLocator('#lab-frame').locator('[data-slot="c3.amd_example"]').dblclick();
   const launched = new URL(await page.getAttribute('#field-frame','src'));
   assert.equal(launched.searchParams.get('scope'),'pedagogical-sciences');
   assert.equal(launched.searchParams.get('lang'),'nl');

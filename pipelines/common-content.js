@@ -289,7 +289,7 @@
       if (!groups.has(root)) groups.set(root, []);
       if(node.hasAttribute('data-map-field'))kind=({label:'Label',tag:'Category',desc:'Description'})[node.getAttribute('data-map-field')];
       if(node.hasAttribute('data-copy'))kind=node.getAttribute('data-copy').replace(/^nav-/, 'Navigation ').replace(/-/g,' ');
-      groups.get(root).push({ref:ref.nodeType===2?{get nodeValue(){return ref.value;},set nodeValue(value){ref.value=value;}}:ref, kind}); claimed.add(ref);
+      groups.get(root).push({ref:ref.nodeType===2?{ownerElement:node,name:ref.name,get nodeValue(){return ref.value;},set nodeValue(value){ref.value=value;}}:ref, kind}); claimed.add(ref);
     };
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
