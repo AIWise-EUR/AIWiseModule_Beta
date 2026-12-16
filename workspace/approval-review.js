@@ -63,6 +63,11 @@
       q('[data-scope]').textContent = request.target;
       q('[data-back]').textContent = step ? '← Back' : 'Cancel';
       content.append(el('p', `Step ${step + 1} of 3 · ${['Compare changes', 'Resolve overlaps', 'Preview approval'][step]}`, 'dr-progress'));
+      const layout=request.editorSnapshot?.layout;
+      if(layout){
+        content.append(el('h3',layout.ops.length?'Page layout · all bachelors':'Restore original layout · all bachelors'));
+        for(const op of layout.ops) content.append(el('p',[op.type,op.target,op.how||op.as,op.before||op.after||op.of,op.words?.join(' ')].filter(Boolean).join(' · ')));
+      }
       if (step === 0) {
         q('#approval-review-title').textContent = 'Review this request with the latest Beta';
         q('[data-intro]').textContent = 'We compare the original, the submitted request and current Beta. Changes in different fields stay together, regardless of submission order.';
@@ -80,7 +85,7 @@
         const result = engine().combine(model, choices), final = engine().plan(context.latest, result, context.latest, title);
         const peer=context.layout?window.AIWiseLayoutSync.project(context.base,result,context.layout.peer_base,context.layout.maps):null;
         const peerChanges=peer?engine().plan(context.layout.peer_base,peer,context.layout.peer_base,title).changes:[];
-        const noOp = !final.changes.length&&!peerChanges.length&&!context.language_review_required;
+        const noOp = !layout&&!final.changes.length&&!peerChanges.length&&!context.language_review_required;
         q('#approval-review-title').textContent = noOp ? 'This result is already in Beta' : 'Apply these changes to Beta?';
         q('[data-intro]').textContent = noOp ? 'Approval will record your review. Beta will stay as it is and no new deployment will be created.' : 'These are the exact changes from current Beta. Other content stays as shown in the comparison.';
         if (model.insertions?.length) content.append(engine().orderPreview(result._studio.boxes, model.insertions));

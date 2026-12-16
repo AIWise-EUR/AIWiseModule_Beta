@@ -169,6 +169,15 @@
     } catch (error) { return failed('wording-options', title, error, {action: 'Apply WORDING_SETUP.sql.', link: file}); }
   }
 
+  async function editorReview(io) {
+    const title='Editor review', link=note('EDITOR_REVIEW_SETUP.md');
+    const action='Deploy aiwise-release, then apply EDITOR_REVIEW_SETUP.sql. '+owner;
+    try {
+      const r=await io.rpc('workspace_editor_review',{p:{action:'status'}});
+      return r?.editor_review===1 ? ok('editor-review',title,'Submission API installed.') :
+        problem('editor-review.outdated',title,'Editor submission is unavailable.',action,link);
+    } catch(error) {return failed('editor-review',title,error,{action,link});}
+  }
   async function pageVersions(io) {
     const title='Page versions', link=note('PAGE_VERSIONS_SETUP.md');
     const action='Apply PAGE_VERSIONS_SETUP.sql. '+owner;
@@ -206,7 +215,7 @@
   }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording, closing, pageVersions, homePage]],
+    ['Editing features', [capabilities, wording, closing, pageVersions, homePage, editorReview]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],

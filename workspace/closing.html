@@ -13,19 +13,19 @@
 <p role="status" id="message">Checking team access…</p>
 <section id="release-review" aria-label="Publication steps" hidden>
   <div class="steps">
-    <div><small>01 &nbsp; CHAPTER APPROVAL</small><h2 id="request-count">Checking requests…</h2>
+    <div><small>01 &nbsp; CONTROL TOWER</small><h2 id="request-count">Checking requests…</h2>
       <p id="request-note">Page version fields need approval before they reach Beta.</p>
       <button id="show-requests" aria-expanded="false" aria-controls="requests">View chapters</button></div>
-    <div><small>02 &nbsp; WORDING</small><h2 id="word-count"></h2>
+    <div><small id="review-step">02 &nbsp; WORDING</small><h2 id="word-count"></h2>
       <p id="word-note"></p><button id="show-words">Review wording</button></div>
     <div><small>03 &nbsp; STUDENT SITE</small><h2 id="release-count">Checking Beta…</h2>
       <p id="release-note"></p><div class="release-buttons"><a href="./#beta/current" target="_blank" rel="noopener">Preview ↗</a>
       <a id="final-review" class="primary" hidden>Final review →</a></div></div>
   </div>
   <section id="requests" hidden><h2>Awaiting approval · all chapters and languages</h2>
-    <div id="request-list"></div><h2>Page version fields · selected bachelor and language</h2>
+    <div id="request-list"></div><div id="legacy-fields"><h2>Page version fields · selected bachelor and language</h2>
     <p>Open a chapter, load the version you want and save the draft before sending it for review. A star changes the team preview only.</p>
-    <div id="chapter-list"></div><p id="layout-note"></p></section>
+    <div id="chapter-list"></div><p id="layout-note"></p></div></section>
 </section>
 <section id="pending"  hidden></section>
 <div id="controls" hidden><button id="fast">Fast check</button><button id="all">All options</button><button id="full">Full page</button>
@@ -52,6 +52,6 @@
 <script src="supabase-config.js"></script><script src="supabase-connection.js"></script>
 <script src="../lab/group-model.js?v=lab-9"></script><script src="field-panel.js?v=1"></script>
 <script src="beta-checklist.js"></script>
-<script src="release-review.js?v=3"></script>
-<script src="closing.js?v=4"></script>
+<script src="release-review.js?v=4"></script>
+<script src="closing.js?v=5"></script>
 </body></html>

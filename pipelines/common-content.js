@@ -476,6 +476,27 @@
         (document.querySelector('main')||document.body).prepend(note);
       }
       sync(document);
+      if(row?.page_layout && !row.fallback_locale){
+        // Frozen preview and student pages only. The editor handles its own team layout.
+        if(!window.AIWiseLayoutEngine){
+          for(const file of ['../lab/group-model.js','../lab/actions.js','../pipelines/approved-layout.js']){
+            await new Promise((resolve,reject)=>{
+              const script=document.createElement('script');
+              script.src=file;script.onload=resolve;script.onerror=reject;document.head.append(script);
+            });
+          }
+        }
+        // Course rendering depends on CommonReady. Chain replay separately to avoid a cycle.
+        window.AIWiseLayoutReady=Promise.resolve(window.AIWiseCourseReady).then(
+          ()=>window.AIWiseApprovedLayout(chapter,row.page_layout)
+        ).catch(error=>{
+          const notice=document.createElement('p');
+          notice.setAttribute('role','alert');
+          notice.textContent='The approved layout could not be displayed. Please reload this page.';
+          document.body.prepend(notice);
+          console.error(error);
+        });
+      }
     } catch(error) {
       const note=document.createElement('p');note.dataset.languageNotice='';note.setAttribute('role','alert');
       note.textContent='The latest shared content could not be loaded. Reload to try again.';

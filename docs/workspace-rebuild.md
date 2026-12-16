@@ -618,3 +618,23 @@ review link, member landing page, course maps and sidebar remain available.
 
 Tools hides the System map shortcut and omits the empty Chapter tools group
 on the lobby. Existing map drafts, review access and saved data remain intact.
+
+
+### 2026-12-16 · Editor submissions
+
+Local restore point `backup/pre-unified-review-44a0e84`. The administrator's
+Submit for review action previews the current page and language, then creates
+frozen team requests in Control Tower. A shared change and a bachelor change
+produce two requests in one transaction. A changed selection requires a new
+preview. Submitting the same selection again reuses matching pending requests.
+Local formatting and drafts remain local. Members keep their Archive link.
+
+Only approval changes the release candidate. The layout is a separate checklist
+item. Final review and publication remain site-wide. Frozen previews and the
+student bundle reuse the structural replay from the editor without mounting its
+controls. Navigation and bachelor examples remain directly accessible in
+Tools. Variations still manages saved versions.
+
+[Owner setup](../supabase/EDITOR_REVIEW_SETUP.md) is pending. Until the new
+RPC is available, Review & publish opens the existing overview. No production
+approval or student publication was performed.

@@ -40,7 +40,15 @@
     try {
       const client = await window.AIWiseBackend.getClient();
       const {data} = await client.rpc('workspace_wording_closing',{p:{action:'status'}});
-      if (data?.admin === false) {
+      if (data?.admin === true) {
+        const check=await client.rpc('workspace_editor_review',{p:{action:'status'}});
+        if(check.data?.editor_review===1){
+          release.dataset.unified='true';
+          release.textContent='Submit for review';
+          release.title='Check starred changes before sending to Control Tower';
+        }
+      } else if (data?.admin === false) {
+        release.dataset.archive = 'true';
         release.textContent = 'Archive';
         release.title = 'Open the team archive in a new tab';
       }

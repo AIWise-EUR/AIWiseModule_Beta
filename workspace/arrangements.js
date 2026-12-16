@@ -104,7 +104,7 @@
       hub.reload();
     },
     comparisonReady: () => !!comparison?.ops && !failed,
-    capture,unavailable,
+    capture,unavailable,fingerprint,
     restoreHistory() { restoring=true; },
     sourceOnly() { return comparison ? !comparison.id : restoring && !marker(); },
     selected(ctx) {

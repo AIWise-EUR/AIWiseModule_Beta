@@ -88,10 +88,10 @@ const server=http.createServer((req,res)=>{
   await page.waitForSelector('#lab-frame:not([data-loading])');
   await ready('c3');await saved();
   await page.click('#recovery-menu-open');
-  assert.equal(await page.locator('#recovery-menu summary:visible').count(),3);
-  assert.equal(await page.locator('#recovery-menu button:visible').count(),0);
+  assert.equal(await page.locator('#recovery-menu summary:visible').count(),2);
+  assert.equal(await page.locator('#recovery-menu button:visible').count(),2);
   await page.click('#tools-versions summary');
-  await page.click('#tools-chapter summary');
+  await page.click('#tools-versions summary');
   await page.locator('#layout-open').waitFor({state:'hidden'});
   await page.click('#example-fields');
   const launched = new URL(await page.getAttribute('#field-frame','src'));

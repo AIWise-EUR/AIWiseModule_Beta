@@ -35,6 +35,7 @@ const server=http.createServer((req,res)=>{
    window.AIWiseBackend={getClient:async()=>({
      from:table=>chain(table==='workspace_content_sources'?[{}]:[]),
      rpc(name,args){
+      if(name==='workspace_editor_review')return chain({editor_review:1});
       if(name==='workspace_wording_closing')return chain({admin:localStorage.getItem('test-role')!=='member'});
       if(name==='workspace_studio_capabilities')return chain({blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1});
       if(name.startsWith('workspace_submit_')){window.submitted=args;return chain('test-request');}
@@ -46,7 +47,7 @@ const server=http.createServer((req,res)=>{
  const field=page.frameLocator('#field-frame');
  const input=field.locator('.cs-editor[open] .cs-fields :is(input:not([type]),input[type=text],textarea)').first();
  const open=async id=>{
-  await page.click('#recovery-menu-open');await page.click('#tools-chapter summary');
+  await page.click('#recovery-menu-open');
   if ('#'+id==='#system-map') {
    // The map editor is parked. Keep exercising its saved drafts without a visible shortcut.
    assert.ok(await page.isHidden('#system-map'));

@@ -75,7 +75,7 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
   return page;
  }
  async function open(page,selector){
-  await page.click('#recovery-menu-open');await page.click('#tools-chapter summary');
+  await page.click('#recovery-menu-open');
   if (selector==='#system-map') {
    // The map editor is parked. Keep exercising its saved drafts without a visible shortcut.
    assert.ok(await page.isHidden('#system-map'));

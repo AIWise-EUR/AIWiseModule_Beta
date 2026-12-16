@@ -15,6 +15,7 @@ class PublishError extends Error {
 export const SOURCE_FILES = [
  ...['c1','c2','c3'].map(c=>`common/aiwise-${c}-final.html`),'common/aiwise-c1-anatomy-2d.html',
  'pipelines/orientation-schema.json','pipelines/published-content.js','pipelines/common-content.js','pipelines/course-loader.js','pipelines/content-language.js','pipelines/feedback-widget.js','common/ui-effects.js',
+ 'lab/group-model.js','lab/actions.js','pipelines/approved-layout.js',
  'common/courses/registry.json','common/lobby.html','common/lobby-language.js',
 ];
 const ID = /^[a-z][a-z0-9-]{0,39}$/;
@@ -115,7 +116,12 @@ export function buildRelease(id:string,version:any,sourceSha:string,targetSha:st
   }
   if(!object(expected)||Object.keys(slots).filter(k=>k!=='_studio').sort().join('|')!==Object.keys(expected).sort().join('|')||!Object.keys(expected).every(k=>shape(slots[k],expected[k],k)))throw new PublishError('version_structure_changed',409);
   if(slots._studio&&!validStudioExtension(slots._studio,slots))throw new PublishError('version_structure_changed',409);
-  return {course,chapter,locale,slots,submission_id:row.submission_id||null};
+  const layout=row.page_layout;
+  if(layout!==undefined && (course!=='common'||chapter==='map'||!object(layout)||
+    Object.keys(layout).some(k=>!['ops','base_hash'].includes(k))|| !/^[a-f0-9]{64}$/.test(layout.base_hash)||
+    !Array.isArray(layout.ops)||!layout.ops.every((op:any)=>object(op)&&['move','off','add','words'].includes(op.type))))
+    throw new PublishError('version_structure_changed',409);
+  return {course,chapter,locale,slots,submission_id:row.submission_id||null,...(layout?{page_layout:layout}:{})};
  });
  for(const key of required)if(!seen.has(key+'/en'))throw new PublishError('incomplete_version',409);
  const out:Record<string,string>={};
@@ -136,6 +142,9 @@ export function buildRelease(id:string,version:any,sourceSha:string,targetSha:st
  if(pages.includes('home'))out['lobby-language.js']=source['common/lobby-language.js'];
  out['published-content.json']=JSON.stringify({schema:1,release_id:id,version_id:version.id,version_number:version.number,source_sha:sourceSha,target_sha:targetSha,content,courses,manifest},null,2)+'\n';
  for(const name of ['content','common-content','course-loader','content-language','feedback-widget'])out[`published-${name}.js`]=source[`pipelines/${name==='content'?'published-content':name}.js`];
+ if(content.some((row:any)=>row.page_layout)){
+   out['published-common-content.js']+='\n'+['lab/group-model.js','lab/actions.js','pipelines/approved-layout.js'].map(f=>source[f]).join('\n');
+ }
  out['published-ui-effects.js']=source['common/ui-effects.js'];
  let loader=out['published-course-loader.js'];
  const replaceRequired=(text:string,pattern:RegExp,value:string)=>{if(!pattern.test(text))throw new PublishError('source_structure_changed');return text.replace(pattern,value);};

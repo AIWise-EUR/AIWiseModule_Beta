@@ -4,7 +4,7 @@
  const flow=window.AIWiseReleaseReview;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const area=()=>({scope:$('scope').value,locale:$('locale').value});
- let client, registry, overlay=false, admin=false, review, archive=[], mode='fast', index=0, busy=false, entries=[];
+ let unified=false, client, registry, overlay=false, admin=false, review, archive=[], mode='fast', index=0, busy=false, entries=[];
  const tell=(message,error=false)=>{$('message').textContent=message;$('message').classList.toggle('error',error);};
  async function rpc(p,wording=false){
   const {data,error}=await client.rpc(wording?'workspace_wording':'workspace_wording_closing',wording?{p_request:p}:{p});
@@ -110,6 +110,7 @@
   const old=review,prior=entries;reset(false);tell('Checking saved options and student wording…');
   const args=area();review=await rpc({...args,action:'review'});
   review.area=args.scope;
+  review.unified=unified && !review.pending;
   if(review.pending){
    const scopeName=registry.bachelors.find(b=>b.id===review.pending_scope)?.name || review.pending_scope;
    $('pending').hidden=false;
@@ -120,6 +121,7 @@
    $('cancel').onclick=()=>run(async()=>{await rpc({...area(),action:'cancel',pending:review.pending});await load();});
   }
   await flow?.show(client,registry,review,args,overlay);
+  if(review.unified)return tell('Submit starred changes from the editor. Only approved requests enter final review.');
   // After staging the editable list would show the current stars, even when
   // the administrator picked a different option. Only show the frozen copy.
   if (review.pending) {
@@ -201,7 +203,12 @@
  for(const id of ['scope','locale'])$(id).onchange=()=>run(load);
  run(async()=>{
   client=await AIWiseBackend.getClient();
-  const status=await rpc({action:'status'});admin=status.admin;overlay=status.overlay===true;
+  const status=await rpc({action:'status'});admin=status.admin;
+  if(admin){
+   try {unified=(await client.rpc('workspace_editor_review',{p:{action:'status'}})).data?.editor_review===1;}
+   catch { /* Older installations keep their existing review flow. */ }
+  }
+  overlay=status.overlay===true;
   registry=await (await fetch('../common/courses/registry.json')).json();
   for(const b of registry.bachelors)$('scope').add(new Option(b.name,b.id));
   flow?.initialize(registry);

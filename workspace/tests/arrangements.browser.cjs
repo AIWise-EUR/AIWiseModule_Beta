@@ -7,6 +7,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
  for(const f of fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8'));
+ await require('../../supabase/tests/registered-examples.js')(db,root);
  const sql=fs.readFileSync(path.join(root,'supabase/WORDING_SETUP.sql'),'utf8');await db.exec(sql);await db.exec(sql);
  const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',pending='33333333-3333-4333-8333-333333333333';
  for(const id of [a,b,pending])await db.query("insert into auth.users(id,email_confirmed_at) values($1,now())",[id]);
@@ -16,7 +17,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 
  await db.exec(fs.readFileSync(path.join(root,'supabase/ARRANGEMENTS_SETUP.sql'),'utf8'));
  await db.exec('reset role');
- for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS'])
+ for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS','EDITOR_REVIEW'])
   await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
  const source=(await db.query("select slots from workspace_content_sources where course='common' and chapter='c2' and locale='en'")).rows[0].slots;
  const slots=structuredClone(source);
@@ -32,14 +33,14 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  async function profile(id){
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  await context.exposeFunction('executeTest',(name,r)=>{
-  const result=queue.then(async()=>(await as(id,name==='workspace_page_versions'?'select workspace_page_versions($1) result':'select workspace_wording($1) result',[r])).rows[0].result).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
+  const result=queue.then(async()=>(await as(id,name==='workspace_editor_review'?'select workspace_editor_review($1) result':name==='workspace_wording_closing'?'select workspace_wording_closing($1) result':name==='workspace_page_versions'?'select workspace_page_versions($1) result':'select workspace_wording($1) result',[r])).rows[0].result).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
   queue=result;return result;
  });
  await context.route('**/*',route=>{
   const url=new URL(route.request().url());
   if(url.pathname.startsWith('/rest/v1/'))return route.fulfill({json:[]});
   if(url.origin!==origin)return route.abort();
-  if(url.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:'window.AIWiseBackend={getClient:async()=>({rpc:(name,args)=>({abortSignal:()=>executeTest(name,args.p||args.p_request)})})}'});
+  if(url.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:'window.AIWiseBackend={getClient:async()=>({rpc:(name,args)=>Object.assign(executeTest(name,args.p||args.p_request),{abortSignal(){return this}})})}'});
   return route.continue();
  });
  const page=await context.newPage();page.setDefaultTimeout(9000);
@@ -93,6 +94,32 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.locator('#layout-dialog [data-star]').last().click();
  await page.waitForFunction(id=>document.querySelector('#layout-dialog [data-star]').dataset.star!==id,first);
  await page.waitForSelector('#layout-dialog :text("Remove star")');
+ await other.click('#review-link');
+ await other.waitForSelector('#editor-review textarea');
+ assert.ok(await other.isVisible('#editor-review textarea'),await other.innerText('#editor-review'));
+ await other.fill('#editor-review textarea','Review changes');
+ await other.click('#editor-review [data-submit]');
+ await other.waitForSelector('#editor-review a[href*="tower/request"]');
+ await other.click('#editor-review [data-close]');
+ const submitted=(await as(a,"select slots,editor_snapshot from workspace_submissions where status='pending'")).rows[0];
+ assert.deepEqual(submitted.slots,slots);
+ // Serve the actual generated release in memory. No approval or network writes.
+ const {buildRelease,readRegistry,SOURCE_FILES}=await import('../../supabase/functions/aiwise-release/index.ts');
+ const files=Object.fromEntries(SOURCE_FILES.map(f=>[f,fs.readFileSync(path.join(root,f),'utf8')]));
+ for(const entry of readRegistry(files['common/courses/registry.json']).bachelors)files[entry.content]=fs.readFileSync(path.join(root,entry.content),'utf8');
+ const content=(await as(a,'select workspace_beta_review_context(null) c')).rows[0].c.current_content;
+ const row=content.find(x=>x.course==='common'&&x.chapter==='c2'&&x.locale==='en');
+ Object.assign(row,{slots:submitted.slots,page_layout:submitted.editor_snapshot.layout});
+ const release=buildRelease(crypto.randomUUID(),{id:crypto.randomUUID(),number:1,content},'a'.repeat(40),'b'.repeat(40),files);
+ const reader=await other.context().newPage();
+ await reader.route(origin+'/student/**',route=>{
+  const f=new URL(route.request().url()).pathname.split('/').pop();
+  return Object.hasOwn(release,f)?route.fulfill({contentType:f.endsWith('.html')?'text/html':f.endsWith('.json')?'application/json':'text/javascript',body:release[f]}):route.abort();
+ });
+ await reader.goto(origin+'/student/aiwise-c2-final.html?fixed=1&course=psychology.aws1&lang=en');
+ await reader.evaluate(async()=>{await window.AIWiseCommonReady;await window.AIWiseLayoutReady;});
+ assert.deepEqual(await reader.evaluate(()=>[...document.querySelectorAll('.fn-card')].map(n=>[n.querySelector('.fn-card-title').textContent,n.dataset.labOff||''])),expected);
+ await reader.close();
  const before=await other.evaluate(()=>JSON.stringify(AIWiseLab.state.ops));
  await other.click('#show-edits');
  await other.click('.version-page');

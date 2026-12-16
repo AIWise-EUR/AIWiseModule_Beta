@@ -19,7 +19,7 @@
   }
   function convert(r) {
     const name=r.course==='common'?'AI-Wise Common':window.AIWiseCourseRegistry.scopeName(r.course), language=r.locale==='nl'?'Nederlands':'English';
-    return {shared:true,id:r.id,route:r.course === 'common' ? 'common' : 'studio',type:'submission',status:r.status,rev:r.revision,
+    return {shared:true,editorSnapshot:r.editor_snapshot,id:r.id,route:r.course === 'common' ? 'common' : 'studio',type:'submission',status:r.status,rev:r.revision,
       title:`${name} · ${r.chapter.toUpperCase()} · ${language} content update`,target:`${name} · ${r.chapter.toUpperCase()} · ${language}`,
       version:'Saved draft · '+r.saved_at,targetRef:'Shared content copy · '+r.id,
       details:r.summary,changes:r.summary,outcome:'Apply the approved chapter to Beta.',references:'',priority:'normal',

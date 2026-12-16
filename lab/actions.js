@@ -10,7 +10,14 @@
    is named by the first part inside it and the number of steps up from that part. */
 (() => {
   'use strict';
-  const lab = window.AIWiseLab, {state, G, escape, clip, hub} = lab;
+  // The frozen release reuses the same structural operations without mounting any editing controls.
+  if (!window.AIWiseLab) {
+    window.AIWiseLayoutEngine = install;
+    return;
+  }
+  install(window.AIWiseLab);
+  function install(lab) {
+  const {state, G, escape, clip, hub} = lab;
   const tools = document.querySelector('.lab-tools');
   const kindOf = id => G.KINDS.find(kind => kind.id === id);
   // The kinds an author can give a part or add as a new part: headings below the section title, body text and what supports it. A candidate list.
@@ -364,6 +371,7 @@
           if (ok) put(node, row.includes(before) ? before : null, row.includes(after) ? after : null);
         } else if (op.type === 'off' && node) { off(node, op.how); ok = true; }
         else if (op.type === 'words') ok = find(id)?.added && find(id).live?.length === op.words.length;
+        if (!ok && lab.readOnly) throw Error('Layout target unavailable');
         if (!ok) window.AIWiseLayouts?.invalid();
         continue;
       }
@@ -396,6 +404,7 @@
     const unit = unitOf(item.node), section = item.node.closest('section');
     return {part: item.node, box: containers(item).box, unit, section, same: unit === item.node, name: unit ? nameOf(unit, item) : ''};
   };
+  if (lab.readOnly) return {begin, replay};
   const button = (act, level, label, on = true, extra = '') => '<button type="button" data-act="' + act + '" data-level="' + level + '"' + (on ? '' : ' disabled') + extra + '>' + label + '</button>';
   const offNow = node => node.getAttribute('data-lab-off') || '';
   function render() {
@@ -620,4 +629,5 @@
   const first = node => { const from = origin.get(node); return from?.parentElement ? [...from.parentElement.children].indexOf(from) : -1; };
   const rowOf = node => [...node.parentElement.children].filter(other => shape(other) === shape(node));
   const api = lab.actions = {layoutReplay: true, typeChoices, changeType, open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, background, containers, refOf, nodeAt, titleOf, first, rowOf};
+  }
 })();

@@ -96,8 +96,8 @@
   function toggle() {
     $('requests').hidden=!expanded;
     $('show-requests').setAttribute('aria-expanded',String(expanded));
-    $('show-requests').textContent=expanded?'Hide chapters':'View chapters';
-    if (expanded && current) chapters(current);
+    $('show-requests').textContent=current?.review.unified?(expanded?'Hide requests':'View requests'):(expanded?'Hide chapters':'View chapters');
+    if (expanded && current && !current.review.unified) chapters(current);
   }
   $('show-requests').onclick=()=>{expanded=!expanded;toggle();};
   $('show-words').onclick=()=>{
@@ -118,7 +118,7 @@
       note.textContent='Site-wide · '+p.open+' open '+(p.open===1?'memo':'memos')+'. ';
       if (!ctx.overlay || review.pending_stale) {
         note.textContent+=ctx.overlay?'Prepared choices need a new review.':'Check the closing setup before publishing.';
-      } else if (!review.pending && review.items.length) {
+      } else if (!review.unified && !review.pending && review.items.length) {
         note.textContent+='Review and prepare wording first.';
       } else {
         note.textContent+=review.pending?'Includes prepared wording and approved Beta changes.':'Includes approved Beta changes.';
@@ -149,6 +149,13 @@
       count?'Check C1–C3 below. Shared wording applies to all bachelors in this language.':'No saved wording for this selection.';
     $('show-words').hidden=!count && !review.pending;
     $('show-words').textContent=review.pending?'Check prepared choices':'Review wording';
+    $('legacy-fields').hidden=review.unified;
+    $('review-step').textContent=review.unified?'02   APPROVED CHANGES':'02   WORDING';
+    if(review.unified){
+      $('word-count').textContent='Check the Beta preview';
+      $('word-note').textContent='Review approved text, examples and layouts together before publishing.';
+      $('show-words').hidden=true;
+    }
     root.hidden=false;
     toggle();
     await Promise.all([queue(ctx),candidate(ctx)]);

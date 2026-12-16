@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
 <link rel="stylesheet" href="wording-options.css?v=wording-5">
-<link rel="stylesheet" href="editor-shell.css?v=compact-tools-2">
+<link rel="stylesheet" href="editor-shell.css?v=review-1">
 <link rel="stylesheet" href="version-cards.css?v=1">
 </head>
 <body data-mode="read" data-recovery-required>
@@ -19,7 +19,7 @@
 <button id="wording-reload" aria-label="Refresh team preview" aria-description="Refresh to see the latest changes from your team. Your local edits take priority.">
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.5 6M20 4v6h-6"/></svg>
 </button>
-<a id="review-link" href="closing.html" target="_blank" rel="noopener" title="Open the review steps in a new tab. Nothing is submitted yet.">Submit for review</a>
+<a id="review-link" href="closing.html" target="_blank" rel="noopener" title="Open review and publishing">Review &amp; publish</a>
 </div>
 <button id="fold-tools" aria-controls="editor-tools" aria-expanded="true" aria-label="Hide toolbar" title="Hide toolbar"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5-5 5 5"/></svg></button>
 <div id="recovery-menu" class="editor-pop" popover>
@@ -28,12 +28,11 @@
 <button id="layout-open" aria-description="Save or load a layout and chapter fields for this page." disabled>Page variations</button>
 <button id="wording-open" aria-description="Select a text box on the page first, then manage its saved wording.">Text variations</button>
 </details>
-<details name="editor-group" id="tools-chapter">
-<summary>Chapter tools</summary>
+<div id="tools-chapter">
 <button id="chapter-fields" aria-description="Edit shared navigation text, headings and labels for this chapter.">Navigation &amp; labels</button>
 <button id="example-fields" aria-description="Edit examples shared by courses in this Bachelor for the selected language.">Bachelor examples</button>
 <button id="system-map" hidden aria-description="Edit the shared labels and descriptions in the C1 system map.">System map</button>
-</details>
+</div>
 <details name="editor-group" id="tools-recovery">
 <summary>Recovery</summary>
 <button type="button" id="recovery-restart" aria-description="Reload this chapter and language. Choose whether to keep a recovery copy first.">Load latest version…</button>
@@ -125,10 +124,23 @@
   <div class="editor-loading" aria-hidden="true"><div class="editor-logo"></div></div>
 </main>
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
+<dialog id="editor-review" aria-labelledby="submission-title" class="wording-dialog">
+  <h2 id="submission-title">Submit for review</h2>
+  <strong data-context></strong>
+  <p role="status" aria-live="polite"></p>
+  <div data-requests></div>
+  <label hidden>What should the reviewer check?
+    <textarea rows="2" maxlength="1000" placeholder="Summarise your changes"></textarea>
+  </label>
+  <div class="wording-buttons">
+    <a data-overview target="_blank" rel="noopener">Review &amp; publish ↗</a>
+    <button data-close>Close</button><button data-submit hidden>Send to Control Tower</button>
+  </div>
+</dialog>
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
 <script src="field-panel.js?v=1"></script>
-<script src="editor-tools.js?v=compact-tools-3"></script>
+<script src="editor-tools.js?v=review-1"></script>
 <script src="block-keys.js?v=keys-4"></script>
 <script src="../pipelines/course-loader.js" data-render-only></script>
 <script src="../pipelines/content-language.js" data-editor-only></script>
@@ -143,9 +155,10 @@
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/contents.js?v=lab-19"></script>
 <script src="../lab/side-area.js?v=lab-20"></script>
-<script src="arrangements.js?v=7"></script>
+<script src="arrangements.js?v=8"></script>
 <script src="popup-save.js?v=6"></script>
 <script src="loading-screen.js?v=1"></script>
 <script src="version-cards.js?v=2"></script>
+<script src="editor-review.js?v=1"></script>
 </body>
 </html>
