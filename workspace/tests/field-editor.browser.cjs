@@ -35,6 +35,7 @@ const server=http.createServer((req,res)=>{
    window.AIWiseBackend={getClient:async()=>({
      from:table=>chain(table==='workspace_content_sources'?[{}]:[]),
      rpc(name,args){
+      if(name==='workspace_wording_closing')return chain({admin:localStorage.getItem('test-role')!=='member'});
       if(name==='workspace_studio_capabilities')return chain({blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1});
       if(name.startsWith('workspace_submit_')){window.submitted=args;return chain('test-request');}
       return chain(name==='workspace_role'?'admin':[]);
@@ -45,7 +46,7 @@ const server=http.createServer((req,res)=>{
  const field=page.frameLocator('#field-frame');
  const input=field.locator('.cs-editor[open] .cs-fields :is(input:not([type]),input[type=text],textarea)').first();
  const open=async id=>{
-  await page.click('#recovery-menu-open');
+  await page.click('#recovery-menu-open');await page.click('#tools-chapter summary');
   await page.click('#'+id);
   await input.waitFor();
  };
@@ -124,6 +125,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/workspace/editor.html?page=c3&lang=nl&course=psychology.aws1&mode=edit&launch=1');
   await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c3');
   await page.waitForFunction(()=>document.querySelector('#review-link').href.includes('page=c3'));
+  assert.equal(await page.innerText('#review-link'),'Submit for review');
   const reviewUrl=new URL(await page.locator('#review-link').evaluate(a=>a.href));
   assert.equal(reviewUrl.searchParams.get('lang'),'nl');
   assert.equal(reviewUrl.searchParams.get('course'),'psychology.aws1');
@@ -141,6 +143,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/workspace/editor.html?page=c2&lang=en&course=psychology.aws1&mode=edit&launch=1');
   await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c2');
   await open('example-fields');
+  await page.locator('#review-link',{hasText:'Archive'}).waitFor();
   await input.fill('Member draft title');
   await field.locator('[data-cs-save]').first().click();
   await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('aiwise_content_studio_psychology_c2')&&localStorage.getItem(k).includes('Member draft title')));

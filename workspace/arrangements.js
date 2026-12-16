@@ -116,7 +116,7 @@
     async preview(option,model) {
       const hash=await fingerprint(model);
       if (state.model!==model) return false;
-      if (option?.stale) warning='Team version uses an older source. Review Page versions.';
+      if (option?.stale) warning='Team version uses an older source. Review Page variations.';
       const current=marker();
       const follow=!restoring && !pending && !localLayout() && (current?.automatic || (!current && !encode().length));
       visible={model,hash,id:option?.id,encoded:JSON.stringify(option?.ops||[])};
@@ -206,20 +206,20 @@
     copies=drafts();
     const parent=result.options.find(o=>o.id===(marker()?.id || visible.id));
     const options = [...result.options].sort((a,b) => Number(b.id === result.star) - Number(a.id === result.star));
-    dialog.innerHTML = '<h2>Page versions · '+page.chapter.toUpperCase()+' · '+page.locale.toUpperCase()+'</h2>'
+    dialog.innerHTML = '<h2>Page variations · '+page.chapter.toUpperCase()+' · '+page.locale.toUpperCase()+'</h2>'
       + '<p>One star selects the layout and chapter fields for team preview. Layout and labels apply across courses. Examples stay with their bachelor.</p>'
       + '<p role="status">'+esc(message)+'</p><button data-close>Close</button>'
       + '<section><strong>Save this page</strong><p>Starting from '+esc(parent?.name || 'the original page')+'. Select saved drafts to include. Existing text and formatting stay separate.</p>'
       + summary(ops) + copies.map(({scope,invalid},i)=>'<label><input type="checkbox" data-draft="'+i+'" '+(invalid?'disabled':'')+'> '+esc(scope==='common'?'Navigation & labels':lab.bachelor().name+' examples')+(invalid?' · Review draft first':'')+'</label>').join('')
       + (blocked()?'<p>Check layout references and remove inline marks from added items before saving.</p>':'')
-      + '<div class="wording-buttons"><input maxlength="80" placeholder="Version name (optional)" aria-label="Version name" data-name>'
-      + '<button data-save>Save page version</button></div></section>'
+      + '<div class="wording-buttons"><input maxlength="80" placeholder="Variation name (optional)" aria-label="Variation name" data-name>'
+      + '<button data-save>Save page variation</button></div></section>'
       + options.map(option => {
         const starred=result.star===option.id, match=!option.stale && (!option.base_hash || option.base_hash===visible.hash);
         return '<section><strong>'+(starred?'★ ':'')+esc(option.name)+'</strong> · '
           +(option.mine?'You':'Teammate')+' · '+esc(new Date(option.saved_at).toLocaleString())
           +'<p>'+option.count+' layout actions · '+esc(option.areas.join(', ') || 'No field changes')+'</p>'
-          +'<div class="wording-buttons">'+(match?'<button data-load="'+option.id+'">Load page version</button>':'Earlier page source')
+          +'<div class="wording-buttons">'+(match?'<button data-load="'+option.id+'">Load page variation</button>':'Earlier page source')
           +(match || starred?'<button data-star="'+option.id+'">'+(starred?'Remove star':'☆ Show for team')+'</button>':'')+'</div></section>';
       }).join('');
     const sync=()=>dialog.querySelector('[data-save]').disabled=blocked() || (!ops.length && !dialog.querySelector('[data-draft]:checked'));
@@ -238,7 +238,7 @@
   open.onclick = () => run(async () => {
     const model = state.model;
     if (!model) return;
-    dialog.innerHTML = '<p>Loading page versions…</p><button data-close>Close</button>';
+    dialog.innerHTML = '<p>Loading page variations…</p><button data-close>Close</button>';
     dialog.showModal();
     page={chapter:state.chapter,locale:state.language};
     if (!visible) {
@@ -284,7 +284,7 @@
       result=await request({...page,...change,request_id:crypto.randomUUID()});
       if (!dialog.open) return;
       if (!d.star) hub.emit('layout-saved');
-      draw(d.star?'Star updated. Refresh team preview to see the selection.':'Page version saved. The star is unchanged.');
+      draw(d.star?'Star updated. Refresh team preview to see the selection.':'Page variation saved. The star is unchanged.');
     });
   };
 })();

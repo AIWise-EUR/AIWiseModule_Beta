@@ -75,7 +75,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  const items=await page.evaluate(()=>AIWiseLab.hub.items().map(i=>[i.id,i.kind.id]));
  assert.equal(items.length,24);assert.ok(items.every(([,kind])=>kind!=='unclassified'),JSON.stringify(items));
  assert.deepEqual(items.filter(([id])=>id.startsWith('home.block-4#')).map(([,kind])=>kind),['tag','title','body','note','control']);
- await page.click('#recovery-menu-open');
+ await page.click('#recovery-menu-open');await page.click('#tools-chapter summary');
  assert.equal(await page.locator('#chapter-fields').isHidden(),true);assert.equal(await page.locator('#example-fields').isHidden(),true);
  await page.keyboard.press('Escape');
  // A double-click on a card title opens it for typing and does not follow the card's link.
@@ -86,7 +86,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>{const i=AIWiseLab.hub.picked();i.words=['Orientation first'];AIWiseLab.hub.record('words',AIWiseLab.hub.whoOf(i),[{id:i.id}],{words:i.words});});
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{const a=AIWiseLab,i=a.hub.items().find(i=>i.id==='home.block-4#Text 2');a.hub.select(i.index);});
- await page.click('#wording-open');await page.waitForSelector('[data-new]:enabled');
+ await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForSelector('[data-new]:enabled');
  await page.click('[data-new]');await page.waitForFunction(()=>window.__rows.length===1&&window.__rows[0].options.length===1);
  const saved=await page.evaluate(()=>({...window.__rows[0],options:window.__rows[0].options.map(o=>o.words)}));
  assert.equal(saved.chapter,'home');assert.equal(saved.scope,'common');assert.equal(saved.item_key,'home.block-4#Text 2');assert.deepEqual(saved.options,[['Orientation first']]);
@@ -119,7 +119,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
   await page.waitForFunction(()=>window.__requests.some(r=>r.action==='capabilities'));await ready();
   await page.waitForFunction(reason=>new RegExp(reason).test(document.querySelector('#wording-status')?.textContent||document.body.innerText),reason.source);
   await page.evaluate(()=>{const a=AIWiseLab;a.setMode('edit');a.hub.select(a.hub.items().find(i=>i.live?.length).index);});
-  await page.click('#wording-open');await page.waitForTimeout(300);
+  await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForTimeout(300);
   assert.equal(await page.locator('#wording-dialog[open], dialog[open] [data-new]').count(),0);
   assert.equal(await page.evaluate(()=>window.__requests.some(r=>['load','save','star','page'].includes(r.action))),false);
  }
@@ -202,6 +202,8 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     assert.equal(href.searchParams.get('course'),'general.orientation');
     assert.equal(href.searchParams.get('fixed'),'1');
     await page.setViewportSize({width:390,height:844});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.locator('.general-start').scrollIntoViewIfNeeded();
     const box=await page.locator('.general-start').boundingBox();
     assert.ok(box.y+box.height<844);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);

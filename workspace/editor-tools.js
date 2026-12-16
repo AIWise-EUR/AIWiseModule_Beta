@@ -10,6 +10,11 @@
   };
   const status = $('recovery-status'), team = $('wording-status');
   function updateStatus() {
+    const label = $('status-label');
+    if (label) label.textContent = status.dataset.warning === 'true'
+      ? (status.textContent.startsWith('Recovery paused') ? 'Recovery paused' : 'Check recovery')
+      : status.textContent.startsWith('Recovery saved') ? 'Saved locally'
+      : status.textContent.startsWith('Saving') ? 'Saving…' : 'Status';
     $('local-detail').textContent = status.textContent;
     $('status-open').title = status.textContent + '\n' + team.textContent;
     header.classList.toggle('warning', status.dataset.warning === 'true');
@@ -29,8 +34,27 @@
       hideNotice = setTimeout(() => { notice.hidden = true; }, 6500);
     }
   }).observe(team, {childList:true});
-  const release = $('review-link');
+  const release = $('review-link'), refresh = $('wording-reload'), frame = $('lab-frame');
+  // The destination exposes review steps to administrators and the archive to members.
+  async function reviewAccess() {
+    try {
+      const client = await window.AIWiseBackend.getClient();
+      const {data} = await client.rpc('workspace_wording_closing',{p:{action:'status'}});
+      if (data?.admin === false) {
+        release.textContent = 'Archive';
+        release.title = 'Open the team archive in a new tab';
+      }
+    } catch { /* The review page checks permissions again when opened. */ }
+  }
+  function loading() {
+    const busy = frame.hasAttribute('data-loading');
+    refresh.disabled = busy;
+    frame.setAttribute('aria-busy', String(busy));
+  }
+  new MutationObserver(loading).observe(frame, {attributes:true,attributeFilter:['data-loading']});
+  loading();
   document.addEventListener('DOMContentLoaded',()=>{
+    if (release && window.AIWiseBackend) reviewAccess();
     window.AIWiseLab?.on('page',state=>{
       if (release) release.href='closing.html?'+new URLSearchParams({course:state.course,lang:state.language,page:state.chapter});
     });
@@ -63,6 +87,13 @@
   }
   // Use the top layer so help stays visible beyond the scrolling menu.
   const recoveryMenu = $('recovery-menu');
+  recoveryMenu.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open') return;
+    for (const group of recoveryMenu.querySelectorAll('details')) {
+      group.open = ['tools-recovery','tools-files'].includes(group.id) && status.dataset.warning === 'true';
+    }
+    recoveryMenu.scrollTop = 0;
+  });
   const tip = document.createElement('div');
   tip.id = 'tool-hint';
   tip.popover = 'manual';
@@ -72,12 +103,17 @@
     if (tip.matches(':popover-open')) tip.hidePopover();
   }
   function showHint(button) {
-    if (!recoveryMenu.matches(':popover-open')) return;
+    if (button !== refresh && !recoveryMenu.matches(':popover-open')) return;
     tip.textContent = button.getAttribute('aria-description') +
       (button.disabled ? ' Unavailable until the editor is ready.' : '');
     if (!tip.matches(':popover-open')) tip.showPopover();
     const menu = recoveryMenu.getBoundingClientRect(), row = button.getBoundingClientRect();
     const w = tip.offsetWidth, h = tip.offsetHeight;
+    if (button === refresh) {
+      tip.style.left = Math.max(8, Math.min(row.left + (row.width - w)/2, innerWidth - w - 8)) + 'px';
+      tip.style.top = row.bottom + 9 + 'px';
+      return;
+    }
     let x = menu.right + 10, y = row.top + (row.height - h) / 2;
     if (x + w > innerWidth - 8) {
       x = menu.left - w - 10;
@@ -89,14 +125,17 @@
     tip.style.left = x + 'px';
     tip.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
   }
-  for (const button of recoveryMenu.querySelectorAll('button[aria-description]')) {
+  for (const button of document.querySelectorAll('#recovery-menu button[aria-description], #wording-reload[aria-description]')) {
     button.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') showHint(button); });
     button.addEventListener('pointerleave', hideHint);
     button.addEventListener('focus', () => { if (button.matches(':focus-visible')) showHint(button); });
     button.addEventListener('blur', hideHint);
   }
+  refresh.addEventListener('click', hideHint);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') hideHint(); });
   recoveryMenu.addEventListener('beforetoggle', hideHint);
   recoveryMenu.addEventListener('scroll', hideHint);
+  recoveryMenu.addEventListener('toggle', hideHint, true);
   addEventListener('resize', hideHint);
   recoveryMenu.addEventListener('click', e => {
     if (e.target.closest('button')) $('recovery-menu').hidePopover();
@@ -113,6 +152,7 @@
       pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left + (r.width - pop.offsetWidth)/2)) + 'px';
       pop.style.top = (below >= pop.offsetHeight + 12 || below >= r.top ? r.bottom + 6 : r.top - pop.offsetHeight - 6) + 'px';
     };
+    pop.addEventListener('beforetoggle', e=>{ if(e.newState==='open') requestAnimationFrame(position); });
     pop.addEventListener('toggle', position);
     addEventListener('resize', position);
     tools.addEventListener('scroll', position);

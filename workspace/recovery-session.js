@@ -93,7 +93,6 @@
         base = {...original.base}; lab.session.restore(original.session);
         say('Restoring this browser’s recovery copy…');
       } else say('Ready · recovery copies stay in this browser');
-      const discard = document.querySelector('#recovery-discard');
       if (discard) discard.disabled = false;
     } catch {
       pause('Recovery could not be opened safely. Export the original copy, or archive it and start fresh.');
@@ -152,19 +151,21 @@
     dialog.querySelector('h2').textContent = conflict ? label + ' has changed' : 'Reload ' + label + '?';
     dialog.querySelector('p').textContent = 'Reload only ' + label + '. This replaces local changes to shared content and ' + lab.bachelor().name +
       ' examples. Other chapters, languages and bookmarks stay intact. ' +
-      (choice === 'restart' ? 'A copy will be kept in Recovery archive.' : 'Discarding cannot be undone.');
+      (choice === 'restart' ? 'A copy will be kept in Recovery history.' : 'Keep a browser backup or discard these edits permanently.');
     if (blocked && !conflict) {
       dialog.querySelector('h2').textContent = 'Archive unreadable recovery copy?';
-      dialog.querySelector('p').textContent = 'The whole session will be kept in Recovery archive. This copy cannot be separated by chapter.';
+      dialog.querySelector('p').textContent = 'The whole session will be kept in Recovery history. This copy cannot be separated by chapter.';
     }
     dialog.querySelector('[value="restart"]').hidden = choice === 'discard';
-    dialog.querySelector('[value="discard"]').hidden = choice === 'restart';
+    dialog.querySelector('[value="discard"]').hidden = choice === 'restart' || (blocked && !conflict) || !writable;
     dialog.returnValue = '';
     dialog.showModal();
   }
   resolve.onclick = () => confirmRestart('conflict');
-  document.querySelector('#recovery-restart').addEventListener('click', () => confirmRestart('restart'));
-  document.querySelector('#recovery-discard')?.addEventListener('click', () => confirmRestart('discard'));
+  // Older cached shells still have two separate menu entries.
+  const discard = document.querySelector('#recovery-discard');
+  document.querySelector('#recovery-restart').addEventListener('click', () => confirmRestart(discard ? 'restart' : 'choose'));
+  discard?.addEventListener('click', () => confirmRestart('discard'));
   dialog.addEventListener('close', () => {
     if (!['restart','discard'].includes(dialog.returnValue)) return;
     if (!writable) { say('Close the other editor before starting fresh.', true); return; }

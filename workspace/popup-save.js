@@ -28,11 +28,11 @@
     const kinds = ops => signature(ops.filter(op => op.type === 'kind'));
     const local = !words && !added && kinds(state.ops) !== kinds(visit.ops);
     button.dataset.local = String(local);
-    button.textContent = local ? 'Save locally' : added && !words ? 'Save page version' : 'Save';
+    button.textContent = local ? 'Save locally' : added && !words ? 'Save page variation' : 'Save';
     button.disabled = !(words || added || local) || !document.body.hasAttribute('data-recovery-ready');
     row.querySelector('span').textContent = recovery.localStatus() +
       (parts.some(part => !part.added && !wording.eligible(part)) ? ' · Marked or re-scoped text stays local' :
-       added ? ' · New parts use Page versions' : changed() && !words ? ' · Browser only' : '');
+       added ? ' · New parts use Page variations' : changed() && !words ? ' · Browser only' : '');
   }
   function end() {
     visit = null;

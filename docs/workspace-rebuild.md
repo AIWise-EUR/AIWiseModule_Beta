@@ -596,3 +596,14 @@ in a read-only field for manual copying. Closing the note clears the field.
 
 Hovering or tabbing to a lecturer's name displays a localised copy hint.
 Escape dismisses it. Only activating the button requests clipboard access.
+
+### 2026-12-16 · Editor toolbar and Tools
+
+The toolbar keeps Home, Tools, local status, refresh, the review or archive
+link and the collapse button. Submit for review opens the existing process
+in a new tab. Members see Archive when the permissions check returns.
+Tools groups page and text variations, chapter tools and recovery. Load latest
+version lets editors archive or discard local changes for the current chapter
+and language. Unreadable sessions still require a full archive. Backup files
+contains import and export. Recovery warnings expand the recovery controls.
+Loading and menu transitions respect reduced motion. No schema change.

@@ -4,7 +4,7 @@
 .workspace-recovery a.editor-home:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 
 /* The frame fades out while it loads (group-view.css); the logo sits over that empty space and touches nothing else. */
-/* It leaves at once when the page is ready: the pieces carry the editor background, which must not fade over the arriving page. */
+/* Fade the logo into the background before the new page reaches full opacity. */
 .editor-loading{position:absolute;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden}
 /* A load that finishes within .8s shows no logo; loading-screen.js starts the writing after the same wait. */
 .lab-main:has(#lab-frame[data-loading]) .editor-loading{opacity:1;visibility:visible;transition:opacity .2s ease .8s,visibility 0s .8s}
@@ -29,9 +29,37 @@
 .folded #fold-tools svg{transform:rotate(180deg)}
 .editor-pop{position:fixed;inset:auto;margin:0;border:0;padding:14px;border-radius:22px;background:rgba(241,239,248,.96);backdrop-filter:var(--blur);box-shadow:var(--float);color:var(--ink);width:min(310px,calc(100vw - 16px));overflow:auto;font:13px/1.5 system-ui,sans-serif;text-align:left}
 .editor-pop strong{font-size:15px}
-#recovery-menu:popover-open{display:grid;gap:6px}
+#recovery-menu:popover-open{display:grid;gap:3px;padding:8px;box-sizing:border-box}
+#recovery-menu summary{display:flex;align-items:center;justify-content:space-between;list-style:none;padding:11px 15px;border-radius:16px;font-weight:600;cursor:pointer}
+#recovery-menu summary::-webkit-details-marker{display:none}
+#recovery-menu summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px}
+#recovery-menu details[open]>summary::after{transform:rotate(225deg);margin-top:5px}
+#recovery-menu summary:hover{background:var(--pill)}
+#recovery-menu details[open]{border-radius:16px;background:#ffffff78;padding-bottom:5px}
+#recovery-menu details[open]>summary{color:white;background:var(--dark);margin-bottom:5px}
+#recovery-menu details button{width:calc(100% - 10px);text-align:left;border-radius:12px;background:transparent;padding:9px 10px;margin:1px 5px}
+#recovery-menu details button:hover{background:white}
+#recovery-menu details span{display:block;margin:10px 15px;color:var(--soft);font-size:12px}
+#recovery-menu details summary:focus-visible{outline:2px solid var(--dark);outline-offset:1px}
+#status-label:not(:empty) + #recovery-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:no-preference){
+ #recovery-menu summary,#recovery-menu summary::after{transition:background-color .22s,color .22s,transform .22s}
+}
 #recovery-menu span{margin:2px 6px 6px}
-#recovery-discard{color:var(--warn)}
+#recovery-menu #tools-files{margin:2px 5px 0;font-size:12px}
+#recovery-menu #tools-files summary{padding:9px 11px;color:var(--soft);background:transparent}
+#recovery-menu #tools-files summary:hover{background:white}
+#editor-tools #review-link{background:var(--dark);color:white;font-weight:600;padding:7px 14px}
+#editor-tools #review-link:hover{background:#403956}
+#editor-tools #wording-reload{display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0}
+#wording-reload:disabled{color:var(--soft);cursor:progress}
+#editor-tools #status-open{padding-inline:8px}
+#editor-tools #status-open::before{background:#397467}
+.warning #editor-tools #status-open::before{background:var(--warn)}
+#editor-tools #status-label{font-size:12px}
+#editor-tools :focus-visible,#fold-tools:focus-visible{outline:2px solid var(--warm);outline-offset:-2px}
+#editor-tools #recovery-menu-open{font-weight:500}
+.workspace-recovery:has(#recovery-menu:popover-open) #recovery-menu-open{background:#d4cee7}
 #recovery-menu button:disabled{opacity:.55;cursor:default}
 #tool-hint{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(256px,calc(100vw - 16px));padding:12px 15px;border:0;border-radius:16px;background:var(--dark);color:white;box-shadow:var(--float);font:13px/1.5 system-ui,sans-serif;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
@@ -41,8 +69,18 @@
 }
 .lab-confirm .lab-confirm-buttons button[value="discard"]{background:#9c291b;color:white}
 .workspace-recovery :is(button,a):hover,#editor-tools #status-open:hover{background:white;color:var(--dark)}
-@media(max-width:1100px){#editor-tools strong{display:none}}
-@media(max-width:760px){.workspace-recovery{height:50px}#editor-tools{scrollbar-width:none}#editor-tools #status-open{min-width:160px}#fold-tools{min-height:32px}}
+@media(max-width:720px){#editor-tools strong{display:none}}
+@media(max-width:760px){.workspace-recovery{height:50px}#editor-tools{scrollbar-width:none}#editor-tools #status-open{min-width:0}#fold-tools{min-height:32px}}
+@media(max-width:510px){
+ .workspace-recovery{padding-inline:5px;gap:3px}
+ #editor-tools{gap:3px}
+ #editor-tools :is(button,a){padding-inline:7px}
+ #editor-tools #status-open{font-size:0;min-width:28px;padding:0}
+ #editor-tools #status-label{display:none}
+ #editor-tools #review-link{padding-inline:9px;font-size:12px}
+ #status-open::before{margin:0;width:9px;height:9px}
+ .workspace-recovery.warning #status-open::before{box-shadow:0 0 0 4px #9c291b20}
+}
 @media(prefers-reduced-motion:no-preference){
  .workspace-recovery{transition:height .32s cubic-bezier(.2,.8,.2,1)}
  #editor-tools{transition:opacity .2s,visibility .2s}
@@ -73,3 +111,30 @@
 #recovery-choice .lab-confirm-buttons{grid-template-columns:1fr}
 #recovery-choice button[value="restart"]{background:var(--dark);color:white}
 #recovery-choice button[hidden],#recovery-menu button[hidden]{display:none}
+
+@media(max-width:760px){
+ #resolve-recovery{position:static;transform:none;align-self:center;flex:none;margin:4px 0;padding:8px 16px;box-shadow:none}
+}
+@media(max-width:370px){
+ #editor-tools .editor-home{font-size:0;gap:0}
+ #editor-tools #review-link{padding-inline:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .editor-loading{transition:opacity .16s ease,visibility 0s .16s}
+ #lab-frame:not([data-loading]){transition:opacity .32s ease-out}
+ #wording-reload:disabled svg{animation:editor-spin 1.1s linear infinite}
+ #recovery-menu details button{transition:background-color .22s,color .22s}
+ #recovery-menu details[open]>button,#editor-notice:not([hidden]),.wording-dialog[open],#recovery-choice[open]{animation:editor-enter .22s ease-out}
+ #editor-notice{transition:opacity .22s,display .22s allow-discrete}
+ #editor-notice[hidden]{opacity:0}
+ @supports selector(details::details-content){
+   #recovery-menu{interpolate-size:allow-keywords}
+   #recovery-menu details::details-content{overflow:clip;opacity:0;block-size:0;transition:block-size .25s ease,opacity .2s ease,content-visibility .25s allow-discrete}
+   #recovery-menu details[open]::details-content{block-size:auto;opacity:1}
+ }
+}
+@keyframes editor-spin{to{transform:rotate(360deg)}}
+@keyframes editor-enter{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){
+ .lab-main:has(#lab-frame[data-loading]) .editor-loading{transition:none}
+}

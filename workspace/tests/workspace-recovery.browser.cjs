@@ -81,7 +81,18 @@ const server=http.createServer((req,res)=>{
   await ready('c3');await saved();
   assert.equal(await page.inputValue('#lab-course'),'pedagogical-sciences.inleiding|nl');
   assert.equal(new URL(page.url()).searchParams.has('launch'),false);
+  await page.hover('#wording-reload');
+  await page.waitForSelector('#tool-hint:popover-open');
+  assert.match(await page.textContent('#tool-hint'),/latest changes/);
+  await page.click('#wording-reload');
+  await page.waitForSelector('#lab-frame:not([data-loading])');
+  await ready('c3');await saved();
   await page.click('#recovery-menu-open');
+  assert.equal(await page.locator('#recovery-menu summary:visible').count(),3);
+  assert.equal(await page.locator('#recovery-menu button:visible').count(),0);
+  await page.click('#tools-versions summary');
+  await page.click('#tools-chapter summary');
+  await page.locator('#layout-open').waitFor({state:'hidden'});
   await page.click('#example-fields');
   const launched = new URL(await page.getAttribute('#field-frame','src'));
   assert.equal(launched.searchParams.get('scope'),'pedagogical-sciences');
@@ -111,23 +122,25 @@ const server=http.createServer((req,res)=>{
   await inner().dblclick('.fn-card-title');
   await inner().evaluate(()=>{const f=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-current] textarea');f.value='Unsaved quota change';f.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(()=>document.querySelector('#recovery-status').textContent.startsWith('Not saved'));
-  const downloading=page.waitForEvent('download');await page.click('#recovery-menu-open');await page.click('#recovery-export');const download=await downloading;assert.match(download.suggestedFilename(),/recovery/);const exportedFile=await download.path();
+  const downloading=page.waitForEvent('download');await page.click('#recovery-menu-open');if(!await page.isVisible('#recovery-archive'))await page.click('#tools-recovery > summary');if(!await page.isVisible('#recovery-export'))await page.click('#tools-files summary');await page.click('#recovery-export');const download=await downloading;assert.match(download.suggestedFilename(),/recovery/);const exportedFile=await download.path();
   await page.evaluate(()=>{Storage.prototype.setItem=window.originalSet;});
   await inner().evaluate(()=>{const f=document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-current] textarea');f.value='Recovered after quota';f.dispatchEvent(new Event('input',{bubbles:true}));});await saved();
   await inner().evaluate(()=>document.querySelector('[data-lab-popup]').shadowRoot.querySelector('[data-close]').click());
   await page.click('#popup-confirm [data-keep]');
   await shot('workspace-recovery-desktop');
   // Archive and restore are reversible; original copies are retained.
-  await page.click('#recovery-menu-open');await page.click('#recovery-restart');await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="restart"]')]);await ready('c2');await saved();
+  await page.click('#recovery-menu-open');if(!await page.isVisible('#recovery-archive'))await page.click('#tools-recovery > summary');await page.click('#recovery-restart');
+  assert.ok(await page.isVisible('#recovery-choice [value="discard"]'));
+  await Promise.all([page.waitForEvent('load'),page.click('.lab-confirm[open] [value="restart"]')]);await ready('c2');await saved();
   assert.equal((await cards()).length,4);
-  await page.click('#recovery-menu-open');await page.click('#recovery-archive');await Promise.all([page.waitForEvent('load'),page.locator('.lab-confirm[open] .recovery-entry button').first().click()]);await ready('c2');await saved();
+  await page.click('#recovery-menu-open');if(!await page.isVisible('#recovery-archive'))await page.click('#tools-recovery > summary');await page.click('#recovery-archive');await Promise.all([page.waitForEvent('load'),page.locator('.lab-confirm[open] .recovery-entry button').first().click()]);await ready('c2');await saved();
   assert.equal((await cards()).length,5);assert.equal(await inner().textContent('.fn-card-title'),'Recovered after quota');
   await Promise.all([page.waitForEvent('load'),page.setInputFiles('#recovery-file',exportedFile)]);await ready('c2');await saved();
   assert.equal(await inner().textContent('.fn-card-title'),'Unsaved quota change','exported unsaved work can be imported');
   // An archived copy is deleted only after a second press on the same button; the others and the working copy stay.
   const kept=()=>page.evaluate(key=>({archived:Object.keys(localStorage).filter(k=>k.startsWith(key+':archive:')).length,working:!!localStorage.getItem(key)}),key);
   const before=await kept();assert(before.archived>=2,'there are archived copies to delete: '+before.archived);
-  await page.click('#recovery-menu-open');await page.click('#recovery-archive');assert.equal(await page.locator('.lab-confirm[open] .recovery-entry').count(),before.archived);
+  await page.click('#recovery-menu-open');if(!await page.isVisible('#recovery-archive'))await page.click('#tools-recovery > summary');await page.click('#recovery-archive');assert.equal(await page.locator('.lab-confirm[open] .recovery-entry').count(),before.archived);
   await page.locator('.lab-confirm[open] .recovery-delete').first().click();assert.deepEqual(await kept(),before,'one press deletes nothing');
   assert.match(await page.locator('.lab-confirm[open] .recovery-delete').first().textContent(),/Press again/);
   await page.locator('.lab-confirm[open] .recovery-delete').first().click();
@@ -154,7 +167,11 @@ const server=http.createServer((req,res)=>{
   }
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:390,height:844});await shot('workspace-recovery-phone');
+  const resume=await page.locator('#resolve-recovery').boundingBox();
+  assert.ok(resume.y+resume.height<=(await page.locator('.lab-bar').boundingBox()).y);
   await page.click('#recovery-menu-open');
+  assert.ok(await page.isVisible('#recovery-export'));
+  assert.ok(await page.evaluate(()=>{const bar=document.querySelector('#editor-tools');return bar.scrollWidth<=bar.clientWidth;}));
   await page.hover('#recovery-export');
   const hint=await page.locator('#tool-hint').boundingBox();
   assert.ok(hint.x>=0 && hint.x+hint.width<=390 && hint.y>=0 && hint.y+hint.height<=844);

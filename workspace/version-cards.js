@@ -102,7 +102,7 @@
       if (epoch!==generation) return;
       const options=(row.options||[]).filter(layouts.matches);
       if (!options.length) {
-        note.textContent=row.options?.length?'Earlier source · see Page versions':boxes.length?'':'No saved versions on this page';
+        note.textContent=row.options?.length?'Earlier source · see Page variations':boxes.length?'':'No saved versions on this page';
         return;
       }
       const anchor=button('version-badge version-page','Page layout · '+options.length+'  ›','Compare layouts for this whole page',
@@ -151,7 +151,7 @@
     const {anchor,entry,options,row}=card;
     anchor.hidden=true;
     const panel=card.panel=element('section','version-card'+(entry?'':' whole-page'));
-    panel.setAttribute('aria-label',entry?'Wording versions':'Page versions');
+    panel.setAttribute('aria-label',entry?'Text variations':'Page variations');
     if (entry) panel.style.width=Math.max(310,card.mark.offsetWidth)+'px';
     const bar=element('div','version-bar'), title=element('strong',''), body=element('div','version-copy');
     const hint=element('div','version-hint');

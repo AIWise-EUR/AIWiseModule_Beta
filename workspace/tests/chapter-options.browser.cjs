@@ -75,7 +75,7 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
   return page;
  }
  async function open(page,selector){
-  await page.click('#recovery-menu-open');await page.click(selector);
+  await page.click('#recovery-menu-open');await page.click('#tools-chapter summary');await page.click(selector);
   const f=page.frameLocator('#field-frame');
   const input=f.locator('.cs-fields input:not([type]),.cs-fields input[type=text],.cs-fields textarea').first();
   await input.waitFor();

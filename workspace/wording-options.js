@@ -86,7 +86,7 @@
   if(model!==lab.state.model || (batch && (!lab.state.editing || batch.block!==lab.hub.wholeOf(lab.hub.picked())))) return;
   keys?.enter(item);
   opened={item,model,batch,identity:ident,words:[...(item.words || lab.hub.originalWords(item))],snapshot:null};
-  dialog.innerHTML='<h2>Team wording options</h2><p>Save the selected item’s wording for the team. New options start without a star. Shared saves are separate from local Undo and are not published.</p><p data-info role="status">Loading…</p><p data-access role="status"></p><p data-local></p><button data-discard hidden>Discard local wording</button><div data-options></div><div class="wording-buttons"><button data-refresh>Refresh options</button><button data-new disabled>Save current wording as new option</button><button data-close>Close</button></div>';
+  dialog.innerHTML='<h2>Text variations</h2><p>Save the selected item’s wording for the team. New options start without a star. Shared saves are separate from local Undo and are not published.</p><p data-info role="status">Loading…</p><p data-access role="status"></p><p data-local></p><button data-discard hidden>Discard local wording</button><div data-options></div><div class="wording-buttons"><button data-refresh>Refresh options</button><button data-new disabled>Save current wording as new option</button><button data-close>Close</button></div>';
   dialog.querySelector('[data-local]').textContent='Current wording · '+opened.words.join(' ');
   if(batch){
    dialog.querySelector('h2').textContent='Save '+item.kind.name+' · '+(batch.index+1)+' of '+batch.items.length;
