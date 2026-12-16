@@ -133,6 +133,14 @@
      copy of the shape, after the one chosen), one more part inside a block (after the
      part chosen), and a whole new section (after the section being worked in). The
      place is the thing chosen; what to add is chosen after it. */
+  // A new lobby section needs its own text scale. The main orientation title
+  // and the card descriptions are not suitable typography samples here.
+  const homeType = {
+    'section-title':'margin:0 0 10px;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-0.005em;color:var(--text)',
+    'sub-heading':'margin:0 0 8px;font-size:17px;font-weight:600;line-height:1.4;color:var(--text)',
+    body:'margin:0;max-width:720px;font-size:15px;font-weight:400;line-height:1.7;color:var(--text)',
+    note:'margin:0;max-width:720px;font-size:13px;font-weight:400;line-height:1.55;color:var(--muted)'
+  };
   function add(op) {
     const id = op.targets[0], count = {n: 0}, model = state.model;
     let first = model.items.length;
@@ -167,13 +175,17 @@
       const section = doc().createElement('section'), title = kindOf('section-title'), body = kindOf('body');
       section.className = 'section'; section.id = 'section-' + id; section.setAttribute('data-lab-added', id);
       section.style.cssText = 'box-sizing:border-box;width:100%;max-width:1080px;margin:0 auto;padding:12px 32px 28px;background:none;animation:none';
-      const parts = [[title, 'h3', 'margin:0 0 10px;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-0.005em;color:var(--text)'],
-        [body, 'p', 'margin:0;max-width:720px;font-size:15px;line-height:1.7;color:var(--text)']];
-      for (const [kind, tag, look] of parts) { const node = doc().createElement(tag); node.textContent = kind.name; node.style.cssText = look; section.append(node); }
+      const parts = [[title, 'h3'], [body, 'p']];
+      for (const [kind, tag] of parts) {
+        const node = doc().createElement(tag);
+        node.textContent = kind.name;
+        node.style.cssText = homeType[kind.id];
+        section.append(node);
+      }
       if (after.matches('.page-end')) after.before(section); else after.after(section);
       model.sections.push({id: section.id, node: section, title: 'New section', added: true});
       const piece = hub.adoptPiece({role: 'Block', name: 'New section', node: section, scope: 'common', path: null, id: id + '/b0', items: [], added: true});
-      parts.forEach(([kind], i) => { const node = section.children[i]; hub.adopt({kind, node, id: id + '/' + i, path: null, component: 'added', keys: ['Text'], places: [0], live: [node.firstChild], values: [kind.name], text: kind.name, added: true, made: true}, piece); });
+      parts.forEach(([kind], i) => { const node = section.children[i]; hub.adopt({kind, node, id: id + '/' + i, homeText: true, path: null, component: 'added', keys: ['Text'], places: [0], live: [node.firstChild], values: [kind.name], text: kind.name, added: true, made: true}, piece); });
     } else if (op.as === 'section') {
       const after = nodeAt(op.after), from = after?.matches('.section') ? after : model.sections.find(section => section.node.matches('.section') && origin.get(section.node))?.node;
       const clone = after && from && copyOf(from); if (!clone) return null;
@@ -235,8 +247,28 @@
   function setKind(item, id) {
     const kind = kindOf(id) || item.base.kind;
     item.kind = kind;
-    if (kind !== item.base.kind || item.made) dress(item.node, kind); else item.node.removeAttribute('data-lab-kind');
-    item.node.style.cssText = ''; item.source = hub.format(item.node); if (item.look) hub.preview(item);
+    if (item.homeText && homeType[kind.id]) {
+      item.node.removeAttribute('data-lab-kind');
+      item.node.style.cssText = homeType[kind.id];
+    } else {
+      if (kind !== item.base.kind || item.made) dress(item.node, kind);
+      else item.node.removeAttribute('data-lab-kind');
+      item.node.style.cssText = '';
+    }
+    item.source = hub.format(item.node);
+    if (item.look) hub.preview(item);
+  }
+  function typeChoices(item) {
+    if (item.homeText) return Object.keys(homeType).map(kindOf);
+    const ids = window.AIWisePopup ? ['section-title', ...OFFERED] : OFFERED;
+    return [item.base.kind, ...ids.map(kindOf).filter(kind => kind !== item.base.kind &&
+      state.model.all.some(other => other.base.kind === kind && !other.added))];
+  }
+  function changeType(item,id) {
+    if (item.slot || item.kind.id===id || !typeChoices(item).some(k=>k.id===id)) return;
+    setKind(item,id);
+    hub.record('kind', '', [{id: item.id, place: hub.placeOf(item)}], item.kind === item.base.kind ? null : {kind: item.kind.id});
+    render();
   }
   /* Different for one bachelor. Common wording becomes that bachelor's own: what is
      typed from then on is shown to that bachelor only, and the others keep the Common
@@ -380,7 +412,7 @@
     // The part itself.
     html += '<section><h3>This part <span>' + escape(item.kind.name) + '</span></h3>';
     if (item.slot) html += '<p class="lab-actions-why">This part differs by bachelor already. Its kind stays as it is in this prototype.</p>';
-    else html += '<label class="lab-actions-field">Kind <select data-kind>' + [item.base.kind, ...kinds.filter(kind => kind !== item.base.kind)].map(kind => '<option value="' + kind.id + '"' + (kind === item.kind ? ' selected' : '') + '>' + escape(kind.name) + (kind === item.base.kind ? ' (as the page has it)' : '') + '</option>').join('') + '</select></label>'
+    else html += '<label class="lab-actions-field">Kind <select data-kind>' + typeChoices(item).map(kind => '<option value="' + kind.id + '"' + (kind === item.kind ? ' selected' : '') + '>' + escape(kind.name) + (kind === item.base.kind ? ' (as the page has it)' : '') + '</option>').join('') + '</select></label>'
       + (typeable ? '<div class="lab-actions-row">' + button('differ', 'part', item.differs ? 'Common again' : 'Different for ' + escape(b.name), true, ' aria-pressed="' + !!item.differs + '"') + '</div>'
         + (item.differs ? '' : '<p class="lab-actions-why">The wording becomes ' + escape(b.name) + '’s own. The other bachelors keep the Common wording.</p>') : '');
     html += '<div class="lab-actions-row">' + taking('part', item.node) + '</div>';
@@ -523,6 +555,7 @@
       if (tab) hub.quietly(() => tab.click());
       const card = born.node.closest('.fn-card:not(.open),.sl-card:not(.open)'); if (card && !born.node.getBoundingClientRect().height) card.classList.add('open');
       born.node.scrollIntoView({block: 'center', behavior: 'instant'});
+      if (born.homeText && window.AIWisePopup) toggle(false);
       hub.select(born.index, true); render(); return;
     }
     hub.emit('structure'); hub.refresh(); render();
@@ -538,9 +571,8 @@
     });
     panel.addEventListener('change', event => {
       const item = hub.picked(); if (!item || !event.target.matches('[data-kind]')) return;
-      setKind(item, event.target.value);
-      hub.record('kind', '', [{id: item.id, place: hub.placeOf(item)}], item.kind === item.base.kind ? null : {kind: item.kind.id});
-      hub.refresh(); render(); panel.querySelector('[data-kind]')?.focus();
+      changeType(item,event.target.value);
+      hub.refresh(); panel.querySelector('[data-kind]')?.focus();
     });
     const show = event => {
       const hit = event.target.closest?.('[data-act]'), item = hub.picked();
@@ -587,5 +619,5 @@
   // For options.js: a thing's place in its row as the page was read, and its neighbours of the same shape, the deleted among them.
   const first = node => { const from = origin.get(node); return from?.parentElement ? [...from.parentElement.children].indexOf(from) : -1; };
   const rowOf = node => [...node.parentElement.children].filter(other => shape(other) === shape(node));
-  const api = lab.actions = {layoutReplay: true, open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, background, containers, refOf, nodeAt, titleOf, first, rowOf};
+  const api = lab.actions = {layoutReplay: true, typeChoices, changeType, open: false, begin, replay, mark, restore, unitOf, levels, toggle, hidden, decide, deletePart, background, containers, refOf, nodeAt, titleOf, first, rowOf};
 })();

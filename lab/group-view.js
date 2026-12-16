@@ -311,7 +311,7 @@
   const LOOKS = [['default', 'Default'], ['emphasis', 'Emphasis'], ['subtle', 'Subtle']];
   function format(node, win) {
     const style = win.getComputedStyle(node);
-    return {stack: style.fontFamily, size: Math.round(parseFloat(style.fontSize) * 10) / 10, color: style.color};
+    return {weight: style.fontWeight, stack: style.fontFamily, size: Math.round(parseFloat(style.fontSize) * 10) / 10, color: style.color};
   }
   // The other parts a part is compared with, and that a choice for "all" reaches.
   function peers(item) {
@@ -328,9 +328,9 @@
     const style = item.node.style, base = usual(item), name = item.look;
     const size = name === 'emphasis' ? Math.round(base.size * 1.2) : name === 'subtle' ? Math.round(base.size * 0.9 * 2) / 2 : base.size;
     style.fontFamily = name && base.stack !== item.source.stack ? base.stack : '';
-    style.fontSize = name && size !== item.source.size ? size + 'px' : '';
-    style.fontWeight = name === 'emphasis' ? '700' : '';
-    style.color = name === 'subtle' ? 'color-mix(in srgb, ' + item.source.color + ' 62%, transparent)' : '';
+    style.fontSize = name && size !== item.source.size ? size + 'px' : item.homeText ? item.source.size + 'px' : '';
+    style.fontWeight = name === 'emphasis' ? '700' : item.homeText ? item.source.weight : '';
+    style.color = name === 'subtle' ? 'color-mix(in srgb, ' + item.source.color + ' 62%, transparent)' : item.homeText ? item.source.color : '';
   }
   /* Marks are drawn on a layer above the page, never as outlines on the elements. A
      mark is a tint without a line: one under the pointer, one on the chosen part with
@@ -407,6 +407,13 @@
     /* Each part of the block is a band of its own; the one the cursor is in is lighter. */
     .part { margin: 4px -12px 0; padding: 0 12px 8px; border-radius: 20px; }
     .part .label { margin-top: 8px; }
+    .type-picker { display:inline-flex; align-items:center; position:relative; border-radius:16px; background:var(--pill) }
+    .type-picker::after { content:''; pointer-events:none; position:absolute; right:12px; width:6px; height:6px; border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:translateY(-2px) rotate(45deg) }
+    .type-picker select { appearance:none; -webkit-appearance:none; background:none; color:inherit; font:inherit; border:0; border-radius:inherit; padding:5px 29px 5px 11px; cursor:pointer; field-sizing:content }
+    .type-picker:hover { background:white; color:var(--dark) }
+    .type-picker select:focus-visible { outline:2px solid var(--dark); outline-offset:1px }
+    .type-picker select:disabled { opacity:.55; cursor:default }
+    .type-name { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
     .part[data-current] { background: rgba(255, 255, 255, .46); }
     /* The styles of the chosen part stay in view at the foot of the window while its parts scroll. */
     .styles { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
@@ -599,7 +606,7 @@
       place();
     });
     // The styles sit at the foot of the window but belong to the part the cursor is in, so Tab goes from that part to its styles and from there on to the next part.
-    const stops = node => [...node.querySelectorAll('textarea, [data-paragraph], input, button')].filter(el => !el.disabled && !el.closest('[hidden]'));
+    const stops = node => [...node.querySelectorAll('textarea, [data-paragraph], input, button, select')].filter(el => !el.disabled && !el.closest('[hidden]'));
     shadow.addEventListener('keydown', event => {
       const strip = box.querySelector('[data-styles]'), now = box.querySelector('[data-current]');
       if (event.key !== 'Tab' || !strip || !now) return;
@@ -656,6 +663,20 @@
     };
     for (const type of ['select', 'keyup', 'pointerup', 'input']) shadow.addEventListener(type, selected);
     shadow.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('.linkrow input')) { event.preventDefault(); state.box.querySelector('[data-link-add]').click(); } });
+    shadow.addEventListener('change', event => {
+      const field = event.target;
+      if (!field.matches('[data-text-type]') || !state.editing) return;
+      const item = items()[Number(field.closest('[data-part]').dataset.part)];
+      if (!item || (window.AIWiseKeys && !window.AIWiseKeys.canType(item))) {
+        if (item) field.value = item.kind.id;
+        return;
+      }
+      more().changeType(item,field.value);
+      field.closest('.label').querySelector('.type-name').textContent = item.kind.name;
+      state.range = null;
+      current(item.index);
+      place();
+    });
     shadow.addEventListener('focusin', event => {
       const section = event.target.closest?.('[data-part]');
       if (section && Number(section.dataset.part) !== state.selected) current(Number(section.dataset.part));
@@ -902,7 +923,15 @@
   const partsOf = block => items().filter(item => (item.piece === block || (item.slot && block.node.contains(item.node))) && !item.node.closest('[data-lab-off=deleted]')).sort((a, b) => a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1);
   function partHtml(item) {
     const at = item.index, differs = item.scope === 'bachelor', choosing = differs && (state.choosing || !state.bachelorChosen), label = 'lab-part-' + at;
-    let html = '<section class="part" data-part="' + at + '"><p class="label" id="' + label + '">' + escape(item.kind.name) + (differs ? ' <span class="tag is-bachelor">' + (choosing ? 'Differs by bachelor' : escape(bachelor().name)) + '</span>' : '')
+    const choices = window.AIWisePopup && item.live?.length && !item.slot && !choosing
+      ? more()?.typeChoices?.(item) : null;
+    const name = choices?.length > 1
+      ? '<span class="type-name" id="' + label + '">' + escape(item.kind.name) + '</span>'
+        + '<span class="type-picker"><select data-text-type aria-label="Text type" title="Change text type for this part">'
+        + choices.map(kind => '<option value="' + kind.id + '"' + (kind === item.kind ? ' selected' : '') + '>' + escape(kind.name) + '</option>').join('')
+        + '</select></span>'
+      : '<span id="' + label + '">' + escape(item.kind.name) + '</span>';
+    let html = '<section class="part" data-part="' + at + '"><p class="label">' + name + (differs ? ' <span class="tag is-bachelor">' + (choosing ? 'Differs by bachelor' : escape(bachelor().name)) + '</span>' : '')
       + (item.node.closest('[data-lab-off=hidden]') ? ' <span class="tag is-off">Hidden</span>' : '') + '</p>';
     // Decision 5: a part that differs by bachelor asks which bachelor before anything can be typed. The Common parts beside it need no answer.
     if (choosing) return html + '<p class="ask" id="lab-bachelor-' + at + '">This part differs by bachelor. Which bachelor do you want to edit?</p><div class="choices bachelors" role="group" aria-labelledby="lab-bachelor-' + at + '">'
@@ -954,7 +983,7 @@
       + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
-      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWisePopup ? ' Save shares wording. Formatting stays in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Team wording options to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
+      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWisePopup ? ' Text types and styles stay in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Team wording options to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
     box.querySelectorAll('[data-paragraph]').forEach(field => window.AIWiseParagraph.mount(field, items()[field.dataset.item]));
     box.querySelectorAll('textarea').forEach(field => {

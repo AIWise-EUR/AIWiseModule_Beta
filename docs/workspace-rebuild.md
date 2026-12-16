@@ -536,3 +536,12 @@ tests fail on `fbcc699` before this change and are not addressed here.
   eyebrow, tutorial link or video. Other courses retain their tutorial.
   The questions are General-specific static copy. Shared home fields and
   layout references stay in place. Regenerated the home HTML digest.
+
+### 2026-12-16 · Text types in the popup
+
+Editable text fields with multiple supported kinds now use a type selector.
+Each selection uses the existing local kind operation for one part. New lobby
+sections offer Section title, Sub-heading, Body and Note with lobby sizing.
+The selector preserves wording and does not change the HTML tag. Save locally
+keeps a type change in browser recovery. Team wording and page versions still
+exclude typography. Cancel restores the popup checkpoint.

@@ -25,8 +25,11 @@
     const parts = candidates(), added = parts.some(part => part.added);
     const words = parts.some(wording.eligible);
     const button = row.querySelector('[data-save]');
-    button.textContent = added && !words ? 'Save page version' : 'Save';
-    button.disabled = !(words || added) || !document.body.hasAttribute('data-recovery-ready');
+    const kinds = ops => signature(ops.filter(op => op.type === 'kind'));
+    const local = !words && !added && kinds(state.ops) !== kinds(visit.ops);
+    button.dataset.local = String(local);
+    button.textContent = local ? 'Save locally' : added && !words ? 'Save page version' : 'Save';
+    button.disabled = !(words || added || local) || !document.body.hasAttribute('data-recovery-ready');
     row.querySelector('span').textContent = recovery.localStatus() +
       (parts.some(part => !part.added && !wording.eligible(part)) ? ' · Marked or re-scoped text stays local' :
        added ? ' · New parts use Page versions' : changed() && !words ? ' · Browser only' : '');
@@ -69,6 +72,7 @@
   }
   function save() {
     if (!visit) return;
+    if (state.box.querySelector('[data-save]')?.dataset.local === 'true') return keep();
     const parts = candidates();
     const words = parts.filter(wording.eligible);
     if (words.length) wording.saveParts(words);
@@ -79,9 +83,9 @@
     paint();
     const button = state.box.querySelector('.save-row [data-save]');
     const share = confirm.querySelector('[data-share]');
-    share.hidden = button.disabled;
+    share.hidden = button.disabled || button.dataset.local === 'true';
     share.textContent = button.textContent;
-    confirm.querySelector('[data-message]').textContent = button.disabled ?
+    confirm.querySelector('[data-message]').textContent = share.hidden ?
       'These changes are local. Keep them in this browser or restore the block as it was when you opened it.' :
       'Save for the team, keep a browser copy, or discard the changes made since you opened this block.';
     confirm.showModal();
@@ -90,14 +94,17 @@
   confirm.querySelector('[data-stay]').onclick = () => confirm.close();
   confirm.querySelector('[data-revert]').onclick = () => { confirm.close(); cancel(); };
   confirm.querySelector('[data-share]').onclick = () => { confirm.close(); save(); };
-  confirm.querySelector('[data-keep]').onclick = () => {
+  function keep() {
     recovery.flush();
     if (recovery.localStatus() !== 'Saved locally') {
-      confirm.querySelector('[data-message]').textContent = 'Browser save failed. Keep editing or export a recovery copy before leaving.';
+      const message = confirm.open ? confirm.querySelector('[data-message]') : state.box.querySelector('.save-row span');
+      message.textContent = 'Browser save failed. Keep editing or export a recovery copy before leaving.';
       return;
     }
-    confirm.close(); hub.close();
-  };
+    if (confirm.open) confirm.close();
+    hub.close();
+  }
+  confirm.querySelector('[data-keep]').onclick = keep;
   lab.on('layout-saved',()=>{
     if (visit && candidates().some(part=>part.added) && !candidates().some(wording.eligible)) hub.close(false);
   });

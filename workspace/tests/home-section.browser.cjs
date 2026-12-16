@@ -50,6 +50,36 @@ const server=http.createServer((req,res)=>{
   await open();
   assert.deepEqual(await addAfter('.card-accent .card-title'),{...shape,before:'section content',after:'section guide-video-section'});
 
+  // Change either field in the Workspace popup without retyping the text.
+  await page.route('**/workspace/supabase-connection.js*',route=>route.fulfill({contentType:'text/javascript',body:
+   "window.AIWiseBackend={getClient:async()=>({rpc:(name,{p_request:r})=>({abortSignal:async()=>({data:name!=='workspace_wording'?{}:r.action==='capabilities'?{keys:0,home:1}:[]})})})};"}));
+  await page.goto(origin+'/workspace/editor.html?page=home&course=general.orientation&lang=en&mode=edit&launch=1');
+  const ready=()=>page.waitForFunction(()=>document.body.hasAttribute('data-recovery-ready')&&AIWiseLab.state.model&&!document.querySelector('#lab-frame').hasAttribute('data-loading'));
+  await ready();
+  const frame=page.frameLocator('#lab-frame'), popup=frame.locator('[data-lab-popup]');
+  await frame.locator('.card-title:visible').first().click();
+  await page.click('.lab-tools [data-actions]');
+  await page.click('#lab-actions [data-act="section"][data-level="section"]');
+  const pickers=popup.locator('[data-text-type]'),section=frame.locator('section[data-lab-added]');
+  await pickers.first().selectOption('body');
+  await pickers.nth(1).selectOption('section-title');
+  const sizes=()=>section.evaluate(n=>Array.from(n.children,c=>getComputedStyle(c).fontSize));
+  assert.deepEqual(await sizes(),['15px','20px']);
+  assert.equal(await popup.locator('[data-save]').innerText(),'Save locally');
+  await popup.locator('[data-save]').click();
+  await page.reload();
+  await ready();
+  await section.waitFor();
+  assert.deepEqual(await sizes(),['15px','20px']);
+  await section.locator('h3').dblclick();
+  const input=popup.locator('textarea').first();
+  await input.fill('Keep this paragraph');
+  await pickers.first().selectOption('note');
+  assert.equal(await input.inputValue(),'Keep this paragraph');
+  await popup.locator('[data-cancel]').click();
+  await ready();
+  assert.deepEqual(await sizes(),['15px','20px']);
+  assert.equal(await section.locator('h3').textContent(),'Section title');
   assert.deepEqual(errors,[]);
   console.log('PASS home section: a made title and paragraph, readable, page end last, nothing copied, listed in the Map.');
  }finally{await browser.close();server.close();}

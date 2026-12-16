@@ -47,6 +47,8 @@
     const recover=item && recovered(item);
     pending ||= !!recover;
     const locked=!ok || !!recover;
+    const type=field.closest('[data-part]')?.querySelector('[data-text-type]');
+    if(type) type.disabled=locked;
     if(field.hasAttribute('data-paragraph')){
      const mode=locked?'false':'plaintext-only';
      if(field.contentEditable!==mode)field.contentEditable=mode;
