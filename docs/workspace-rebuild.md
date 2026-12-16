@@ -607,3 +607,9 @@ version lets editors archive or discard local changes for the current chapter
 and language. Unreadable sessions still require a full archive. Backup files
 contains import and export. Recovery warnings expand the recovery controls.
 Loading and menu transitions respect reduced motion. No schema change.
+
+### 2026-12-16 · Workspace home shortcuts
+
+Removed the Preview and Published site cards from the administrator dashboard.
+The release link now sits in Workspace tools alongside Control Tower. The editor
+review link, member landing page, course maps and sidebar remain available.

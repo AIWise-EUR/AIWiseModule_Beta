@@ -40,6 +40,9 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#home a:is([href="#studio"],[href="#common"],[href="#manager"],[href="#profiler"]),.sidebar-area:is([data-area-row="manager"],[data-area-row="profiler"],[data-area-row="common"],[data-area-row="studio"])').count(),0);
   assert.ok(await page.evaluate(()=>document.querySelector('.dash-hero img').naturalWidth>0));
   assert.ok(await page.isHidden('#home .campus'));
+  assert.equal(await page.locator('#home a:is([href="#beta"],[href="https://aiwise-eur.github.io/AI-Wise/"]):visible').count(),0);
+  assert.ok(await page.isVisible('.dash-tools a[href="#tower"]'));
+  assert.ok(await page.isVisible('.dash-tools a[href="#tower/release"]'));
   for(const width of [1360,768,390,320]){
    await page.setViewportSize({width,height:970});
    if(process.env.HOME_SHOTS)await page.screenshot({path:process.env.HOME_SHOTS+'/dashboard-'+width+'.png',fullPage:width===1360});
