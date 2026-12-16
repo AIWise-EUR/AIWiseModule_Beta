@@ -591,3 +591,8 @@ disclosure changes and checks the last line on mobile.
 Selecting either lecturer’s name copies the address and announces success
 in the lobby language. If clipboard access fails, the address appears selected
 in a read-only field for manual copying. Closing the note clears the field.
+
+### 2026-12-16 · Contact hints
+
+Hovering or tabbing to a lecturer's name displays a localised copy hint.
+Escape dismisses it. Only activating the button requests clipboard access.
