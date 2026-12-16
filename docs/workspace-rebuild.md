@@ -578,3 +578,10 @@ The General lobby places an ESSB credit under Start. Both languages use the
 right-aligned team disclosure. The Dutch note uses the supplied paragraphs
 with contact names linked to email addresses. Both introductions and the two
 learning questions stay hidden. Other courses keep their existing lobbies.
+
+### 2026-12-16 · General footer
+
+The General page end sticks to the bottom of the viewport in both languages.
+It retains its own space so the acknowledgements can scroll above the footer.
+The home browser test compares both label positions before and after the
+disclosure changes and checks the last line on mobile.

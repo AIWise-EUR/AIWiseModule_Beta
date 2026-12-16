@@ -144,6 +144,13 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     assert.match(await credit.innerText(),english?/Developed for students/:/Ontwikkeld voor studenten/);
     assert.match(await question.innerText(),english?/About the AI-Wise team/:/Over het AI-Wise-team/);
     const note=page.locator('#team-note-'+lang);
+    const footerPositions=()=>page.locator('.site-footer span:visible').evaluateAll(labels=>labels.map(label=>{
+      const {x,y}=label.getBoundingClientRect();
+      return [x,y];
+    }));
+    await page.setViewportSize({width:1440,height:740});
+    const desktopFooter=await footerPositions();
+    assert.equal(desktopFooter.length,2);
     assert.equal(await question.getAttribute('aria-controls'),'team-note-'+lang);
     if(process.env.LOBBY_SHOTS)await page.screenshot({path:path.join(process.env.LOBBY_SHOTS,lang+'-desktop.png'),fullPage:true});
     await question.click();
@@ -153,10 +160,12 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     assert.doesNotMatch(await note.innerText(),/@/);
     assert.deepEqual(await note.locator('a').evaluateAll(links=>links.map(a=>a.href)),['mailto:polak@essb.eur.nl','mailto:b.b.dekoning@essb.eur.nl']);
     await note.evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished)));
+    assert.deepEqual(await footerPositions(),desktopFooter);
     if(process.env.LOBBY_SHOTS)await page.screenshot({path:path.join(process.env.LOBBY_SHOTS,lang+'-team.png'),fullPage:true});
     await question.click();
     assert.equal(await question.getAttribute('aria-expanded'),'false');
     await note.waitFor({state:'hidden'});
+    assert.deepEqual(await footerPositions(),desktopFooter);
     const href=new URL(await page.locator('.card-accent').evaluate(a=>a.href));
     assert.equal(href.searchParams.get('course'),'general.orientation');
     assert.equal(href.searchParams.get('fixed'),'1');
@@ -165,6 +174,23 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     assert.ok(box.y+box.height<844);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
     if(process.env.LOBBY_SHOTS)await page.screenshot({path:path.join(process.env.LOBBY_SHOTS,lang+'-mobile.png'),fullPage:true});
+    const mobileFooter=await footerPositions();
+    await question.click();
+    await note.waitFor({state:'visible'});
+    await note.evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished)));
+    assert.deepEqual(await footerPositions(),mobileFooter);
+    await page.evaluate(()=>{ document.body.scrollTop=document.body.scrollHeight; });
+    // At the scroll limit the browser rounds scrollTop to a device pixel.
+    const scrolled=await footerPositions();
+    mobileFooter.forEach(([x,y],i)=>{
+      assert.equal(scrolled[i][0],x);
+      assert.ok(Math.abs(scrolled[i][1]-y)<1);
+    });
+    const end=await note.boundingBox(),footer=await page.locator('.page-end').boundingBox();
+    assert.ok(end.y+end.height<=footer.y,'The final line clears the footer');
+    await question.click();
+    await note.waitFor({state:'hidden'});
+    assert.deepEqual(await footerPositions(),mobileFooter);
     await page.click('.general-start');
     await page.waitForURL('**/aiwise-c1-final.html*');
     assert.equal(new URL(page.url()).searchParams.get('course'),'general.orientation');

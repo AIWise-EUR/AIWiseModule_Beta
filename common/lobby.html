@@ -463,7 +463,13 @@ html:not([data-general]) :is(.general-summary,.general-start,.general-info),
 .general-info details[open] summary::after { content:'−' }
 .general-info p { color:#465f62; line-height:1.6; padding-bottom:20px; max-width:68ch }
 html[lang=nl] :is(.general-info,.general-credit)[lang=en],html:not([lang=nl]) :is(.general-info,.general-credit)[lang=nl] { display:none }
-[data-general] .page-end { margin-top:auto }
+/* Keep the footer in the layout so even the last acknowledgement can scroll above it. */
+[data-general] body { scrollbar-gutter:stable }
+[data-general] .page { min-height:100% }
+[data-general] .page-end {
+  position:sticky; bottom:0; z-index:2; margin-top:auto; flex:none;
+  background:#f8faf7; padding-bottom:env(safe-area-inset-bottom,0px);
+}
 [data-general] .site-footer { background:none; border:none; width:min(1100px,87%); padding:25px 0; margin:auto; justify-content:space-between; gap:6px }
 [data-general] .site-footer span { color:#496365; font-size:13px; line-height:1.5; letter-spacing:0 }
 @media(max-width:800px){
