@@ -13,6 +13,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
+| [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -545,3 +546,20 @@ sections offer Section title, Sub-heading, Body and Note with lobby sizing.
 The selector preserves wording and does not change the HTML tag. Save locally
 keeps a type change in browser recovery. Team wording and page versions still
 exclude typography. Cancel restores the popup checkpoint.
+
+## Drag and resize boxes
+
+2026-12-16 · The owner deferred this request for the next update. Editors
+should be able to drag a box to reposition it and drag a corner to resize
+the box and its text proportionally, including shrinking the font.
+
+Proposed interactions to review before implementation
+
+- Snap to nearby edges and centres with visible guides.
+- Scale padding with the corner handles. Side handles change width and
+  reflow text at the current font size. Top and bottom handles adjust spacing.
+- Offer Reset and treat each drag as one Undo/Redo step.
+
+Check narrow screens for overlap, clipping and readable minimum font sizes.
+Decide how position, size and text scale survive recovery, shared Page
+versions and publishing. Assess any database changes at that point.
