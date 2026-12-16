@@ -571,3 +571,10 @@ The right-aligned team disclosure starts collapsed. It keeps the supplied
 teaching and acknowledgement paragraphs, with mail links on both contacts.
 Opening and closing use the same transition and respect reduced motion.
 The Dutch lobby, course-specific lobbies and stored page versions are unchanged.
+
+### 2026-12-16 · General lobby in both languages
+
+The General lobby places an ESSB credit under Start. Both languages use the
+right-aligned team disclosure. The Dutch note uses the supplied paragraphs
+with contact names linked to email addresses. Both introductions and the two
+learning questions stay hidden. Other courses keep their existing lobbies.
