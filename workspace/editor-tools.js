@@ -68,6 +68,7 @@
       // The home page has no bachelor examples, and its few labels have no panel yet.
       $('example-fields').hidden = !state || ['c1','home'].includes(state.chapter);
       $('chapter-fields').hidden = state?.chapter === 'home';
+      $('tools-chapter').hidden = state?.chapter === 'home';
       for (const id of ['chapter-fields','example-fields','system-map']) $(id).disabled = !state?.model;
     });
     function open(type, slot) {

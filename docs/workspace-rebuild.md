@@ -613,3 +613,8 @@ Loading and menu transitions respect reduced motion. No schema change.
 Removed the Preview and Published site cards from the administrator dashboard.
 The release link now sits in Workspace tools alongside Control Tower. The editor
 review link, member landing page, course maps and sidebar remain available.
+
+### 2026-12-16 · System map paused
+
+Tools hides the System map shortcut and omits the empty Chapter tools group
+on the lobby. Existing map drafts, review access and saved data remain intact.

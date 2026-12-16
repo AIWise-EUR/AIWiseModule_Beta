@@ -75,7 +75,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  const items=await page.evaluate(()=>AIWiseLab.hub.items().map(i=>[i.id,i.kind.id]));
  assert.equal(items.length,24);assert.ok(items.every(([,kind])=>kind!=='unclassified'),JSON.stringify(items));
  assert.deepEqual(items.filter(([id])=>id.startsWith('home.block-4#')).map(([,kind])=>kind),['tag','title','body','note','control']);
- await page.click('#recovery-menu-open');await page.click('#tools-chapter summary');
+ await page.click('#recovery-menu-open');assert.ok(await page.isHidden('#tools-chapter'));
  assert.equal(await page.locator('#chapter-fields').isHidden(),true);assert.equal(await page.locator('#example-fields').isHidden(),true);
  await page.keyboard.press('Escape');
  // A double-click on a card title opens it for typing and does not follow the card's link.
@@ -204,6 +204,8 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>document.fonts.ready);
     await page.locator('.general-start').scrollIntoViewIfNeeded();
+    // Exclude the stable scrollbar gutter on systems with non-overlay scrollbars.
+    const contentWidth=await page.evaluate(()=>document.body.clientWidth);
     const box=await page.locator('.general-start').boundingBox();
     assert.ok(box.y+box.height<844);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
@@ -229,7 +231,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     await page.waitForURL('**/aiwise-c1-final.html*');
     assert.equal(new URL(page.url()).searchParams.get('course'),'general.orientation');
     if(lang==='nl')assert.equal(new URL(page.url()).searchParams.get('lang'),'nl');
-    assert.ok(Math.abs(box.x+box.width/2-195)<2);
+    assert.ok(Math.abs(box.x+box.width/2-contentWidth/2)<2);
     assert.ok(box.width<390);
     await page.setViewportSize({width:1440,height:1000});
    }

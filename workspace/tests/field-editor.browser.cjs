@@ -47,7 +47,11 @@ const server=http.createServer((req,res)=>{
  const input=field.locator('.cs-editor[open] .cs-fields :is(input:not([type]),input[type=text],textarea)').first();
  const open=async id=>{
   await page.click('#recovery-menu-open');await page.click('#tools-chapter summary');
-  await page.click('#'+id);
+  if ('#'+id==='#system-map') {
+   // The map editor is parked. Keep exercising its saved drafts without a visible shortcut.
+   assert.ok(await page.isHidden('#system-map'));
+   await page.locator('#system-map').evaluate(button=>button.click());
+  } else await page.click('#'+id);
   await input.waitFor();
  };
  const back=()=>page.click('#field-back');
