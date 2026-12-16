@@ -432,7 +432,7 @@ html:not([data-general]) :is(.general-summary,.general-start,.general-info),
   width:100%; padding:19px 0; background:none; color:inherit; border:none;
   font:inherit; font-weight:600; line-height:1.55; cursor:pointer;
 }
-.team-toggle:hover, .team-note a:hover { color:var(--accent) }
+.team-toggle:hover, .team-email:hover { color:var(--accent) }
 .team-toggle::before {
   content:''; width:14px; height:14px;
   background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,
@@ -447,7 +447,20 @@ html:not([data-general]) :is(.general-summary,.general-start,.general-info),
 .team-note:not([inert]) { grid-template-rows:1fr; opacity:1 }
 .team-note aside { min-height:0; overflow:hidden; overflow-wrap:anywhere }
 .team-note p { font-size:14px; line-height:1.65; color:#586e70; max-width:80ch; margin-left:auto; padding:0 0 16px }
-.team-note a { color:inherit; text-underline-offset:3px; text-decoration-color:#89a3a4 }
+.team-email {
+  font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer;
+  text-decoration:underline; text-underline-offset:3px; text-decoration-color:#89a3a4;
+}
+.team-copy-status:not(:empty) {
+  position:fixed; top:calc(20px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%);
+  z-index:10000; padding:10px 18px; border-radius:18px; color:white; background:#083c3f;
+  font-size:14px; line-height:1.5; text-align:center; width:max-content; max-width:90%;
+  pointer-events:none;
+}
+.team-email-manual {
+  display:block; width:min(100%,30ch); margin:6px 0 6px auto; padding:6px;
+  font:inherit; color:inherit; border:1px solid #89a3a4; border-radius:6px;
+}
 @media (prefers-reduced-motion:reduce) {
   .general-info { --team-motion:0s }
 }
@@ -575,6 +588,7 @@ html[lang=nl] :is(.general-info,.general-credit)[lang=en],html:not([lang=nl]) :i
 
 </div>
 <template id="general-info">
+    <div class="team-copy-status" role="status" data-common-generated></div>
     <!-- General-specific information stays outside the shared chapter text. -->
     <p class="general-credit" lang="en" data-common-generated>Developed for students at Erasmus University Rotterdam by lecturers and students from the Erasmus School of Social and Behavioural Sciences.</p>
     <p class="general-credit" lang="nl" data-common-generated>Ontwikkeld voor studenten van de Erasmus Universiteit Rotterdam, door docenten en studenten van de Erasmus School of Social and Behavioural Sciences.</p>
@@ -582,7 +596,7 @@ html[lang=nl] :is(.general-info,.general-credit)[lang=en],html:not([lang=nl]) :i
       <details hidden><summary>What will I learn?</summary><p>Three chapters take you from how AI generates text to choosing a role for AI and trying out a prompt. Each chapter builds on the one before it.</p></details>
       <details hidden><summary>What makes AI-Wise different?</summary><p>You start with a study task and decide what evidence you need. Sometimes you’ll use AI to explore a question. Sometimes the better next step is to look at the source yourself.</p></details>
       <button class="team-toggle" type="button" aria-expanded="false" aria-controls="team-note-en">About the AI-Wise team</button>
-      <div class="team-note" id="team-note-en" inert><aside aria-label="Teaching activities and acknowledgements"><p>In conjunction with this page, learning activities were designed, including the use of AI prompts within a Self-AI-Team (SAT) framework and prompts specifically designed to position AI as a tutor that supports students’ learning through feedback and guiding questions, rather than rewriting their work for them. Teachers interested in exploring these approaches or incorporating them into their own teaching are welcome to contact <a href="mailto:polak@essb.eur.nl">Marike Polak</a> of <a href="mailto:b.b.dekoning@essb.eur.nl">Bjorn de Koning</a></p>
+      <div class="team-note" id="team-note-en" inert><aside aria-label="Teaching activities and acknowledgements"><p>In conjunction with this page, learning activities were designed, including the use of AI prompts within a Self-AI-Team (SAT) framework and prompts specifically designed to position AI as a tutor that supports students’ learning through feedback and guiding questions, rather than rewriting their work for them. Teachers interested in exploring these approaches or incorporating them into their own teaching are welcome to contact <button type="button" class="team-email" data-email="polak@essb.eur.nl" title="Copy email address" aria-label="Marike Polak — Copy email address">Marike Polak</button> of <button type="button" class="team-email" data-email="b.b.dekoning@essb.eur.nl" title="Copy email address" aria-label="Bjorn de Koning — Copy email address">Bjorn de Koning</button></p>
 <p>Special thanks to the team of former and current students of the International Bachelor in Psychology at Erasmus University Rotterdam for their contributions to the development of this page and the accompanying learning activities: Seyoon Chung, Neus Linares i Arroyo, and Aleksandra Ochwat.</p></aside></div>
     </div>
     <div class="general-info" lang="nl" data-common-generated>
@@ -591,7 +605,7 @@ html[lang=nl] :is(.general-info,.general-credit)[lang=en],html:not([lang=nl]) :i
       <button class="team-toggle" type="button" aria-expanded="false" aria-controls="team-note-nl">Over het AI-Wise-team</button>
       <div class="team-note" id="team-note-nl" inert>
         <aside aria-label="Leeractiviteiten en dankwoord">
-          <p>In samenhang met deze pagina zijn leeractiviteiten ontwikkeld, waaronder het gebruik van AI-prompts binnen een Self-AI-Team (SAT)-raamwerk en het gebruik van prompts die specifiek zijn ontworpen om AI als tutor te laten fungeren. Hierbij ondersteunt AI het leerproces van studenten door feedback te geven en helpende vragen te stellen, in plaats van hun werk te herschrijven. Docenten die geïnteresseerd zijn in deze benaderingen of deze willen integreren in hun eigen onderwijs, kunnen contact opnemen met <a href="mailto:polak@essb.eur.nl">Marike Polak</a> of <a href="mailto:b.b.dekoning@essb.eur.nl">Bjorn de Koning</a>.</p>
+          <p>In samenhang met deze pagina zijn leeractiviteiten ontwikkeld, waaronder het gebruik van AI-prompts binnen een Self-AI-Team (SAT)-raamwerk en het gebruik van prompts die specifiek zijn ontworpen om AI als tutor te laten fungeren. Hierbij ondersteunt AI het leerproces van studenten door feedback te geven en helpende vragen te stellen, in plaats van hun werk te herschrijven. Docenten die geïnteresseerd zijn in deze benaderingen of deze willen integreren in hun eigen onderwijs, kunnen contact opnemen met <button type="button" class="team-email" data-email="polak@essb.eur.nl" title="E-mailadres kopiëren" aria-label="Marike Polak — E-mailadres kopiëren">Marike Polak</button> of <button type="button" class="team-email" data-email="b.b.dekoning@essb.eur.nl" title="E-mailadres kopiëren" aria-label="Bjorn de Koning — E-mailadres kopiëren">Bjorn de Koning</button>.</p>
           <p>Speciale dank aan het team van voormalige en huidige studenten van de internationale bacheloropleiding Psychologie aan de Erasmus Universiteit Rotterdam voor hun bijdrage aan de ontwikkeling van deze pagina en de bijbehorende leeractiviteiten: Seyoon Chung, Neus Linares i Arroyo en Aleksandra Ochwat.</p>
         </aside>
       </div>
@@ -606,10 +620,45 @@ html[lang=nl] :is(.general-info,.general-credit)[lang=en],html:not([lang=nl]) :i
 <script src="ui-effects.js?v=fixed-course-v1"></script>
 <script src="../pipelines/feedback-widget.js" defer></script>
 <script>
+  let copyTimer, copyRequest = 0;
+  document.addEventListener('click', async event => {
+    const contact = event.target.closest('.team-email');
+    if (!contact) return;
+    const request = ++copyRequest;
+    const status = document.querySelector('.team-copy-status');
+    const dutch = contact.closest('[lang]').lang === 'nl';
+    const email = contact.dataset.email;
+    clearTimeout(copyTimer);
+    status.textContent = '';
+    document.querySelector('.team-email-manual')?.remove();
+    try {
+      await navigator.clipboard.writeText(email);
+      if (request !== copyRequest) return;
+      status.textContent = dutch ? 'E-mailadres gekopieerd' : 'Email address copied';
+    } catch {
+      if (request !== copyRequest) return;
+      const field = document.createElement('input');
+      field.className = 'team-email-manual';
+      field.readOnly = true;
+      field.value = email;
+      field.setAttribute('aria-label', contact.getAttribute('aria-label'));
+      contact.after(field);
+      field.focus();
+      field.select();
+      status.textContent = dutch ? 'Kopieer het geselecteerde adres handmatig.' : 'Copy the selected address manually.';
+    }
+    copyTimer = setTimeout(() => { status.textContent = ''; }, 2500);
+  });
+
   document.addEventListener('click', event => {
     const button = event.target.closest('.team-toggle');
     if (!button) return;
     const expanded = button.getAttribute('aria-expanded') !== 'true';
+    if (!expanded) {
+      copyRequest++;
+      document.querySelector('.team-email-manual')?.remove();
+      document.querySelector('.team-copy-status').textContent = '';
+    }
     button.setAttribute('aria-expanded', String(expanded));
     document.getElementById(button.getAttribute('aria-controls')).toggleAttribute('inert', !expanded);
   });

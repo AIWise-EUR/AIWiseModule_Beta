@@ -585,3 +585,9 @@ The General page end sticks to the bottom of the viewport in both languages.
 It retains its own space so the acknowledgements can scroll above the footer.
 The home browser test compares both label positions before and after the
 disclosure changes and checks the last line on mobile.
+
+### 2026-12-16 · Copy team email addresses
+
+Selecting either lecturer’s name copies the address and announces success
+in the lobby language. If clipboard access fails, the address appears selected
+in a read-only field for manual copying. Closing the note clears the field.

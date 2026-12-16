@@ -158,10 +158,23 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     assert.equal(await note.locator('p').count(),2);
     assert.match(await note.innerText(),english?/Special thanks/:/Speciale dank/);
     assert.doesNotMatch(await note.innerText(),/@/);
-    assert.deepEqual(await note.locator('a').evaluateAll(links=>links.map(a=>a.href)),['mailto:polak@essb.eur.nl','mailto:b.b.dekoning@essb.eur.nl']);
     await note.evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished)));
     assert.deepEqual(await footerPositions(),desktopFooter);
     if(process.env.LOBBY_SHOTS)await page.screenshot({path:path.join(process.env.LOBBY_SHOTS,lang+'-team.png'),fullPage:true});
+    // Simulate the browser clipboard without replacing the tester's clipboard.
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+      async writeText(value){if(window.rejectCopy)throw new Error('denied');window.copied=value;}
+    }}));
+    const contacts=note.locator('.team-email'),status=page.locator('.team-copy-status');
+    assert.deepEqual(await contacts.allTextContents(),['Marike Polak','Bjorn de Koning']);
+    await contacts.first().click();
+    assert.equal(await page.evaluate(()=>window.copied),'polak@essb.eur.nl');
+    assert.equal(await status.innerText(),english?'Email address copied':'E-mailadres gekopieerd');
+    await contacts.last().press('Enter');
+    assert.equal(await page.evaluate(()=>window.copied),'b.b.dekoning@essb.eur.nl');
+    await page.evaluate(()=>{window.rejectCopy=true;});
+    await contacts.first().click();
+    assert.equal(await note.locator('.team-email-manual').evaluate(n=>n.value.slice(n.selectionStart,n.selectionEnd)),'polak@essb.eur.nl');
     await question.click();
     assert.equal(await question.getAttribute('aria-expanded'),'false');
     await note.waitFor({state:'hidden'});
