@@ -41,7 +41,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>AIWiseLab.go({chapter:'c2'}));
  await page.waitForFunction(()=>AIWiseLab.state.chapter==='c2'&&AIWiseLab.state.model&&!document.querySelector('#lab-frame').hasAttribute('data-loading'));
  await page.evaluate(()=>{AIWiseLab.setMode('edit');const i=AIWiseLab.hub.items().find(i=>i.live?.length&&!i.added);AIWiseLab.hub.select(i.index);i.words=AIWiseLab.hub.originalWords(i).map((w,n)=>n?' '+w:'Shared team wording');AIWiseLab.hub.record('words',AIWiseLab.hub.whoOf(i),[{id:i.id}],{words:i.words});});
- console.log('Opening options');await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForSelector('[data-new]:enabled');
+ console.log('Opening options');await page.click('#recovery-menu-open');await page.click('#wording-open');await page.waitForSelector('[data-new]:enabled');
  await page.click('[data-new]');await page.waitForFunction(()=>document.querySelector('[data-info]').textContent.startsWith('Saved'));
  assert.equal(await page.evaluate(()=>__rows[0].star),null);
  assert.equal(await page.evaluate(()=>__rows[0].options[0].words[0]),'Shared team wording');
@@ -50,7 +50,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>{window.__oldModel=AIWiseLab.state.model;AIWiseLab.state.ops=[];});
  console.log('Closing options');await page.click('[data-close]');await page.waitForFunction(()=>AIWiseLab.state.model&&AIWiseLab.state.model!==window.__oldModel&&!document.querySelector('#lab-frame').hasAttribute('data-loading'));
  assert.equal(await page.evaluate(()=>AIWiseLab.hub.picked().words[0]),'Shared team wording','star replays from team storage without local ops');
- console.log('Opening options');await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForSelector('[data-overwrite]');
+ console.log('Opening options');await page.click('#recovery-menu-open');await page.click('#wording-open');await page.waitForSelector('[data-overwrite]');
  await page.click('[data-overwrite]');await page.waitForFunction(()=>__rows[0].options[0].revision===2);
  await page.evaluate(()=>window.__failure={code:'40001',message:'Someone changed this item.'});
  await page.click('[data-new]');await page.waitForFunction(()=>document.querySelector('[data-info]').textContent.includes('Your local wording is kept'));
@@ -59,7 +59,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  console.log('Closing options');await page.click('[data-close]');
  await page.waitForFunction(()=>AIWiseLab.state.model && AIWiseLab.state.model!==window.__oldModel && !document.querySelector('#lab-frame').hasAttribute('data-loading'));
  await page.evaluate(()=>window.__failure={code:'PGRST202'});
- console.log('Opening options');await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForFunction(()=>document.querySelector('[data-info]').textContent.includes('not installed'));
+ console.log('Opening options');await page.click('#recovery-menu-open');await page.click('#wording-open');await page.waitForFunction(()=>document.querySelector('[data-info]').textContent.includes('not installed'));
  assert.equal(await page.locator('[data-new]').isDisabled(),true);
  await page.click('[data-close]');
  await page.evaluate(()=>{window.__failure=null;window.__keys=true;window.__other=true;AIWiseLab.hub.reload();});
@@ -67,7 +67,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>{const a=AIWiseLab;const item=a.hub.items().find(i=>i.live?.length);a.hub.select(item.index,true);});
  await page.waitForFunction(()=>document.querySelector('#block-key span').textContent.includes('Other editor'));
  assert.ok(await page.evaluate(()=>AIWiseLab.state.box.querySelector('textarea').readOnly));
- await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForSelector('[data-access]:visible');
+ await page.click('#recovery-menu-open');await page.click('#wording-open');await page.waitForSelector('[data-access]:visible');
  assert.ok(await page.isDisabled('[data-new]'));assert.ok(await page.isEnabled('[data-star=""]'));
  await page.click('[data-close]');
  await page.evaluate(()=>{window.__other=false;});
@@ -108,7 +108,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>{window.__other=false;});
  await page.click('#block-key [data-retry]');
  await page.waitForFunction(()=>document.querySelector('#block-key span').textContent.includes('Recovered'));
- await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForSelector('[data-discard]:visible');
+ await page.click('#recovery-menu-open');await page.click('#wording-open');await page.waitForSelector('[data-discard]:visible');
  assert.equal(await page.locator('[data-overwrite]:visible').count(),0);
  await page.click('[data-new]');await page.waitForFunction(()=>__rows[0].options.length===2);
  assert.equal(await page.evaluate(()=>__rows[0].options[1].words[0]),'Local after loss');

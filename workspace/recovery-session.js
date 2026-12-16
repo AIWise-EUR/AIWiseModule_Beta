@@ -46,9 +46,10 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = {decode, KEY, resetChapter}; return; }
   const status = document.querySelector('#recovery-status');
   let lab, base = {}, original = null, lastRaw = null, timer, dirty = false, blocked = false, writable = false, ready = false, release;
-  const say = (text, warning = false) => { status.textContent = text; status.dataset.warning = String(warning); };
+  // `state` is what the toolbar shows; the text is the full explanation.
+  const say = (text, warning = false, state = warning ? 'error' : 'ready') => { status.dataset.state = state; status.dataset.warning = String(warning); status.textContent = text; };
   const envelope = () => ({version: 1, revision: crypto.randomUUID(), savedAt: new Date().toISOString(), base, session: lab.session.capture()});
-  function pause(message) { document.body.removeAttribute('data-recovery-ready'); blocked = true; clearTimeout(timer); say(message, true); }
+  function pause(message) { document.body.removeAttribute('data-recovery-ready'); blocked = true; clearTimeout(timer); say(message, true, 'paused'); }
   function save() {
     clearTimeout(timer);
     if (!lab || !ready || blocked || !dirty) return;
@@ -58,12 +59,12 @@
       const raw = JSON.stringify(envelope());
       if (raw.length > MAX) throw Error('Recovery storage is full');
       localStorage.setItem(KEY, raw); lastRaw = raw; original = null; dirty = false;
-      say('Recovery saved in this browser · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
+      say('Recovery saved in this browser · ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}), false, 'saved');
     } catch { say('Not saved: browser storage is unavailable or full. Export your work before leaving.', true); }
   }
   function changed() {
     if (!ready || blocked) return;
-    dirty = true; say('Saving browser recovery…'); clearTimeout(timer); timer = setTimeout(save, 180);
+    dirty = true; say('Saving browser recovery…', false, 'saving'); clearTimeout(timer); timer = setTimeout(save, 180);
   }
   async function lock() {
     if (!navigator.locks) return false;
@@ -91,11 +92,11 @@
         original = decode(lastRaw);
         if (!lab.state.registry.courses.some(course => course.bachelor + '.' + course.id === original.session.course)) throw Error('The recovered course is no longer in the registry.');
         base = {...original.base}; lab.session.restore(original.session);
-        say('Restoring this browser’s recovery copy…');
+        say('Restoring this browser’s recovery copy…', false, 'saving');
       } else say('Ready · recovery copies stay in this browser');
       if (discard) discard.disabled = false;
     } catch {
-      pause('Recovery could not be opened safely. Export the original copy, or archive it and start fresh.');
+      pause('Recovery could not be opened safely. Export the original copy, or choose Load latest version to set it aside.');
       lab.state.mode = 'read'; document.querySelector('#lab-mode').disabled = true; return;
     }
     for (const event of ['edits','options','bookmarks']) lab.on(event, changed);
@@ -142,7 +143,7 @@
   dialog.id = 'recovery-choice';
   dialog.setAttribute('aria-labelledby','recovery-reset-title');
   dialog.setAttribute('aria-describedby','recovery-explanation');
-  dialog.innerHTML = '<form method="dialog"><h2 id="recovery-reset-title"></h2><p id="recovery-explanation"></p><div class="lab-confirm-buttons"><button value="restart">Archive and load latest</button><button value="discard">Discard and load latest</button><button value="cancel" autofocus>Cancel</button></div></form>';
+  dialog.innerHTML = '<form method="dialog"><h2 id="recovery-reset-title"></h2><p id="recovery-explanation"></p><div class="lab-confirm-buttons"><button value="restart">Keep a copy and load latest</button><button value="discard">Discard and load latest</button><button value="cancel" autofocus>Cancel</button></div></form>';
   document.body.append(dialog);
   document.querySelector('#recovery-export').addEventListener('click', download);
   function confirmRestart(choice) {
@@ -153,7 +154,7 @@
       ' examples. Other chapters, languages and bookmarks stay intact. ' +
       (choice === 'restart' ? 'A copy will be kept in Recovery history.' : 'Keep a browser backup or discard these edits permanently.');
     if (blocked && !conflict) {
-      dialog.querySelector('h2').textContent = 'Archive unreadable recovery copy?';
+      dialog.querySelector('h2').textContent = 'Set the unreadable recovery copy aside?';
       dialog.querySelector('p').textContent = 'The whole session will be kept in Recovery history. This copy cannot be separated by chapter.';
     }
     dialog.querySelector('[value="restart"]').hidden = choice === 'discard';
@@ -215,8 +216,8 @@
   document.querySelector('#recovery-archive').addEventListener('click', () => {
     archive.replaceChildren();
     const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => archive.close());
-    const title = document.createElement('h2'); title.id = 'recovery-archive-title'; title.textContent = 'Browser recovery archive'; archive.append(title);
-    const note = document.createElement('p'); note.textContent = 'Restoring an entry first archives your current work. Deleting an entry cannot be undone. These are browser recovery copies, not published versions.'; archive.append(note);
+    const title = document.createElement('h2'); title.id = 'recovery-archive-title'; title.textContent = 'Recovery history'; archive.append(title);
+    const note = document.createElement('p'); note.textContent = 'Restoring an entry first keeps a copy of your current work here. Deleting an entry cannot be undone. These are browser recovery copies, not published versions.'; archive.append(note);
     try {
       const keys = Object.keys(localStorage).filter(key => key.startsWith(KEY + ':archive:'));
       for (const key of keys.reverse()) {
@@ -231,22 +232,22 @@
             if (current) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), current);
             if (dirty && lab) localStorage.setItem(KEY + ':archive:' + crypto.randomUUID(), JSON.stringify(envelope()));
             localStorage.setItem(KEY, raw); dirty = false; location.reload();
-          } catch { say('Could not restore safely. Export your work first; the archive is preserved.', true); }
+          } catch { say('Could not restore safely. Export your work first; the recovery copy is preserved.', true); }
         });
         /* Owner, 2026-12-11: archived copies can be deleted. One entry at a time, and only after a second press on the same
            button, since nothing brings a deleted copy back. The copy being worked on is never deleted here. */
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'recovery-delete'; remove.textContent = 'Delete';
-        remove.setAttribute('aria-label', 'Delete the archived copy of ' + data.savedAt);
+        remove.setAttribute('aria-label', 'Delete the recovery copy of ' + data.savedAt);
         remove.addEventListener('click', () => {
           if (!remove.dataset.sure) { remove.dataset.sure = 'true'; remove.textContent = 'Delete for good? Press again'; return; }
-          try { localStorage.removeItem(key); row.remove(); say('Archived copy deleted.'); if (!archive.querySelector('.recovery-entry')) { const empty = document.createElement('p'); empty.textContent = 'No recovery copies are archived.'; note.after(empty); } close.focus(); }
-          catch { say('Could not delete this archived copy.', true); }
+          try { localStorage.removeItem(key); row.remove(); say('Recovery copy deleted.'); if (!archive.querySelector('.recovery-entry')) { const empty = document.createElement('p'); empty.textContent = 'No recovery copies are kept.'; note.after(empty); } close.focus(); }
+          catch { say('Could not delete this recovery copy.', true); }
         });
         remove.addEventListener('blur', () => { delete remove.dataset.sure; remove.textContent = 'Delete'; });
         const row = document.createElement('div'); row.className = 'recovery-entry'; row.append(button, remove); archive.append(row);
       }
-      if (!keys.length) { const empty = document.createElement('p'); empty.textContent = 'No recovery copies have been archived yet.'; archive.append(empty); }
-    } catch { note.textContent = 'Browser archive storage is unavailable.'; }
+      if (!keys.length) { const empty = document.createElement('p'); empty.textContent = 'No recovery copies yet.'; archive.append(empty); }
+    } catch { note.textContent = 'Recovery history is unavailable in this browser.'; }
     archive.append(close);
     archive.showModal(); close.focus();
   });

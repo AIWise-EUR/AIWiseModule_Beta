@@ -65,7 +65,7 @@ const server=http.createServer((req,res)=>{
   await pickers.nth(1).selectOption('section-title');
   const sizes=()=>section.evaluate(n=>Array.from(n.children,c=>getComputedStyle(c).fontSize));
   assert.deepEqual(await sizes(),['15px','20px']);
-  assert.equal(await popup.locator('[data-save]').innerText(),'Save locally');
+  assert.equal(await popup.locator('[data-save]').innerText(),'Done');
   await popup.locator('[data-save]').click();
   await page.reload();
   await ready();

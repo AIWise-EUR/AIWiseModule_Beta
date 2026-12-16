@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Review and publish · AI-Wise Workspace</title>
-<link rel="stylesheet" href="editor-shell.css?v=shell-6"><link rel="stylesheet" href="closing.css?v=2"></head>
+<link rel="stylesheet" href="editor-shell.css?v=shell-7"><link rel="stylesheet" href="closing.css?v=2"></head>
 <body>
 <header><a id="editor-return" href="./editor.html">← Editor</a><strong>AI-Wise Workspace</strong><a href="./">Workspace home</a></header>
 <main>
@@ -14,7 +14,7 @@
 <section id="release-review" aria-label="Publication steps" hidden>
   <div class="steps">
     <div><small>01 &nbsp; CONTROL TOWER</small><h2 id="request-count">Checking requests…</h2>
-      <p id="request-note">Page version fields need approval before they reach Beta.</p>
+      <p id="request-note">Page variation fields need approval before they reach Beta.</p>
       <button id="show-requests" aria-expanded="false" aria-controls="requests">View chapters</button></div>
     <div><small id="review-step">02 &nbsp; WORDING</small><h2 id="word-count"></h2>
       <p id="word-note"></p><button id="show-words">Review wording</button></div>
@@ -23,7 +23,7 @@
       <a id="final-review" class="primary" hidden>Final review →</a></div></div>
   </div>
   <section id="requests" hidden><h2>Awaiting approval · all chapters and languages</h2>
-    <div id="request-list"></div><div id="legacy-fields"><h2>Page version fields · selected bachelor and language</h2>
+    <div id="request-list"></div><div id="legacy-fields"><h2>Page variation fields · selected bachelor and language</h2>
     <p>Open a chapter, load the version you want and save the draft before sending it for review. A star changes the team preview only.</p>
     <div id="chapter-list"></div><p id="layout-note"></p></div></section>
 </section>
@@ -42,7 +42,7 @@
 </dialog>
 <dialog id="field-confirm" class="wording-dialog" aria-labelledby="field-question">
   <h2 id="field-question">Save this chapter draft?</h2>
-  <p>Saving keeps the draft in this browser. Use Page versions to share it with the team.</p>
+  <p>Saving keeps the draft in this browser. Use Page variations to share it with the team.</p>
   <div class="wording-buttons">
     <button data-stay autofocus>Keep editing</button>
     <button data-discard>Discard changes</button>
@@ -52,6 +52,6 @@
 <script src="supabase-config.js"></script><script src="supabase-connection.js"></script>
 <script src="../lab/group-model.js?v=lab-9"></script><script src="field-panel.js?v=1"></script>
 <script src="beta-checklist.js"></script>
-<script src="release-review.js?v=4"></script>
+<script src="release-review.js?v=5"></script>
 <script src="closing.js?v=5"></script>
 </body></html>

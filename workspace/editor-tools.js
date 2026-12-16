@@ -10,11 +10,12 @@
   };
   const status = $('recovery-status'), team = $('wording-status');
   function updateStatus() {
-    const label = $('status-label');
-    if (label) label.textContent = status.dataset.warning === 'true'
-      ? (status.textContent.startsWith('Recovery paused') ? 'Recovery paused' : 'Check recovery')
-      : status.textContent.startsWith('Recovery saved') ? 'Saved locally'
-      : status.textContent.startsWith('Saving') ? 'Saving…' : 'Status';
+    const label = $('status-label'), warning = status.dataset.warning === 'true', offline = team.dataset.state === 'error';
+    const state = status.dataset.state || (warning ? 'error' : 'ready');
+    if (label) label.textContent = ({saved:'Saved locally',saving:'Saving…',paused:'Recovery paused',error:'Check recovery'}[state] || 'Ready')
+      + (offline && !warning ? ' · Team not connected' : '');
+    // The mark differs in shape as well as colour, as it stands alone on a phone.
+    $('status-open').dataset.mark = warning || offline ? 'warn' : state === 'saving' ? 'busy' : 'ok';
     $('local-detail').textContent = status.textContent;
     $('status-open').title = status.textContent + '\n' + team.textContent;
     header.classList.toggle('warning', status.dataset.warning === 'true');
@@ -24,14 +25,36 @@
   updateStatus();
   // Keep actionable results visible even when the toolbar is folded.
   const notice = $('editor-notice');
-  let hideNotice;
+  let hideNotice, watchNotice;
+  /* The notice takes the first corner where it covers neither the editing window nor the
+     floating controls, and moves if one of them opens under it. In a window with no such
+     corner it becomes a row of its own under the toolbar. */
+  const shown = el => { const r = el?.getBoundingClientRect(); return r?.width && r.height ? r : null; };
+  function placeNotice() {
+    if (notice.classList.contains('in-row')) return;
+    const lab = window.AIWiseLab, dock = $('lab-dock'), floats = dock && getComputedStyle(dock).position === 'fixed';
+    const over = ['#lab-actions','#lab-side','#resolve-recovery', ...(floats ? ['#lab-dock'] : [])].map(s => shown(document.querySelector(s))).filter(Boolean);
+    const box = lab?.state.editing && shown(lab.state.box), page = $('lab-frame').getBoundingClientRect();
+    if (box) over.push({left:box.left + page.left, right:box.right + page.left, top:box.top + page.top, bottom:box.bottom + page.top});
+    const w = notice.offsetWidth, h = notice.offsetHeight;
+    const top = Math.max(header.getBoundingClientRect().bottom, floats ? 0 : shown(document.querySelector('.lab-bar'))?.bottom || 0) + 8;
+    const bottom = (floats ? innerHeight : shown(document.querySelector('.lab-tools'))?.top || innerHeight) - h - 8;
+    const spots = [[innerWidth - w - 12, top], [12, top], [innerWidth - w - 12, bottom], [12, bottom]];
+    const covered = ([x, y]) => over.reduce((sum, r) => sum + Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top)), 0);
+    const [x, y] = spots.reduce((best, spot) => covered(spot) < covered(best) ? spot : best);
+    notice.style.left = x + 'px'; notice.style.top = y + 'px';
+    notice.classList.toggle('in-row', covered([x, y]) > 0);
+  }
   new MutationObserver(() => {
     const text = team.textContent;
-    clearTimeout(hideNotice);
+    clearTimeout(hideNotice); clearInterval(watchNotice);
+    notice.classList.remove('in-row');
     notice.hidden = !text || text.startsWith('Team wording loaded.');
     if (!notice.hidden) {
       notice.textContent = text;
-      hideNotice = setTimeout(() => { notice.hidden = true; }, 6500);
+      placeNotice();
+      watchNotice = setInterval(placeNotice, 150);
+      hideNotice = setTimeout(() => { notice.hidden = true; clearInterval(watchNotice); }, 6500);
     }
   }).observe(team, {childList:true});
   const release = $('review-link'), refresh = $('wording-reload'), frame = $('lab-frame');
@@ -49,10 +72,11 @@
         }
       } else if (data?.admin === false) {
         release.dataset.archive = 'true';
-        release.textContent = 'Archive';
+        release.textContent = 'Archive ↗';
         release.title = 'Open the team archive in a new tab';
       }
     } catch { /* The review page checks permissions again when opened. */ }
+    finally { release.removeAttribute('data-pending'); }
   }
   function loading() {
     const busy = frame.hasAttribute('data-loading');
@@ -63,6 +87,7 @@
   loading();
   document.addEventListener('DOMContentLoaded',()=>{
     if (release && window.AIWiseBackend) reviewAccess();
+    else release?.removeAttribute('data-pending');
     window.AIWiseLab?.on('page',state=>{
       if (release) release.href='closing.html?'+new URLSearchParams({course:state.course,lang:state.language,page:state.chapter});
     });
@@ -98,9 +123,10 @@
   const recoveryMenu = $('recovery-menu');
   recoveryMenu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
-    for (const group of recoveryMenu.querySelectorAll('details')) {
-      group.open = ['tools-recovery','tools-files'].includes(group.id) && status.dataset.warning === 'true';
-    }
+    const files = $('tools-files'), wording = $('wording-open'), why = window.AIWiseWording?.reason?.() || '';
+    if (files) files.open = status.dataset.warning === 'true';
+    wording.disabled = !!why;
+    wording.dataset.why = why;
     recoveryMenu.scrollTop = 0;
   });
   const tip = document.createElement('div');
@@ -114,7 +140,7 @@
   function showHint(button) {
     if (button !== refresh && !recoveryMenu.matches(':popover-open')) return;
     tip.textContent = button.getAttribute('aria-description') +
-      (button.disabled ? ' Unavailable until the editor is ready.' : '');
+      (button.disabled ? ' ' + (button.dataset.why || 'Unavailable until the editor is ready.') : '');
     if (!tip.matches(':popover-open')) tip.showPopover();
     const menu = recoveryMenu.getBoundingClientRect(), row = button.getBoundingClientRect();
     const w = tip.offsetWidth, h = tip.offsetHeight;

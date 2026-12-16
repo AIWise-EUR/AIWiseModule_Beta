@@ -19,7 +19,7 @@
    if(error) {
     if(['PGRST202','42883'].includes(error.code)) throw Error('Team wording setup is not installed yet. Browser recovery remains available.');
     if(error.code==='42501'||error.status===401) throw Error('Sign in through Workspace home with an active team account, then refresh.');
-    throw Error(error.message || 'Team save could not be confirmed. Refresh options before trying again.');
+    throw Error(error.message || 'Team save could not be confirmed. Refresh variations before trying again.');
    }
    return data;
   } finally {clearTimeout(timer);}
@@ -34,9 +34,9 @@
   dialog.querySelectorAll('[data-overwrite]').forEach(b=>b.hidden=!writable || recovery);
   dialog.querySelector('[data-discard]').hidden=!recovery || !!opened.batch;
   dialog.querySelector('[data-access]').textContent=!writable?(opened.batch?'Editing access is required to save. Your browser copy is unchanged.':'Read only. You can still change the star.'):
-   recovery?(opened.batch?'Recovered wording can only be saved as a new option.':'Recovered wording. Save as a new unstarred option or discard your local change.'):'';
+   recovery?(opened.batch?'Recovered wording can only be saved as a new variation.':'Recovered wording. Save as a new unstarred variation or discard your local change.'):'';
  };
- function message(text) {if(status) status.textContent=text;}
+ function message(text,state='') {if(status) {status.dataset.state=state;status.textContent=text;}}
  // Called before local operations replay. Local unsaved wording wins over the team star.
  const byModel=new WeakMap();
  api.cards=model=>byModel.get(model)||[];
@@ -70,12 +70,19 @@
    if(epoch!==generation) return;
    byModel.set(model,cards);
    state.settled.push(...additions);
-   message(stale?'Some source text changed; those team options need reconciliation.':'Team wording loaded. Local changes take priority; use Refresh team preview to check newer saves.');
-  } catch(error) {if(epoch===generation)message(error.message);}
+   message(stale?'Some source text changed; those text variations need review.':'Team wording loaded. Local changes take priority; use Refresh team preview to check newer saves.');
+  } catch(error) {if(epoch===generation)message(error.message,closed?'':'error');}
   await preview;
  };
  function validContext(ctx) {return ctx && lab.state.model===ctx.model && lab.state.chapter===ctx.identity.chapter && lab.state.language===ctx.identity.locale;}
  api.eligible=eligible;
+ // Why the chosen part has no text variations, or '' when it has.
+ api.reason=()=>{
+  if(closed && lab.state.chapter==='home') return closed;
+  if(!lab.hub.picked()) return 'Select a text on the page first.';
+  return eligible(lab.hub.picked())?'':'This part has none: it was added, marked or changed for one bachelor in this browser.';
+ };
+ api.open=()=>open();
  api.saveParts=items=>open({items,index:0,block:lab.hub.wholeOf(lab.hub.picked())});
  async function open(batch=null) {
   if(busy || document.getElementById('lab-frame').hasAttribute('data-loading') || !document.body.hasAttribute('data-recovery-ready')) return;
@@ -86,12 +93,12 @@
   if(model!==lab.state.model || (batch && (!lab.state.editing || batch.block!==lab.hub.wholeOf(lab.hub.picked())))) return;
   keys?.enter(item);
   opened={item,model,batch,identity:ident,words:[...(item.words || lab.hub.originalWords(item))],snapshot:null};
-  dialog.innerHTML='<h2>Text variations</h2><p>Save the selected item’s wording for the team. New options start without a star. Shared saves are separate from local Undo and are not published.</p><p data-info role="status">Loading…</p><p data-access role="status"></p><p data-local></p><button data-discard hidden>Discard local wording</button><div data-options></div><div class="wording-buttons"><button data-refresh>Refresh options</button><button data-new disabled>Save current wording as new option</button><button data-close>Close</button></div>';
+  dialog.innerHTML='<h2>Text variations</h2><p>Save the selected item’s wording for the team. New variations start without a star. Shared saves are separate from local Undo and are not published.</p><p data-info role="status">Loading…</p><p data-access role="status"></p><p data-local></p><button data-discard hidden>Discard local wording</button><div data-options></div><div class="wording-buttons"><button data-refresh>Refresh variations</button><button data-new disabled>Save current wording as new variation</button><button data-close>Close</button></div>';
   dialog.querySelector('[data-local]').textContent='Current wording · '+opened.words.join(' ');
   if(batch){
    dialog.querySelector('h2').textContent='Save '+item.kind.name+' · '+(batch.index+1)+' of '+batch.items.length;
-   dialog.querySelector('h2 + p').textContent='Choose a new option or overwrite one below. The star stays unchanged. Formatting stays in this browser.';
-   dialog.querySelector('[data-new]').textContent='Save as new option';
+   dialog.querySelector('h2 + p').textContent='Save a new variation or overwrite one below. The star stays unchanged. Formatting stays in this browser.';
+   dialog.querySelector('[data-new]').textContent='Save as new variation';
    dialog.querySelector('[data-close]').textContent=batch.index?'Keep remaining edits locally':'Back to editing';
   }
   if(!dialog.open)dialog.showModal();
@@ -100,15 +107,15 @@
  }
  function draw(ctx) {
   const rows=ctx.snapshot.options;
-  dialog.querySelector('[data-info]').textContent='Loaded '+rows.length+' option(s). '+(ctx.identity.scope==='common'?'Common: shared across bachelors in this language.':'For this bachelor and language.')+' Your current wording stays in browser recovery until you save it here.';
-  dialog.querySelector('[data-options]').innerHTML='<section><strong>Source wording</strong><button data-star="" '+(!ctx.snapshot.star?'disabled':'')+'>'+(!ctx.snapshot.star?'★ Shown':'☆ Show source')+'</button></section>'+rows.map(o=>'<section><strong>Option · revision '+o.revision+'</strong><p>'+o.words.map(esc).join('<br>')+'</p><button data-star="'+esc(o.id)+'" '+(ctx.snapshot.star===o.id?'disabled':'')+'>'+(ctx.snapshot.star===o.id?'★ Shown':'☆ Show this option')+'</button><button data-overwrite="'+esc(o.id)+'">Replace with current wording</button></section>').join('');
+  dialog.querySelector('[data-info]').textContent='Loaded '+rows.length+(rows.length===1?' variation. ':' variations. ')+(ctx.identity.scope==='common'?'Common: shared across bachelors in this language.':'For this bachelor and language.')+' Your current wording stays in browser recovery until you save it here.';
+  dialog.querySelector('[data-options]').innerHTML='<section><strong>Source wording</strong><button data-star="" '+(!ctx.snapshot.star?'disabled':'')+'>'+(!ctx.snapshot.star?'★ Shown':'☆ Show source')+'</button></section>'+rows.map(o=>'<section><strong>Variation · revision '+o.revision+'</strong><p>'+o.words.map(esc).join('<br>')+'</p><button data-star="'+esc(o.id)+'" '+(ctx.snapshot.star===o.id?'disabled':'')+'>'+(ctx.snapshot.star===o.id?'★ Shown':'☆ Show this option')+'</button><button data-overwrite="'+esc(o.id)+'">Replace with current wording</button></section>').join('');
   if(ctx.batch){
    dialog.querySelector('[data-info]').textContent=(ctx.batch.index ? ctx.batch.index+' saved. ' : '')+
-    (ctx.identity.scope==='common'?'All bachelors':'Current bachelor')+' · '+ctx.identity.locale.toUpperCase()+' · '+rows.length+' existing options';
+    (ctx.identity.scope==='common'?'All bachelors':'Current bachelor')+' · '+ctx.identity.locale.toUpperCase()+' · '+rows.length+(rows.length===1?' existing variation':' existing variations');
    dialog.querySelector('[data-options] section').remove();
    dialog.querySelectorAll('[data-star]').forEach(button=>button.hidden=true);
    dialog.querySelectorAll('[data-overwrite]').forEach(button=>{
-    button.textContent='Overwrite this option';
+    button.textContent='Overwrite this variation';
     if(ctx.snapshot.star===button.dataset.overwrite)button.closest('section').querySelector('strong').prepend('★ ');
    });
   }
@@ -151,7 +158,7 @@
    }
    if(opened===ctx && dialog.open) {draw(ctx);dialog.querySelector('[data-info]').textContent='Saved to the team. Previous revisions are retained. Close to refresh the page; local wording changes still take priority.';ctx.changed=true;}
   } catch(error) {
-   if(opened===ctx){ctx.snapshot=null;dialog.querySelector('[data-info]').textContent=error.message+' Your local wording is kept. Refresh options to confirm the server state before retrying.';}
+   if(opened===ctx){ctx.snapshot=null;dialog.querySelector('[data-info]').textContent=error.message+' Your local wording is kept. Refresh variations to confirm the server state before retrying.';}
   } finally {
    busy=false;dialog.querySelectorAll('[data-close],[data-refresh]').forEach(b=>b.disabled=false);api.syncAccess();
   }

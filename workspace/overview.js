@@ -19,7 +19,7 @@
     'Choose the course and language together in the floating controls.',
     'Double-click a part in Edit mode to open its wording.',
     'Fold the top toolbar to give the chapter more room.',
-    'Save shares a wording option with the team. The star marks the preferred wording.',
+    'Save shares a text variation with the team. The star marks the preferred wording.',
     'Browser recovery keeps your work on this device. Export a copy before changing devices.',
     'Look for the ⓘ button beside a page title when you need a quick explanation.',
     'Set your display name from the account button in the sidebar.',

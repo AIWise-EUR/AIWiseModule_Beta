@@ -638,3 +638,35 @@ Tools. Variations still manages saved versions.
 [Owner setup](../supabase/EDITOR_REVIEW_SETUP.md) is pending. Until the new
 RPC is available, Review & publish opens the existing overview. No production
 approval or student publication was performed.
+
+### 2026-12-17 · Editor review fixes (Claude)
+
+The owner asked for nine findings of a review of the toolbar, Tools and text types
+to be fixed in order.
+
+1. Text types. Text in a card, row or panel is offered the types that sort of card
+   already has (`typeChoices`, `around` in `lab/actions.js`). Text standing free in a
+   section keeps the full list. Labels, buttons and drawings keep their type. The look
+   is read from the same sort of card, and a title that is also a row keeps its spacing
+   and its open and close sign.
+2. A changed type says "Preview only". The button reads "Done" when nothing in the
+   window can go to the team, as the browser copy is already kept. Sharing types with
+   Page variations still needs a server change and was not started.
+3. Notices take a free corner, or a row of their own under the toolbar where no corner
+   is free. They no longer cover the editing window or the controls.
+4. "Page variations", "Text variations" and "Recovery history" are the names on every
+   page. Function, table, file and setup code names keep "page versions".
+5. The review link waits for the permission answer, four seconds at most, so its name
+   no longer changes in view. ↗ marks the two names that open a tab. Submit for review
+   keeps the Control Tower dialog added the same day.
+6. Tools is one open list with group names. Only Backup files is folded. "Other text"
+   names the text that cannot be double-clicked on the page.
+7. Text variations also stands beside Edit selected part. Both ways in are closed, with
+   the reason, when the chosen part has none.
+8. Types always come in the same order, from section title to notice.
+9. The toolbar state comes from `data-state` on the recovery and team status, not from
+   the first words of a sentence. ✓, … and ! differ in shape, and a lost team
+   connection is named.
+
+Checked by `workspace/tests/editor-tools.browser.cjs` at 1440, 1100 and 390 pixels.
+Not checked with a signed-in account or a touch screen. No SQL or Edge Function change.

@@ -158,7 +158,7 @@
   }
 
   async function wording(io) {
-    const title = 'Shared wording options, stars and editing keys', file = note('WORDING_SETUP.md');
+    const title = 'Text variations, stars and editing keys', file = note('WORDING_SETUP.md');
     try {
       const r = await io.rpc('workspace_wording', {p_request: {action: 'capabilities'}});
       if (r?.wording_options === 1 && r.keys !== 1) return problem('wording-options.keys', title, 'Wording is installed. Saves are not guarded by editing keys.', 'Apply WORDING_SETUP.sql. ' + owner, file);
@@ -179,12 +179,12 @@
     } catch(error) {return failed('editor-review',title,error,{action,link});}
   }
   async function pageVersions(io) {
-    const title='Page versions', link=note('PAGE_VERSIONS_SETUP.md');
+    const title='Page variations', link=note('PAGE_VERSIONS_SETUP.md');
     const action='Apply PAGE_VERSIONS_SETUP.sql. '+owner;
     try {
       const r=await io.rpc('workspace_page_versions',{p:{action:'status'}});
       return r?.page_versions===1 && r.separate_stars===1 ? ok('page-versions',title,'Installed.') :
-        problem('page-versions.outdated',title,'Shared page versions are unavailable.',action,link);
+        problem('page-versions.outdated',title,'Shared page variations are unavailable.',action,link);
     } catch(error) {return failed('page-versions',title,error,{action,link});}
   }
 

@@ -672,6 +672,8 @@
         return;
       }
       more().changeType(item,field.value);
+      field.value = item.kind.id;
+      field.closest('.label').querySelector('[data-type-local]').hidden = item.kind === item.base.kind;
       field.closest('.label').querySelector('.type-name').textContent = item.kind.name;
       state.range = null;
       current(item.index);
@@ -927,9 +929,9 @@
       ? more()?.typeChoices?.(item) : null;
     const name = choices?.length > 1
       ? '<span class="type-name" id="' + label + '">' + escape(item.kind.name) + '</span>'
-        + '<span class="type-picker"><select data-text-type aria-label="Text type" title="Change text type for this part">'
+        + '<span class="type-picker"><select data-text-type aria-label="Text type" title="Change the text type. Only you see it, in this browser">'
         + choices.map(kind => '<option value="' + kind.id + '"' + (kind === item.kind ? ' selected' : '') + '>' + escape(kind.name) + '</option>').join('')
-        + '</select></span>'
+        + '</select></span> <span class="tag" data-type-local' + (item.kind === item.base.kind ? ' hidden' : '') + '>Preview only</span>'
       : '<span id="' + label + '">' + escape(item.kind.name) + '</span>';
     let html = '<section class="part" data-part="' + at + '"><p class="label">' + name + (differs ? ' <span class="tag is-bachelor">' + (choosing ? 'Differs by bachelor' : escape(bachelor().name)) + '</span>' : '')
       + (item.node.closest('[data-lab-off=hidden]') ? ' <span class="tag is-off">Hidden</span>' : '') + '</p>';
@@ -983,7 +985,7 @@
       + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
-      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWisePopup ? ' Text types and styles stay in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Team wording options to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
+      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWisePopup ? ' Text types and styles stay in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Text variations to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
     box.querySelectorAll('[data-paragraph]').forEach(field => window.AIWiseParagraph.mount(field, items()[field.dataset.item]));
     box.querySelectorAll('textarea').forEach(field => {
@@ -1093,9 +1095,11 @@
     // ("in C2 › …") stood above it until the owner took both out on 2026-12-10: the page marks the part, and the window says who sees it.
     // They are still said to someone who cannot see the marks, as the name of the tools.
     tools.setAttribute('aria-label', item ? 'Selected part: ' + item.kind.name + ', ' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + bachelor().name) : 'Editing tools');
-    tools.innerHTML = (item ? '<span class="lab-acts"><button type="button" data-edit>Edit selected part</button>'
+    const variations = window.AIWiseWording?.reason, why = item && variations ? variations() : '';
+    tools.innerHTML = (item ? '<span class="lab-acts' + (variations ? ' has-variations' : '') + '"><button type="button" data-edit>Edit<span class="lab-long"> selected part</span></button>'
       // Adding, moving and taking out are in a panel of their own (actions.js), opened from here.
       + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Actions</button>' : '')
+      + (variations ? '<button type="button" data-variations' + (why ? ' disabled' : '') + ' title="' + escape(why || 'Compare and save wording for this text') + '">Text variations</button>' : '')
       + '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button></span>'
       : '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>');
     fitCourse();
@@ -1103,6 +1107,7 @@
   tools.addEventListener('click', event => {
     const item = picked(); if (!item) return;
     if (event.target.closest('[data-edit]')) select(state.selected, true);
+    else if (event.target.closest('[data-variations]')) window.AIWiseWording.open();
     else if (event.target.closest('[data-bookmark]')) { bookmark(placeOf(item)); tools.querySelector('[data-bookmark]')?.focus(); }
   });
   modeSwitch.addEventListener('click', () => setMode(state.mode === 'edit' ? 'read' : 'edit'));

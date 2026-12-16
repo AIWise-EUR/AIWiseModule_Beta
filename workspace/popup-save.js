@@ -25,14 +25,14 @@
     const parts = candidates(), added = parts.some(part => part.added);
     const words = parts.some(wording.eligible);
     const button = row.querySelector('[data-save]');
-    const kinds = ops => signature(ops.filter(op => op.type === 'kind'));
-    const local = !words && !added && kinds(state.ops) !== kinds(visit.ops);
+    // Nothing here can go to the team, and the browser copy is already kept: the button only closes the window.
+    const local = !words && !added && changed();
     button.dataset.local = String(local);
-    button.textContent = local ? 'Save locally' : added && !words ? 'Save page variation' : 'Save';
+    button.textContent = local ? 'Done' : added && !words ? 'Save page variation' : 'Save';
     button.disabled = !(words || added || local) || !document.body.hasAttribute('data-recovery-ready');
     row.querySelector('span').textContent = recovery.localStatus() +
-      (parts.some(part => !part.added && !wording.eligible(part)) ? ' · Marked or re-scoped text stays local' :
-       added ? ' · New parts use Page variations' : changed() && !words ? ' · Browser only' : '');
+      (parts.some(part => !part.added && !wording.eligible(part)) ? ' · Marked or re-scoped text is not shared' :
+       added ? ' · New parts use Page variations' : changed() && !words ? ' · Not shared with the team' : '');
   }
   function end() {
     visit = null;

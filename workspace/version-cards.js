@@ -95,14 +95,14 @@
       boxes.push({mark,item});
     }
     const context={chapter:state.chapter,locale:state.language};
-    const note=element('span','version-note','Checking versions…');
+    const note=element('span','version-note','Checking variations…');
     note.setAttribute('role','status');
     layer.append(note);
     window.AIWiseChapterOptions.request({...context,action:'load'}).then(row=>{
       if (epoch!==generation) return;
       const options=(row.options||[]).filter(layouts.matches);
       if (!options.length) {
-        note.textContent=row.options?.length?'Earlier source · see Page variations':boxes.length?'':'No saved versions on this page';
+        note.textContent=row.options?.length?'Earlier source · see Page variations':boxes.length?'':'No page variations yet';
         return;
       }
       const anchor=button('version-badge version-page','Page layout · '+options.length+'  ›','Compare layouts for this whole page',
@@ -157,7 +157,7 @@
     const hint=element('div','version-hint');
     hint.setAttribute('role','status');
     title.setAttribute('aria-live','polite');
-    const prev=button('','‹','Previous version',()=>step(-1)), next=button('','›','Next version',()=>step(1));
+    const prev=button('','‹','Previous variation',()=>step(-1)), next=button('','›','Next variation',()=>step(1));
     const star=button('version-star','','Select for team',choose);
     const exit=button('','×','Close comparison',()=>close());
     bar.append(prev,title,next,star,exit);
@@ -201,8 +201,8 @@
       prev.disabled=next.disabled=waiting || saving;
       exit.disabled=waiting || saving;
       toggle.disabled=waiting || saving;
-      hint.textContent=waiting?'Loading page…':invalid?'Cannot preview this version. Try another.':saving?'Saving…':
-        entry?'★ Team wording for this part':'★ Whole page · layout and chapter fields across courses';
+      hint.textContent=waiting?'Loading page…':invalid?'Cannot preview this variation. Try another.':saving?'Saving…':
+        entry?'★ Text variation shown to the team':'★ Whole page · layout and chapter fields across courses';
     };
     async function choose() {
       if (star.disabled || opened!==card || !enabled || !state.model || state.editing || !document.body.hasAttribute('data-recovery-ready')) return;

@@ -234,22 +234,35 @@
      of that kind on this page, so a caution made here looks like the page's cautions.
      Only the look changes in this prototype; what a change of kind would do to the
      stored wording is not worked out. */
-  function dress(node, kind) {
+  // The sort of card, row or panel a part stands in; '' where its text stands free in a section.
+  const FREE = ['h3', 'section-body', 'sub-tag', 'part-header', 'framework-heading', 'framework-text', 'anatomy-intro'];
+  function around(item) {
+    const component = item.component === 'added' ? item.piece?.items?.find(other => !other.added)?.component : item.component;
+    return !component || FREE.includes(component) ? '' : component;
+  }
+  function dress(node, kind, place = '') {
     const sheet = doc().querySelector('style[data-lab-kinds]') || doc().head.appendChild(Object.assign(doc().createElement('style'), {textContent: ''}));
     sheet.setAttribute('data-lab-kinds', '');
-    if (!sheet.textContent.includes('"' + kind.id + '"')) {
-      const model = state.model.all.find(item => item.base.kind.id === kind.id && item.kind === item.base.kind && !item.look && !item.added && item.node.getBoundingClientRect().height)
-        || state.model.all.find(item => item.base.kind.id === kind.id && item.kind === item.base.kind && !item.look && !item.added);
+    // In a card the look comes from the same sort of card: the titles of two sorts differ.
+    const alike = item => item.base.kind.id === kind.id && item.kind === item.base.kind && !item.look && !item.added;
+    const near = place && state.model.all.some(item => alike(item) && item.component === place), name = kind.id + (near ? '@' + place : '');
+    if (!sheet.textContent.includes('"' + name + '"')) {
+      const models = state.model.all.filter(item => alike(item) && (!near || item.component === place));
+      const model = models.find(item => item.node.getBoundingClientRect().height) || models[0];
       if (model) {
         const style = doc().defaultView.getComputedStyle(model.node), sides = ['top', 'right', 'bottom', 'left'], corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
-        const names = ['font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'color', 'background-color', 'margin-top', 'margin-bottom',
+        const names = ['font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'color', 'background-color'];
+        const frame = ['margin-top', 'margin-bottom',
           ...sides.flatMap(side => ['padding-' + side, 'border-' + side + '-width', 'border-' + side + '-style', 'border-' + side + '-color']), ...corners.map(corner => 'border-' + corner + '-radius')];
+        const rules = keys => keys.map(key => key + ':' + style.getPropertyValue(key)).join(';');
         // Repeated so that it outweighs the page's own rules for the element; a style picked in the window still comes on top.
-        sheet.textContent += 'html [data-lab-kind="' + kind.id + '"][data-lab-kind][data-lab-kind][data-lab-kind]{' + names.map(name => name + ':' + style.getPropertyValue(name)).join(';')
-          + (style.display === 'inline' ? '' : ';display:block') + '}';
+        sheet.textContent += 'html [data-lab-kind="' + name + '"][data-lab-kind][data-lab-kind][data-lab-kind]{' + rules(names) + '}'
+          + 'html [data-lab-kind="' + name + '"][data-lab-kind][data-lab-kind]:not([data-lab-row]){' + rules(frame) + (style.display === 'inline' ? '' : ';display:block') + '}';
       }
     }
-    node.setAttribute('data-lab-kind', kind.id);
+    // A title that is also a row, with its open and close sign at the end, stays a row with its own spacing.
+    if (/flex|grid/.test(doc().defaultView.getComputedStyle(node).display)) node.setAttribute('data-lab-row', '');
+    node.setAttribute('data-lab-kind', name);
   }
   function setKind(item, id) {
     const kind = kindOf(id) || item.base.kind;
@@ -258,18 +271,25 @@
       item.node.removeAttribute('data-lab-kind');
       item.node.style.cssText = homeType[kind.id];
     } else {
-      if (kind !== item.base.kind || item.made) dress(item.node, kind);
-      else item.node.removeAttribute('data-lab-kind');
+      if (kind !== item.base.kind || item.made) dress(item.node, kind, around(item));
+      else { item.node.removeAttribute('data-lab-kind'); item.node.removeAttribute('data-lab-row'); }
       item.node.style.cssText = '';
     }
     item.source = hub.format(item.node);
     if (item.look) hub.preview(item);
   }
+  /* The types a part can be given, always in the same order. Text that stands free in a
+     section can take any type the page has. Text in a card, row or panel only takes the
+     types that kind of card already has: a section title does not fit in a card. Labels,
+     buttons and drawings keep their type. */
+  const TYPES = ['section-title', 'sub-heading', 'title', 'concept', 'body', 'caution', 'evidence', 'note', 'notice'];
   function typeChoices(item) {
-    if (item.homeText) return Object.keys(homeType).map(kindOf);
-    const ids = window.AIWisePopup ? ['section-title', ...OFFERED] : OFFERED;
-    return [item.base.kind, ...ids.map(kindOf).filter(kind => kind !== item.base.kind &&
-      state.model.all.some(other => other.base.kind === kind && !other.added))];
+    if (item.homeText) return TYPES.filter(id => homeType[id]).map(kindOf);
+    const place = around(item), fixed = !TYPES.includes(item.base.kind.id);
+    const fits = kind => kind === item.base.kind || kind === item.kind || (!fixed && state.model.all.some(other =>
+      other.base.kind === kind && !other.added && (!place || other.component === place)));
+    const choices = TYPES.map(kindOf).filter(fits);
+    return choices.includes(item.base.kind) ? choices : [item.base.kind, ...choices];
   }
   function changeType(item,id) {
     if (item.slot || item.kind.id===id || !typeChoices(item).some(k=>k.id===id)) return;

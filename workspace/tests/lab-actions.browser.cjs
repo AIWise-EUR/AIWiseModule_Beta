@@ -196,13 +196,13 @@ const server=http.createServer((req,res)=>{
 
   // 7. Another kind: the part takes the look the page gives that kind, and can be put back.
   const look=selector=>inner().evaluate(selector=>{const style=getComputedStyle(document.querySelector(selector));return style.fontSize+' '+style.fontWeight+' '+style.fontFamily;},selector);
-  const bodyLook=await look('.fn-card-body'),headLook=await look('.part-header');
+  const bodyLook=await look('.fn-card-body'),titleLook=await look('.fn-card-title');
   await inner().click('.fn-card-title');await inner().click('.fn-card-body');await openPanel();
-  assert.deepEqual(await page.$$eval('#lab-actions [data-kind] option',options=>options.map(option=>option.textContent)),['Body (as the page has it)','Sub-heading','Title']);
-  await page.selectOption('#lab-actions [data-kind]','sub-heading');
-  assert.equal(await look('.fn-card-body'),headLook);
-  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Sub-heading, Common$/);
-  assert.deepEqual(await changes(),['Sub-heading: '+(await inner().evaluate(()=>window.parent.AIWiseLab.clip(document.querySelector('.fn-card-body').textContent.replace(/\s+/g,' ').trim())))+' [kind changed]']);
+  assert.deepEqual(await page.$$eval('#lab-actions [data-kind] option',options=>options.map(option=>option.textContent)),['Title','Body (as the page has it)']);
+  await page.selectOption('#lab-actions [data-kind]','title');
+  assert.equal(await look('.fn-card-body'),titleLook);
+  assert.match(await page.getAttribute('.lab-tools','aria-label'),/^Selected part: Title, Common$/);
+  assert.deepEqual(await changes(),['Title: '+(await inner().evaluate(()=>window.parent.AIWiseLab.clip(document.querySelector('.fn-card-body').textContent.replace(/\s+/g,' ').trim())))+' [kind changed]']);
   await inner().dblclick('.fn-card-body');await inWindow(box=>box.querySelector('[data-reset]').click());
   assert.equal(await look('.fn-card-body'),bodyLook);assert.deepEqual(await ops(),[]);
   await closeWindow();

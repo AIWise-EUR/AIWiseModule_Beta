@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
 <link rel="stylesheet" href="wording-options.css?v=wording-5">
-<link rel="stylesheet" href="editor-shell.css?v=review-1">
+<link rel="stylesheet" href="editor-shell.css?v=open-tools-1">
 <link rel="stylesheet" href="version-cards.css?v=1">
 </head>
 <body data-mode="read" data-recovery-required>
@@ -19,31 +19,33 @@
 <button id="wording-reload" aria-label="Refresh team preview" aria-description="Refresh to see the latest changes from your team. Your local edits take priority.">
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.5 6M20 4v6h-6"/></svg>
 </button>
-<a id="review-link" href="closing.html" target="_blank" rel="noopener" title="Open review and publishing">Review &amp; publish</a>
+<a id="review-link" data-pending href="closing.html" target="_blank" rel="noopener" title="Open review and publishing in a new tab">Review &amp; publish ↗</a>
 </div>
 <button id="fold-tools" aria-controls="editor-tools" aria-expanded="true" aria-label="Hide toolbar" title="Hide toolbar"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5-5 5 5"/></svg></button>
 <div id="recovery-menu" class="editor-pop" popover>
-<details name="editor-group" id="tools-versions">
-<summary>Variations</summary>
+<div id="tools-versions" role="group" aria-labelledby="tools-versions-name">
+<strong id="tools-versions-name">Variations</strong>
 <button id="layout-open" aria-description="Save or load a layout and chapter fields for this page." disabled>Page variations</button>
-<button id="wording-open" aria-description="Select a text box on the page first, then manage its saved wording.">Text variations</button>
-</details>
-<div id="tools-chapter">
+<button id="wording-open" aria-description="Manage the saved wording of the text you selected on the page.">Text variations</button>
+</div>
+<div id="tools-chapter" role="group" aria-labelledby="tools-chapter-name">
+<strong id="tools-chapter-name">Other text</strong>
+<span>Text you cannot double-click on the page.</span>
 <button id="chapter-fields" aria-description="Edit shared navigation text, headings and labels for this chapter.">Navigation &amp; labels</button>
 <button id="example-fields" aria-description="Edit examples shared by courses in this Bachelor for the selected language.">Bachelor examples</button>
 <button id="system-map" hidden aria-description="Edit the shared labels and descriptions in the C1 system map.">System map</button>
 </div>
-<details name="editor-group" id="tools-recovery">
-<summary>Recovery</summary>
+<div id="tools-recovery" role="group" aria-labelledby="tools-recovery-name">
+<strong id="tools-recovery-name">Recovery</strong>
 <button type="button" id="recovery-restart" aria-description="Reload this chapter and language. Choose whether to keep a recovery copy first.">Load latest version…</button>
 <button type="button" id="recovery-archive" aria-description="Restore or delete earlier copies saved in this browser.">Recovery history</button>
 <details id="tools-files">
 <summary>Backup files</summary>
 <button type="button" id="recovery-export" aria-description="Download a JSON backup of your local work. When recovery is paused, the file also keeps the original copy.">Export recovery copy</button>
-<button type="button" id="recovery-import" aria-description="Open an exported recovery file. Your current browser copy is archived first.">Import recovery file</button>
+<button type="button" id="recovery-import" aria-description="Open an exported recovery file. Your current browser copy is kept in Recovery history first.">Import recovery file</button>
 <input type="file" id="recovery-file" accept="application/json,.json" hidden>
 </details>
-</details>
+</div>
 </div>
 <div id="editor-status" class="editor-pop" popover><strong>Workspace status</strong>
 <p id="local-detail"></p><span id="wording-status" role="status">Team wording requires sign-in and server setup. Local edits remain in browser recovery.</span></div>
@@ -140,25 +142,25 @@
 <script src="supabase-config.js"></script>
 <script src="supabase-connection.js"></script>
 <script src="field-panel.js?v=1"></script>
-<script src="editor-tools.js?v=review-1"></script>
+<script src="editor-tools.js?v=open-tools-1"></script>
 <script src="block-keys.js?v=keys-4"></script>
 <script src="../pipelines/course-loader.js" data-render-only></script>
 <script src="../pipelines/content-language.js" data-editor-only></script>
-<script src="chapter-options.js?v=4"></script>
-<script src="wording-options.js?v=wording-8"></script>
-<script src="recovery-session.js?v=chapter-recovery-3"></script>
+<script src="chapter-options.js?v=5"></script>
+<script src="wording-options.js?v=wording-9"></script>
+<script src="recovery-session.js?v=chapter-recovery-4"></script>
 <script src="../lab/group-model.js?v=lab-9"></script>
 <script src="paragraph.js?v=2"></script>
-<script src="../lab/group-view.js?v=lab-48"></script>
-<script src="../lab/actions.js?v=lab-20"></script>
+<script src="../lab/group-view.js?v=lab-49"></script>
+<script src="../lab/actions.js?v=lab-21"></script>
 <script src="../lab/course-menu.js?v=bachelor-entry-v1"></script>
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/contents.js?v=lab-19"></script>
 <script src="../lab/side-area.js?v=lab-20"></script>
 <script src="arrangements.js?v=8"></script>
-<script src="popup-save.js?v=6"></script>
+<script src="popup-save.js?v=7"></script>
 <script src="loading-screen.js?v=1"></script>
-<script src="version-cards.js?v=2"></script>
+<script src="version-cards.js?v=3"></script>
 <script src="editor-review.js?v=1"></script>
 </body>
 </html>

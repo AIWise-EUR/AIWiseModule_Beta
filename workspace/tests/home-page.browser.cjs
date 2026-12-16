@@ -86,7 +86,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.evaluate(()=>{const i=AIWiseLab.hub.picked();i.words=['Orientation first'];AIWiseLab.hub.record('words',AIWiseLab.hub.whoOf(i),[{id:i.id}],{words:i.words});});
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{const a=AIWiseLab,i=a.hub.items().find(i=>i.id==='home.block-4#Text 2');a.hub.select(i.index);});
- await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForSelector('[data-new]:enabled');
+ await page.click('#recovery-menu-open');await page.click('#wording-open');await page.waitForSelector('[data-new]:enabled');
  await page.click('[data-new]');await page.waitForFunction(()=>window.__rows.length===1&&window.__rows[0].options.length===1);
  const saved=await page.evaluate(()=>({...window.__rows[0],options:window.__rows[0].options.map(o=>o.words)}));
  assert.equal(saved.chapter,'home');assert.equal(saved.scope,'common');assert.equal(saved.item_key,'home.block-4#Text 2');assert.deepEqual(saved.options,[['Orientation first']]);
@@ -119,7 +119,13 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
   await page.waitForFunction(()=>window.__requests.some(r=>r.action==='capabilities'));await ready();
   await page.waitForFunction(reason=>new RegExp(reason).test(document.querySelector('#wording-status')?.textContent||document.body.innerText),reason.source);
   await page.evaluate(()=>{const a=AIWiseLab;a.setMode('edit');a.hub.select(a.hub.items().find(i=>i.live?.length).index);});
-  await page.click('#recovery-menu-open');await page.click('#tools-versions summary');await page.click('#wording-open');await page.waitForTimeout(300);
+  await page.click('#recovery-menu-open');
+  // Both ways in are closed, and both say why.
+  assert.ok(await page.isDisabled('#wording-open'));
+  assert.match(await page.locator('#wording-open').getAttribute('data-why'),reason);
+  assert.ok(await page.isDisabled('.lab-tools [data-variations]'));
+  assert.match(await page.locator('.lab-tools [data-variations]').getAttribute('title'),reason);
+  await page.keyboard.press('Escape');
   assert.equal(await page.locator('#wording-dialog[open], dialog[open] [data-new]').count(),0);
   assert.equal(await page.evaluate(()=>window.__requests.some(r=>['load','save','star','page'].includes(r.action))),false);
  }

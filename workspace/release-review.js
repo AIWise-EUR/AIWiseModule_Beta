@@ -67,7 +67,7 @@
     groups.push([scope,'c2'],[scope,'c3']);
     const read=(name,p)=>data(client.rpc(name,{p:{action:'load',locale,...p}}));
     const list=$('chapter-list');
-    list.textContent='Checking team options…';
+    list.textContent='Checking team variations…';
     // The home page has team layouts like a chapter, but no field panels.
     const pages=[...chapters,'map','home'], layoutPages=['home',...chapters];
     const options=await Promise.allSettled(pages.map(chapter=>read('workspace_page_versions',{chapter})));

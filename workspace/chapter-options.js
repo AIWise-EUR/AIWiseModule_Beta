@@ -13,7 +13,7 @@
     try {
       const {data,error} = await client.rpc('workspace_page_versions',{p}).abortSignal(controller.signal);
       if (error) {
-        if (['PGRST202','42883'].includes(error.code)) throw Error('Install PAGE_VERSIONS_SETUP.sql to share page versions. Save draft still works in this browser.');
+        if (['PGRST202','42883'].includes(error.code)) throw Error('Install PAGE_VERSIONS_SETUP.sql to share page variations. Save draft still works in this browser.');
         if (error.code === '42501') throw Error('Check your team access from Workspace home.');
         throw Error(error.message || 'Could not confirm the team request. Refresh to check.');
       }
@@ -36,10 +36,10 @@
     const open = document.createElement('button');
     open.className = 'button';
     open.type = 'button';
-    open.textContent = 'Page versions';
+    open.textContent = 'Page variations';
     open.dataset.chapterOpen = '';
     if (legacy(s).length) {
-      s.host.querySelector('#cs-editor-help').textContent='This draft includes earlier page wording. Open Page versions to review it before sharing.';
+      s.host.querySelector('#cs-editor-help').textContent='This draft includes earlier page wording. Open Page variations to review it before sharing.';
     }
     s.host.querySelector('.cs-actions').prepend(open);
     const note = find('[role=status]'), name = find('input'), list = find('[data-list]');
@@ -51,16 +51,16 @@
     const editor=context.chapter!=='map' && window.frameElement?.id==='field-frame' ? parent.AIWiseLayouts : null;
     if (!editor) dialog.querySelector('p').textContent=context.chapter==='map'
       ? 'Save the system map as one version. The star selects the map for team preview.'
-      : 'Save the displayed fields with the team preview layout. The star selects a page version for everyone.';
+      : 'Save the displayed fields with the team preview layout. The star selects a page variation for everyone.';
     const call = (action,extra={}) => request({chapter:context.chapter,locale:context.locale,action,...extra});
     let sequence=0;
     async function refresh() {
       const token=++sequence;
       const result = await call('load');
       if (token!==sequence) return;
-      if (!Array.isArray(result?.options)) throw Error('Page versions are unavailable. Browser drafts still work.');
+      if (!Array.isArray(result?.options)) throw Error('Page variations are unavailable. Browser drafts still work.');
       snapshot = result;
-      open.textContent = (snapshot.star ? '★ ' : '')+'Page versions';
+      open.textContent = (snapshot.star ? '★ ' : '')+'Page variations';
     }
     async function read(id,automatic) {
       const page = await call('get',{scope:context.scope,option_id:id});
@@ -116,13 +116,13 @@
           button(chosen?'★ Team preview':'☆ Show for team','star',row.id,chosen || row.stale));
         list.append(entry);
       }
-      if (!snapshot.options.length) list.textContent='No page versions yet.';
+      if (!snapshot.options.length) list.textContent='No page variations yet.';
     }
     async function run(task) {
       if (busy) return;
       busy=true;
       find('form').inert=true;
-      note.textContent='Checking page versions…';
+      note.textContent='Checking page variations…';
       try { const result=await task(); if(active()) draw(result); }
       catch (error) { snapshot=null; if(active()) draw(error.message+' Refresh to retry.'); }
       finally { busy=false;find('form').inert=false; }
@@ -148,10 +148,10 @@
         snapshot=await call('save',{...page,version:snapshot.version,request_id:crypto.randomUUID(),
           name:name.value.trim(),fields:{[context.scope]:input}});
         if (active()) {
-          open.textContent=(snapshot.star?'★ ':'')+'Page versions';
+          open.textContent=(snapshot.star?'★ ':'')+'Page variations';
           name.value='';
         }
-        return 'Saved as a new page version. The star is unchanged.';
+        return 'Saved as a new page variation. The star is unchanged.';
       });
     };
     compare.onclick=e=>{
@@ -175,7 +175,7 @@
       if (action==='star') run(async()=>{
         snapshot=await call('star',{star_version:snapshot.star_version,
           request_id:crypto.randomUUID(),option_id:id||null});
-        open.textContent=(snapshot.star?'★ ':'')+'Page versions';
+        open.textContent=(snapshot.star?'★ ':'')+'Page variations';
         return 'Star updated. Use Refresh team preview in the Editor. Your browser draft is unchanged.';
       });
       if (action==='load') run(async()=>{
@@ -194,7 +194,7 @@
     }
     refresh().then(async()=>{
       if (!active() || dialog.open || busy) return;
-      if (s.raw !== null || api.dirty()) {open.title='Showing your browser draft. Open Page versions to load the star.';return;}
+      if (s.raw !== null || api.dirty()) {open.title='Showing your browser draft. Open Page variations to load the star.';return;}
       const selected=editor?.selected(context) ?? snapshot.options.find(o=>o.id===snapshot.star && !o.stale)?.id;
       if (selected) await read(selected,true);
     }).catch(error=>{open.title=error.message;});
