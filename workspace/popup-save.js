@@ -52,6 +52,8 @@
     state.box.append(row);
     row.querySelector('[data-cancel]').onclick = cancel;
     row.querySelector('[data-save]').onclick = save;
+    // Absent for a few minutes after a deployment, while an older editor page is cached.
+    window.AIWiseDock?.mount(state.box);
     paint();
   }
   function cancel() {

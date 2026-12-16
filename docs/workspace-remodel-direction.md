@@ -795,3 +795,6 @@ unsaid, as far as Claude can see. None of it is decided.
   fields are for what cannot be double-clicked. The overlap is not closed yet.
 - 2026-12-13 (Claude) Decision 46: a reviewer has an account and only previews and
   comments. Not built.
+- 2026-12-17 (Claude) AI Dock: the owner chose copy and paste with a guide for the AI
+  (“네, 만들어 주세요”), because the team uses personal ChatGPT plans. Built and, at
+  the owner’s word (“네, 배포해 주세요”), put on `development`; see the [rebuild record](workspace-rebuild.md#2026-12-17--ai-dock-first-version-claude).

@@ -18,6 +18,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
+| AI Dock, first version | On `development` since 2026-12-17; not yet tried with a signed-in account. Wording goes to a member's own AI and back by copy and paste; [record](#2026-12-17--ai-dock-first-version-claude) |
 | Browser recovery foundation | Source conflicts offer archive or discard for the affected chapter and language in `workspace/editor.html`. |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
@@ -638,6 +639,35 @@ Tools. Variations still manages saved versions.
 [Owner setup](../supabase/EDITOR_REVIEW_SETUP.md) is pending. Until the new
 RPC is available, Review & publish opens the existing overview. No production
 approval or student publication was performed.
+
+### 2026-12-17 · AI Dock, first version (Claude)
+
+The owner chose this after a comparison of ways to connect a member's own AI. The team
+uses personal ChatGPT plans. OpenAI documents connectors of one's own (custom MCP
+servers) for Business, Enterprise and Edu only, and ChatGPT's GitHub connection reads
+but does not write. So wording travels by copy and paste, and the repository holds a
+guide the AI can read.
+
+- [ai-guide.md](ai-guide.md) is for the AI: what AI-Wise is, the answer format, general
+  wording rules, where to look for technical questions. **Team rules** there is empty
+  and waits for the owner.
+- `workspace/ai-dock.js` adds a row **Your AI** to the editing popup. **Ask ChatGPT**
+  copies the block's present wording with the rules and opens ChatGPT; **Copy** is for
+  another AI. **Paste answer** shows now and new per part, and fills the fields on
+  **Use this wording**.
+- The answer goes through the fields as if typed. The editing key, Undo, browser
+  recovery, Save and the star are unchanged. The AI has no access to the Workspace.
+- An answer is used whole or not at all. It is refused when it is for another block,
+  language or bachelor, is cut off, or misses, repeats or invents a line.
+- One block at a time. Examples edited under Tools, layouts and labels are not covered.
+
+No SQL, function or stored format changed. `popup-save.js` works without the new file.
+To take it out, remove the script line from `workspace/editor.html`.
+
+Checked: `sh checks/run-tests.sh`, all files passed; in headless Chrome, real clicks on
+both copy buttons, and an unchanged answer for each of the 133 blocks on the four pages,
+in English and Dutch, for Psychology and General. Not checked: a signed-in account with
+an editing key on the live project, Safari and Firefox, and an answer written by ChatGPT.
 
 ### 2026-12-17 · Editor review fixes (Claude)
 
