@@ -59,6 +59,13 @@ AI-WISE BLOCK c2-en-1a2b3c
   its own complete code block; they copy one.
 - Explanations go outside the code block.
 
+### Filling in a page on GitHub
+
+An AI that can write to this repository, such as Codex, can fill in many blocks at once.
+It edits a wording file on the branch `ai-fill`, following `AGENTS.md` there. The person
+then turns on Edit mode, chooses **Load from GitHub**, compares the changes, fills in
+each block and saves it. Only C2 in English has a file so far. Bachelor wording is not in it.
+
 ### Wording rules
 
 These are general rules. The team's own rules, if any, are under
@@ -102,7 +109,8 @@ or the person is not signed in.
 
 ## What not to do
 
-- Do not change files in this repository to change wording. A push to `development` goes
+- Do not change files in this repository to change wording, except the wording files on the
+  branch `ai-fill`. A push to `development` goes
   to the Beta site at once and skips variations, the star and review.
 - Do not edit `content/approved/`. The publisher writes those files.
 - Do not ask for passwords, keys or sign-in links, and do not use them if offered.

@@ -18,7 +18,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
 | Editor controls | Folding toolbar and compact editing timer with help and snooze choices |
-| AI Dock, first version | On `development` since 2026-12-17; not yet tried with a signed-in account. Wording goes to a member's own AI and back by copy and paste; [record](#2026-12-17--ai-dock-first-version-claude) |
+| AI Dock, first version | On `development` since 2026-12-17; not yet tried with a signed-in account. Wording goes to a member's own AI and back by copy and paste; [record](#2026-12-17--ai-dock-first-version-claude). Trial for C2 English: an AI fills in a file on the branch `ai-fill`; [record](#2026-12-17--ai-dock-filling-in-on-github-claude) |
 | Browser recovery foundation | Source conflicts offer archive or discard for the affected chapter and language in `workspace/editor.html`. |
 | Shared options, immutable revisions, team saves | Installed 2026-12-12, permissions checked; two-account live verification pending |
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
@@ -714,3 +714,30 @@ does not have a shortcut.
 Page variations stays next to Show edits even before the first save.
 Select a text item for Text variations. Normal reading mode keeps its links.
 No SQL or Edge Function installation is required.
+
+### 2026-12-17 · AI Dock, filling in on GitHub (Claude)
+
+The owner asked for editing through GitHub, as members already have access to this
+repository, and limited it to what a person does in the editor: “실제 유저가 직접 편집하는
+것과 동일한 fill out 인데 깃허브에서 하고 ai 가 할 뿐”. Trial for C2 in English.
+
+- The branch `ai-fill` has no shared history with `development` and is never merged or
+  deployed. It holds `AGENTS.md` for the AI, `c2-en.txt` to edit, and
+  `original/c2-en.txt`, the page as it was. The repository is public, so these files are too.
+- **Load from GitHub**, next to Page variations in edit mode (`workspace/ai-dock.js`) reads both files and lists the
+  blocks the AI changed, with now and new. **Fill in this block** opens the block, waits
+  for the editing key and types the wording in. Saving stays with the person.
+- Only lines that differ from the original count, so wording saved since then is not put
+  back. A changed line whose present wording has moved on is marked. Wording already saved
+  as a variation is left out.
+- The files hold Common wording only. `AIWiseDock.fillFile()` writes the text of the page
+  shown; use it signed out, so that no unpublished team wording gets into a public file.
+  Nothing refreshes the files by itself: do it when the page's source wording changes.
+
+Writing directly to the module pages was set aside: Beta reads approved wording from
+Supabase, a changed source breaks the saved variations of that text, and a push deploys.
+
+No SQL, function or stored format changed. Checked: the repository tests; in headless
+Chrome, the file made from the live page, a load with real clicks, and all 45 blocks (155
+parts) changed and filled in. The answers from GitHub were simulated there. Not checked:
+a run by Codex, and a signed-in account with an editing key.

@@ -23,7 +23,7 @@
   document.body.append(layer);
   let enabled=false, generation=0, tick, opened, boxes=[], comparing=false, waiting=false, saving=false;
   const original={id:null,name:'Original'};
-  const controls='.lab-banner, #lab-dock > :not(#edit-options), #layout-open, .lab-side, .lab-actions';
+  const controls='.lab-banner, #lab-dock > :not(#edit-options), #layout-open, #ai-fill, .lab-side, .lab-actions';
   let locked=[];
   function lockPage(lock) {
     if (lock) {
