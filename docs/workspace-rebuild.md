@@ -563,3 +563,11 @@ Proposed interactions to review before implementation
 Check narrow screens for overlap, clipping and readable minimum font sizes.
 Decide how position, size and text scale survive recovery, shared Page
 versions and publishing. Assess any database changes at that point.
+
+### 2026-12-16 · General English team note
+
+The English lobby hides the introduction and first two questions for now.
+The right-aligned team disclosure starts collapsed. It keeps the supplied
+teaching and acknowledgement paragraphs, with mail links on both contacts.
+Opening and closing use the same transition and respect reduced motion.
+The Dutch lobby, course-specific lobbies and stored page versions are unchanged.

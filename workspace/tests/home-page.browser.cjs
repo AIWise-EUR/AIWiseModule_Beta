@@ -138,14 +138,20 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
     assert.match(await text('.general-summary'),lang==='nl'?/Ontdek/:/Learn/);
     assert.equal(await page.locator('.hero-title:visible,.hero-eyebrow:visible,.card-tag:visible,.video-cta-section:visible,#guide-video:visible').count(),0);
     assert.equal(await text('.general-start'),lang==='nl'?'Start de AI-oriëntatie':'Start AI Orientation');
-    assert.equal(await page.locator('.general-info summary:visible').count(),3);
-    assert.equal(await page.locator('.general-info details[open]').count(),0);
-    const question=page.locator('.general-info summary:visible').first();
-    assert.match(await question.innerText(),lang==='nl'?/Wat leer ik/:/What will I learn/);
+    const english=lang==='en';
+    assert.equal(await page.locator('.general-summary').isVisible(),!english);
+    assert.equal(await page.locator('.general-info summary:visible').count(),english?0:3);
+    const question=page.locator(english?'.team-toggle':'.general-info summary:visible').first();
+    assert.match(await question.innerText(),english?/About the AI-Wise team/:/Wat leer ik/);
     if(process.env.LOBBY_SHOTS)await page.screenshot({path:path.join(process.env.LOBBY_SHOTS,lang+'-desktop.png'),fullPage:true});
     await question.click();
-    assert.equal(await page.locator('.general-info p:visible').count(),1);
+    if(english){
+     await page.waitForSelector('#team-note:not([inert])');
+     assert.equal(await page.locator('#team-note p').count(),2);
+     assert.deepEqual(await page.locator('#team-note a').evaluateAll(links=>links.map(a=>a.href)),['mailto:polak@essb.eur.nl','mailto:b.b.dekoning@essb.eur.nl']);
+    }else assert.equal(await page.locator('.general-info p:visible').count(),1);
     await question.click();
+    if(english)assert.equal(await question.getAttribute('aria-expanded'),'false');
     const href=new URL(await page.locator('.card-accent').evaluate(a=>a.href));
     assert.equal(href.searchParams.get('course'),'general.orientation');
     assert.equal(href.searchParams.get('fixed'),'1');
@@ -196,7 +202,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await frame.locator('.hero').waitFor({state:'hidden'});
  await undo();
  assert.equal(await frame.locator('#guide-video').isVisible(),false);
- assert.equal(await frame.locator('.general-info summary:visible').count(),3);
+ assert.equal(await frame.locator('.team-toggle:visible').count(),1);
  await page.click('#lab-course-trigger');
  // The static fixture does not serve directory indexes. The signed-in form
  // at this route is tested separately in shared-courses.browser.cjs.

@@ -419,6 +419,38 @@ html:not([data-general]) :is(.general-summary,.general-start,.general-info),
 [data-general] .general-start:hover { background:var(--accent) }
 [data-general] .card-accent:focus-visible { outline:none }
 [data-general] .card-accent:focus-visible .general-start { outline:3px solid #b07524; outline-offset:5px }
+
+[data-general]:not([lang=nl]) .general-summary { display:none }
+[data-general]:not([lang=nl]) .general-start { margin-top:clamp(24px,3vw,38px) }
+.general-info[lang=en] {
+  width:min(660px,87%); margin:clamp(40px,7vh,84px) max(6.5%, (100% - 1100px)/2) 6vh auto;
+  text-align:right; border-top:1px solid #c8d8d4;
+  --team-motion:360ms cubic-bezier(.45,0,.55,1);
+}
+.team-toggle {
+  display:flex; align-items:center; justify-content:flex-end; gap:12px;
+  width:100%; padding:19px 0; background:none; color:inherit; border:none;
+  font:inherit; font-weight:600; line-height:1.55; cursor:pointer;
+}
+.team-toggle:hover, #team-note a:hover { color:var(--accent) }
+.team-toggle::before {
+  content:''; width:14px; height:14px;
+  background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,
+    linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;
+  transition:background-size var(--team-motion);
+}
+.team-toggle[aria-expanded=true]::before { background-size:100% 2px,2px 0 }
+#team-note {
+  display:grid; grid-template-rows:0fr; opacity:0;
+  transition:grid-template-rows var(--team-motion),opacity var(--team-motion);
+}
+#team-note:not([inert]) { grid-template-rows:1fr; opacity:1 }
+#team-note aside { min-height:0; overflow:hidden; overflow-wrap:anywhere }
+#team-note p { font-size:14px; line-height:1.65; color:#586e70; max-width:80ch; margin-left:auto; padding:0 0 16px }
+#team-note a { color:inherit; text-underline-offset:3px; text-decoration-color:#89a3a4 }
+@media (prefers-reduced-motion:reduce) {
+  .general-info[lang=en] { --team-motion:0s }
+}
 .general-info { width:min(840px,87%); margin:0 auto 6vh; border-bottom:1px solid #c8d8d4 }
 .general-info details { border-top:1px solid #c8d8d4; padding:0 3px }
 .general-info summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; padding:19px 0; font-weight:600; line-height:1.55; list-style:none }
@@ -535,9 +567,11 @@ html[lang=nl] .general-info[lang=en],html:not([lang=nl]) .general-info[lang=nl] 
 <template id="general-info">
     <!-- General-specific information stays outside the shared chapter text. -->
     <div class="general-info" lang="en" data-common-generated>
-      <details><summary>What will I learn?</summary><p>Three chapters take you from how AI generates text to choosing a role for AI and trying out a prompt. Each chapter builds on the one before it.</p></details>
-      <details><summary>What makes AI-Wise different?</summary><p>You start with a study task and decide what evidence you need. Sometimes you’ll use AI to explore a question. Sometimes the better next step is to look at the source yourself.</p></details>
-      <details><summary>Who made this module?</summary><p>AI-Wise comes from the Community for Learning &amp; Innovation at Erasmus University Rotterdam. It was developed for university students across disciplines.</p></details>
+      <details hidden><summary>What will I learn?</summary><p>Three chapters take you from how AI generates text to choosing a role for AI and trying out a prompt. Each chapter builds on the one before it.</p></details>
+      <details hidden><summary>What makes AI-Wise different?</summary><p>You start with a study task and decide what evidence you need. Sometimes you’ll use AI to explore a question. Sometimes the better next step is to look at the source yourself.</p></details>
+      <button class="team-toggle" type="button" aria-expanded="false" aria-controls="team-note">About the AI-Wise team</button>
+      <div id="team-note" inert><aside aria-label="Teaching activities and acknowledgements"><p>In conjunction with this page, learning activities were designed, including the use of AI prompts within a Self-AI-Team (SAT) framework and prompts specifically designed to position AI as a tutor that supports students’ learning through feedback and guiding questions, rather than rewriting their work for them. Teachers interested in exploring these approaches or incorporating them into their own teaching are welcome to contact <a href="mailto:polak@essb.eur.nl">Marike Polak</a> (polak@essb.eur.nl) of <a href="mailto:b.b.dekoning@essb.eur.nl">Bjorn de Koning</a> (b.b.dekoning@essb.eur.nl)</p>
+<p>Special thanks to the team of former and current students of the International Bachelor in Psychology at Erasmus University Rotterdam for their contributions to the development of this page and the accompanying learning activities: Seyoon Chung, Neus Linares i Arroyo, and Aleksandra Ochwat.</p></aside></div>
     </div>
     <div class="general-info" lang="nl" data-common-generated>
       <details><summary>Wat leer ik?</summary><p>In drie hoofdstukken ontdek je hoe AI tekst genereert, bepaal je welke rol AI bij een taak kan spelen en probeer je zelf een prompt uit. Elk hoofdstuk bouwt voort op het vorige.</p></details>
@@ -554,6 +588,14 @@ html[lang=nl] .general-info[lang=en],html:not([lang=nl]) .general-info[lang=nl] 
 <script src="ui-effects.js?v=fixed-course-v1"></script>
 <script src="../pipelines/feedback-widget.js" defer></script>
 <script>
+  document.addEventListener('click', event => {
+    const button = event.target.closest('.team-toggle');
+    if (!button) return;
+    const expanded = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(expanded));
+    document.getElementById('team-note').toggleAttribute('inert', !expanded);
+  });
+
   // Tutorial-video CTA: scroll the page down to the video.
   // Single-path implementation that writes to whichever element
   // is currently the root scroller AND falls back to native
