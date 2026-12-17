@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "sequence": 90,
+  "course": "general",
+  "chapter": "c2",
+  "locale": "nl",
+  "submission_id": "121ec1e7-3223-40e2-8d3b-e5c067e69f56",
+  "source_release": null,
+  "approved_at": "2026-12-17T04:00:17.120797+00:00",
+  "slots": {
+    "c2.examples": [
+      {
+        "title": "Twee bronnen vergelijken",
+        "typing": "Vergelijk deze verslagen.",
+        "thinking": "Beide verslagen noemen ruimere openingstijden. Ik wil weten of studenten daar gebruik van maakten.",
+        "processing": "De vraag is breed. Een vergelijking van openingstijden kan het aantal bezoekers buiten beschouwing laten.",
+        "typing_note": "Met twee fragmenten uit de verslagen"
+      },
+      {
+        "title": "Een korte presentatie voorbereiden",
+        "typing": "Maak hier dia’s van.",
+        "thinking": "Ik heb twee minuten om één opvallend resultaat aan eerstejaars uit te leggen.",
+        "processing": "Het model kan de aantekeningen per onderwerp indelen. De tijdslimiet, doelgroep en prioriteit ontbreken.",
+        "typing_note": "Met een pagina aantekeningen"
+      }
+    ],
+    "c2.sat_example": {
+      "note": "Ik controleer de uiteindelijke bewering in het oorspronkelijke verslag.",
+      "phases": [
+        {
+          "label": "Zelf–AI",
+          "steps": [
+            {
+              "name": "Kiezen",
+              "text": "Ik kies één bevinding en schrijf een eerste uitleg.",
+              "actor": "self"
+            },
+            {
+              "name": "Voorstellen",
+              "text": "Het model stelt twee inleidingen voor.",
+              "actor": "ai"
+            },
+            {
+              "name": "Controleren",
+              "text": "Ik schrap een inleiding die het resultaat overdrijft.",
+              "actor": "self"
+            },
+            {
+              "name": "Herzien",
+              "text": "Het model geeft een kortere inleiding met mijn formulering.",
+              "actor": "ai"
+            }
+          ]
+        },
+        {
+          "label": "Zelf–Team",
+          "steps": [
+            {
+              "name": "Testen",
+              "text": "Een medestudent luistert en wijst een onbekende term aan.",
+              "actor": "team"
+            },
+            {
+              "name": "Herzien",
+              "text": "Ik vervang de term door een voorbeeld en neem de tijd op.",
+              "actor": "self"
+            },
+            {
+              "name": "Beoordelen",
+              "text": "Mijn medestudent herhaalt de kern in eigen woorden.",
+              "actor": "team"
+            },
+            {
+              "name": "Beslissen",
+              "text": "Ik behoud het voorbeeld en schrap een detail om binnen twee minuten te blijven.",
+              "actor": "self"
+            }
+          ]
+        }
+      ]
+    },
+    "c2.sat_example_title": "Een presentatie van twee minuten voorbereiden"
+  }
+}
