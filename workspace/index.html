@@ -18,8 +18,8 @@
   <script src="supabase-config.js?v=connection-v1" defer></script>
   <script src="supabase-connection.js?v=connection-v1" defer></script>
   <script src="course-registry.js?v=bachelor-courses-v1" defer></script>
-  <script src="courses.js?v=bachelor-entry-v1" defer></script>
-  <script src="sidebar.js?v=unified-2" defer></script>
+  <script src="courses.js?v=history-1" defer></script>
+  <script src="sidebar.js?v=history-1" defer></script>
   <link rel="stylesheet" href="auth.css?v=review-details-v1">
   <script src="auth.js?v=team-access-v1" defer></script>
   <script src="shared-courses.js?v=course-examples-v1" defer></script>
@@ -29,7 +29,7 @@
   <script src="shared-studio.js?v=editor-review-1" defer></script>
   <script src="github-publishing.js?v=status-clarity-v1" defer></script>
   <script src="published-release.js?v=final-1" defer></script>
-  <script src="control-tower.js?v=release-review-2" defer></script>
+  <script src="control-tower.js?v=history-1" defer></script>
   <script src="../pipelines/course-loader.js?v=bachelor-badge-v1" data-render-only defer></script>
   <script src="../pipelines/content-language.js?v=orientation-languages-v1" data-editor-only></script>
   <script src="../pipelines/common-content.js?v=editor-targets-v1" data-editor-only defer></script>
@@ -42,7 +42,7 @@
   <script src="draft-recovery.js?v=box-order-v1" defer></script>
   <script src="approval-review.js?v=first-dutch-1" defer></script>
   <script src="chapter-form.js?v=fields-2" defer></script>
-  <script src="overview.js?v=unified-2" defer></script>
+  <script src="overview.js?v=history-1" defer></script>
   <script src="beta-anchors.js?v=review-details-v1" defer></script>
   <script src="beta-feedback.js?v=publish-cycles-v1" defer></script>
   <script src="beta-mentions.js?v=review-details-v1" defer></script>
@@ -61,14 +61,14 @@
   <script src="team-management.js?v=join-requests-v1" defer></script>
   <link rel="stylesheet" href="setup-status.css?v=setup-status-v1">
   <script src="setup-status.js?v=final-1" defer></script>
-  <script src="workspace.js?v=final-1" defer></script>
+  <script src="workspace.js?v=history-1" defer></script>
   <script src="share-links.js?v=course-language-links-v1" defer></script>
 <link rel="stylesheet" href="controls.css?v=workspace-guides-v1">
 <link rel="stylesheet" href="my-page.css?v=my-page-v1">
 <script src="my-page.js?v=publish-cycles-v2" defer></script>
 <script src="select-controls.js?v=workspace-guides-v1" defer></script>
 <link rel="stylesheet" href="tutorials.css?v=workspace-guides-v1">
-<script src="tutorial-content.js?v=home-3" defer></script>
+<script src="tutorial-content.js?v=history-1" defer></script>
 <script src="tutorials.js?v=final-1" defer></script>
 <link rel="stylesheet" href="feedback-flow.css?v=feedback-flow-v1">
 <script src="page-feedback.js?v=feedback-flow-v1" defer></script>
@@ -103,10 +103,10 @@
           <h2 id="tools-title">Workspace tools</h2>
           <div class="dash-tools">
           <a href="#courses"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Courses<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-          <a href="#tower"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 15V4h18v16H3zM3 14h5l2 3h4l2-3h5"/></svg>Control Tower<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a href="#tower/all"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 15V4h18v16H3zM3 14h5l2 3h4l2-3h5"/></svg>Review history<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
           <a href="#team"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M18 5q5 3 0 6m1 4q3 2 3 5"/></svg>Team management<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
           <a href="#setup"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Setup status<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-          <a class="dash-release" href="#tower/release"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2h8v5H8zM8 14l3 3 5-6"/></svg>Release requests<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a class="dash-release" href="#beta/current?publish=1"><svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2h8v5H8zM8 14l3 3 5-6"/></svg>Publication history<svg class="dash-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
           </div>
         </section>
         <section aria-labelledby="activity-title">

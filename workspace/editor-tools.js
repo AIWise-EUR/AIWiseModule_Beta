@@ -75,7 +75,7 @@
         if(check.data?.editor_review===1){
           release.dataset.unified='true';
           release.textContent='Submit for review';
-          release.title='Check starred changes before sending to Control Tower';
+          release.title='Check starred changes before submitting a review request';
         }
       } else if (data?.admin === false) {
         release.dataset.archive = 'true';
@@ -95,7 +95,15 @@
   document.addEventListener('DOMContentLoaded',()=>{
     if (release && window.AIWiseBackend) reviewAccess();
     else release?.removeAttribute('data-pending');
+    const initial=new URL(location.href);
+    const slot=initial.searchParams.get('slot');
+    let pending=initial.searchParams.get('launch')==='1' && slot;
     window.AIWiseLab?.on('page',state=>{
+      if(pending && state.chapter===initial.searchParams.get('page') && state.course===initial.searchParams.get('course') &&
+          slot.startsWith(state.chapter+'.') && ['c2.examples','c2.sat_example','c3.template_compare.md','c3.template_compare.xml','c3.amd_example','c3.full_example'].includes(slot)){
+        pending=false;
+        window.AIWiseFields?.openExample?.(slot);
+      }
       if (release) release.href='closing.html?'+new URLSearchParams({course:state.course,lang:state.language,page:state.chapter});
     });
   });

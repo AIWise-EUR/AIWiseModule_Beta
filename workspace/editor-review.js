@@ -18,7 +18,7 @@
     frame.src='./index.html#beta/current';
     site.showModal();
     function back(){
-      const w=frame.contentWindow;
+      const w=frame.contentDocument && frame.contentWindow;
       if(w?.AIWiseBetaReview?.canLeave()===false || w?.AIWiseBetaSpace?.canLeave()===false ||
          w?.document.querySelector('.release-main[aria-busy="true"],dialog:modal'))return;
       site.close();
@@ -39,6 +39,22 @@
       return data;
     } finally { clearTimeout(timer); }
   }
+  // Compare only changed fields, including additions and removals inside a block.
+  function compare(parent,before,after,path){
+    if(before===after)return;
+    const nested=value=>value!==null && typeof value==='object';
+    if(nested(before)&&nested(after)){
+      for(const k of new Set([...Object.keys(before),...Object.keys(after)])){
+        compare(parent,before[k],after[k],path+' · '+(Array.isArray(after)?Number(k)+1:k));
+      }
+      return;
+    }
+    const text=value=>nested(value)?Object.values(value).map(text).join(' '):String(value??'');
+    parent.append(node('h4',path));
+    if(before!==undefined)parent.append(node('strong','Before'),node('p',text(before)));
+    if(after!==undefined)parent.append(node('strong','After'),node('p',text(after)));
+    else parent.append(node('p','Removed'));
+  }
   function show(row) {
     const section=node('section','');
     section.append(node('strong',row.scope==='common'?'All bachelors':row.scope));
@@ -51,9 +67,7 @@
     const details=node('details','');
     details.append(node('summary','View changes'));
     for(const [key,value] of changes) {
-      details.append(node('h4',key));
-      if(row.before && key in row.before)details.append(node('strong','Before'),node('p',JSON.stringify(row.before[key],null,2)));
-      details.append(node('strong','After'),node('p',JSON.stringify(value,null,2)));
+      compare(details,row.before?.[key],value,key);
     }
     for(const op of row.layout?.ops||[]) details.append(node('p',[op.type,op.target,op.how||op.as,op.before||op.after||op.of,op.words?.join(' ')].filter(Boolean).join(' · ')));
     section.append(details);
@@ -72,7 +86,8 @@
     send.hidden=true;
     q('[data-overview]').href=link.href;
     q('h2').textContent=direct()?'Final review':'Submit for review';
-    send.textContent=direct()?'Approve for preview':'Send to Control Tower';
+    send.textContent=direct()?'Approve for preview':'Submit for review';
+    q('[data-overview]').hidden=direct();
     q('[data-overview]').textContent=direct()?'Review site without adding this page':'Review & publish ↗';
     q('[data-overview]').onclick=direct()?e=>{e.preventDefault();if(!busy)openSite();}:null;
     q('[data-context]').textContent=state.course+' · '+state.chapter.toUpperCase()+' · '+state.language.toUpperCase();
@@ -90,12 +105,13 @@
         layout_hash:await window.AIWiseLayouts.fingerprint(model)};
       const result=await rpc({...args,action:'preview'});
       if(token!==epoch) return;
+      q('[data-overview]').hidden=false;
       if(direct() && !result.requests.length){openSite();return;}
       if(!result.requests.length) throw Error('No starred changes to submit. Use Show edits to choose a saved variation.');
       result.requests.forEach(show);
       status.textContent=(result.page?'★ '+result.page+' · ':'')+
         (result.requests.length===1?'One request':'Separate requests for shared and bachelor content')+
-        ' for Control Tower. '+(result.requests.every(row=>row.first_dutch)?'The Dutch text is sent as it is.':
+        ' for review. '+(result.requests.every(row=>row.first_dutch)?'The Dutch text is sent as it is.':
         'Only saved, starred changes on this page are included.')+' Local edits stay in this browser.';
       if(direct()) status.textContent='Approve these selections for the team preview. Shared layouts may affect both languages. Check all courses and languages before publishing. Local drafts stay private.';
       summary.parentElement.hidden=false;
@@ -105,7 +121,7 @@
       send.onclick=async()=>{
         if(busy || !summary.value.trim())return;
         busy=send.disabled=summary.disabled=q('[data-close]').disabled=true;
-        status.textContent=direct()?'Updating team preview…':'Sending to Control Tower…';
+        status.textContent=direct()?'Updating team preview…':'Submitting for review…';
         try {
           if(state.model!==model)throw Error('Page changed. Reopen review.');
           const {ids}=await rpc({...args,action:direct()?'stage':'submit',fingerprint:result.fingerprint,summary:summary.value.trim()});
@@ -113,14 +129,14 @@
           list.replaceChildren();
           summary.parentElement.hidden=send.hidden=true;
           q('h2').textContent='Awaiting approval';
-          status.textContent='Control Tower has the submitted copy. Students will see changes only after approval and publication.';
+          status.textContent='Request saved in Review history. Students will see changes only after approval and publication.';
           ids.forEach((id,i)=>{
             const a=node('a','View request · '+result.requests[i].scope+' ↗');
             a.href='./#tower/request/'+encodeURIComponent(id);
             a.target='_blank';a.rel='noopener';
             list.append(a);
           });
-        } catch(error) {status.textContent=error.message+(direct()?' Refresh the team preview before retrying.':' Check Control Tower before retrying.');}
+        } catch(error) {status.textContent=error.message+(direct()?' Refresh the team preview before retrying.':' Check Review history before retrying.');}
         finally {busy=summary.disabled=q('[data-close]').disabled=false;send.disabled=false;}
       };
     } catch(error) { if(token===epoch)status.textContent=error.message; }

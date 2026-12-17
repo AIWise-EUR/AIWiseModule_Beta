@@ -23,7 +23,6 @@
   const areas = [
     ['home', 'Workspace', `${base}#home`],
     ['editor', 'Workspace editor', `${base}editor.html?mode=edit`, true],
-    ['tower', 'Control Tower', `${base}#tower`],
     ['beta', 'AI-Wise Preview', `${base}#beta`, true],
     ['published', 'Published ↗', 'https://aiwise-eur.github.io/AI-Wise/']
   ];

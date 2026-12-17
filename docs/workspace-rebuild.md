@@ -783,3 +783,22 @@ Do not deploy this draft alongside concurrent SQL work without reconciliation.
 
 Local checks passed in the disposable database and mocked Chrome. No live
 request, installation, approval, deployment or student publication.
+
+## 2026-12-17 — Editor final review integration
+
+Merged with development at a4d6618. Restore that frontend from
+backup/pre-integration-a4d6618 if required. Server rollback is documented
+in [Final review setup](../supabase/FINAL_REVIEW_SETUP.md).
+
+- Previous Studio links launch the editor. Old browser drafts open through
+  activity with their original storage keys. The paused map has no new entry.
+- Removed the Tower map and sidebar destination. Review history retains the
+  request list, exports and decisions. Publication history opens the release page.
+- Final review stages only the selected page after explicit approval. Site review
+  includes all approved changes. Admin publication requires completed checks.
+  Existing Submit for review remains the fallback until owner installation.
+- The live read showed both Dutch General chapters approved, no pending requests
+  and no Final review RPC yet. No production approvals or releases were made.
+- Chrome coverage uses dashboard, field-editor, chapter-options and arrangements.
+  Earlier browser scripts that drive standalone Studio pages or the Tower map
+  describe the retired navigation and are not part of this verification.

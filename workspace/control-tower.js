@@ -23,7 +23,7 @@
   const href = id => '#tower/request/' + id;
   const now = () => new Date().toISOString();
   const date = value => value ? new Date(value).toLocaleString(undefined, { dateStyle:'medium', timeStyle:'short' }) : 'Not submitted';
-  let shell, db, person = '', problem = '', dirty = false, cleanup = [], mapView = 'map', flow = 'submission', renderVersion = 0;
+  let shell, db, person = '', problem = '', dirty = false, cleanup = [], renderVersion = 0;
   const personKey = () => person.trim().toLocaleLowerCase();
   // Requests saved before the bachelor structure name their scope "aws1" or "ped".
   const studioScope = id => window.AIWiseCourseRegistry.scope(id) || id;
@@ -33,7 +33,7 @@
   const link = (text, url, primary = false) => `<a class="button${primary ? ' primary' : ''}" href="${url}">${esc(text)}</a>`;
   const note = text => `<p class="notice">${esc(text)}</p>`;
   const legacyContent = r => !r.shared && ['studio','common'].includes(r.route);
-  const statusLabel = r => legacyContent(r) ? 'Resubmit as a team request' : r.shared && r.status === 'pending' ? 'Awaiting approval' : r.shared && r.status === 'approved' ? (r.approvalResult?.no_op?'Already in Beta':'Applied to Beta') : statuses[r.status];
+  const statusLabel = r => legacyContent(r) ? 'Browser-only record' : r.shared && r.status === 'pending' ? 'Awaiting approval' : r.shared && r.status === 'approved' ? (r.approvalResult?.no_op?'Already in Beta':'Applied to Beta') : statuses[r.status];
   function studioLink(r) {
     const copy = r.commonSnapshot || r.contentSnapshot;
     const common = r.route === 'common';
@@ -42,7 +42,7 @@
     return '?lang=' + (copy.locale === 'nl' ? 'nl' : 'en') + route + (common ? '/' + copy.chapter : '/' + copy.course + '/' + copy.chapter);
   }
   function resubmitGuide(r) {
-    return '<p><strong>Resubmit as a team request</strong></p><p>This older request is saved only in this browser. Its previous approval does not apply content to Beta.</p><ol><li>Keep a copy of the submitted content shown here before replacing or discarding any Studio draft.</li><li>Open Studio, check your edits against the latest content, and use <strong>Send to Control Tower</strong>.</li><li>Open the new request with the <strong>Team</strong> badge and approve it.</li></ol>' + link(r.route === 'common' ? 'Open Common Studio' : 'Open Content Studio', studioLink(r), true);
+    return '<p><strong>Browser-only record</strong></p><p>Keep a copy of the text below. Open the editor, compare with the current page, then save and star your changes.</p>' + link('Open editor',studioLink(r),true);
   }
   function betaLink(r) {
     const copy = r.contentSnapshot;
@@ -102,21 +102,12 @@
   }
   function event(request, action, reason = '') { request.events.push({ at:now(), by:person, action, reason }); }
   function unread(r) { if(r.shared)return false; return r.status !== 'draft' && person && !Object.hasOwn(r.seenBy, personKey()); }
-  function counts(route) {
-    if (problem) return { pending:'—', fresh:'—', urgent:'—' };
-    const rows = db.requests.filter(r => r.route === route && r.status === 'pending');
-    return { pending:rows.length, fresh:person ? rows.filter(unread).length : '—', urgent:rows.filter(r => r.priority === 'urgent').length };
-  }
-  function countHtml(route) {
-    const n = counts(route);
-    return `<span class="ct-counts"><span><b>${n.pending}</b> Pending</span><span><b>${n.fresh}</b> New</span><span class="${Number(n.urgent) ? 'ct-urgent' : ''}"><b>${n.urgent}</b> Urgent</span></span>`;
-  }
   function chrome(body) {
     return `<div class="toolbar"><span>${esc(window.AIWiseSharedStudio.snapshot().error || (window.AIWiseSharedStudio.snapshot().loaded ? "Team submissions connected · " + window.AIWiseSharedStudio.snapshot().role : "Sign in to view team submissions."))}</span><button class="button" id="ct-refresh-shared" type="button">Refresh requests</button></div>${accountName() ? '' : `<div class="ct-local"><form id="ct-person-form"><label for="ct-person">Your name · local profile</label><div><input id="ct-person" maxlength="80" value="${esc(person)}" placeholder="Enter your name" required><button class="button" type="submit">Set name</button></div></form></div>`}<p id="ct-message" class="ct-message" role="alert" tabindex="-1">${esc(problem)}</p>${body}`;
   }
   // Page explanations live in the heading's help note; the request context stays as a short lead line.
-  const pageHelp = {'Control Tower': 'Follow requests between workspaces, review the exact request, and record a decision.'};
-  const localHelp = '<p>Team submissions are shared with active members. Administrators can approve and apply Content Studio and Common Studio chapters to Beta. Existing browser-local requests remain separate and cannot publish content. Those older prototype requests record your account name; a local profile name is asked for only when the account has none.</p>';
+  const pageHelp = {'Review history': 'Inspect previous approvals and resolve outstanding requests.'};
+  const localHelp = '<p>Use the editor for new changes. Browser-only records stay on this device.</p>';
   function show(title, context, body) {
     shell('tower', title, (pageHelp[title] ? `<p>${esc(pageHelp[title])}</p>` : '') + localHelp, (context ? `<p class="room-lead">${esc(context)}</p>` : '') + chrome(body), false);
     document.getElementById('ct-refresh-shared').onclick = () => { if(!dirty || confirm('Discard unsaved review text and refresh?')) refresh(); };
@@ -131,73 +122,10 @@
     });
   }
   function refresh() { return render(location.hash.slice('#tower'.length).replace(/^\//, ''), shell); }
-  function selectedRoutes() { return flow === 'revision' ? ['rev-profiler','rev-studio','rev-common'] : ['profiler','studio','common','release']; }
-  function mapMarkup(selected) {
-    const lanes = { profiler:{path:'M215 100 C345 100 365 295 490 295',x:28,y:17}, studio:{path:'M215 300 H490',x:29,y:46}, common:{path:'M215 500 C345 500 365 305 490 305',x:28,y:74}, release:{path:'M835 300 H1050',x:75,y:46} };
-    const roads = selectedRoutes().map(id => {
-      const lane = lanes[routes[id].lane], n = counts(id), active = Number(n.pending) > 0;
-      return `<a href="#tower/${id}" data-road="${id}" aria-label="${esc(label(id))}: ${n.pending} pending, ${n.fresh} new, ${n.urgent} urgent"><path class="ct-road-hit" d="${lane.path}"/><path class="ct-road ${active ? 'has-requests' : ''} ${id === selected ? 'selected' : ''}" d="${lane.path}"/><path class="ct-road-center" d="${lane.path}"/></a>`;
-    }).join('');
-    const labels = selectedRoutes().map(id => {
-      const lane = lanes[routes[id].lane];
-      return `<a class="ct-lane-label ${id === selected ? 'selected' : ''}" style="left:${lane.x}%;top:${lane.y}%" href="#tower/${id}" data-road="${id}"><span>${esc(label(id))}</span>${countHtml(id)}</a>`;
-    }).join('');
-    const building = (name, icon, pos, route, subtitle) => `<a class="ct-building ${pos}" href="${route}"><svg viewBox="0 0 ${icon==='tower-building'?'180 240':icon==='beta-screen'||icon==='published-product'?'270 200':'240 180'}" aria-hidden="true"><use href="#${icon}"/></svg><strong>${name}</strong><span>${subtitle}</span></a>`;
-    return `<div class="ct-map-wrap"><div id="ct-map" class="map-container ct-map-scroll" role="region" aria-label="Request routes. Scroll horizontally on narrow screens." tabindex="0"><div class="ct-campus"><div class="ct-product-zone"><span>Review &amp; Release</span></div><svg class="ct-roads" viewBox="0 0 1200 600" preserveAspectRatio="none"><path class="ct-shared-road" d="M490 300 H835"/>${roads}</svg>${labels}${building('Course Profiler Manager','profiler-building','ct-profiler','#tower/'+(flow==='revision'?'rev-profiler':'profiler'),'Course packages')}${building('Content Studio','studio-building','ct-studio','#tower/'+(flow==='revision'?'rev-studio':'studio'),'Course Orientation')}${building('Common Studio','studio-building','ct-common','#tower/'+(flow==='revision'?'rev-common':'common'),'Shared content')}${building('Control Tower','tower-building','ct-tower','#tower/all','All requests')}${building('AI-Wise Preview','beta-screen','ct-beta','#beta','Preview & feedback')}${building('Published','published-product','ct-published','https://aiwise-eur.github.io/AI-Wise/','Student site ↗')}</div></div><aside id="ct-road-popup" class="ct-road-popup" hidden aria-label="Route summary"></aside></div>`;
-  }
-  function overview(selected) {
-    return `<div class="ct-overview"><div class="toolbar"><div class="view-switch" role="group" aria-label="Control Tower view"><button id="ct-map-button" type="button" aria-pressed="${mapView==='map'}">▦ Map</button><button id="ct-list-button" type="button" aria-pressed="${mapView==='list'}">☷ List</button></div><div class="view-switch" role="group" aria-label="Request direction"><button id="ct-submissions" type="button" aria-pressed="${flow==='submission'}">Submissions &amp; release</button><button id="ct-revisions" type="button" aria-pressed="${flow==='revision'}">Revision requests</button></div></div>${mapMarkup(selected)}<div id="ct-route-list" class="cards">${selectedRoutes().map(id => `<a class="card link" href="#tower/${id}"><h3>${esc(label(id))}</h3>${countHtml(id)}<span class="arrow">View requests →</span></a>`).join('')}</div><p class="ct-caption">Counts cover requests awaiting a decision. New means unopened by the named local reviewer. New and Urgent can overlap. Hover or focus a road to preview; click to open its requests.</p></div>`;
-  }
-  function wireMap(selected) {
-    let closeTimer;
-    const popup = document.getElementById('ct-road-popup');
-    const close = () => { clearTimeout(closeTimer); window.AIWiseMotion.hide(popup); };
-    const keep = () => { clearTimeout(closeTimer); if (popup.classList.contains('aw-leaving')) window.AIWiseMotion.show(popup); };
-    const later = () => { clearTimeout(closeTimer); closeTimer = setTimeout(close, 240); };
-    function preview(anchor) {
-      keep(); const id = anchor.dataset.road;
-      const rows = db.requests.filter(r => r.route === id && r.status === 'pending').sort((a,b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0,3);
-      popup.innerHTML = `<button class="ct-popup-close" type="button" aria-label="Close route preview">×</button><h3>${esc(label(id))}</h3>${countHtml(id)}<ul>${rows.map(r => `<li><strong>${esc(r.title)}</strong><span>${esc(r.target)} · ${esc(r.version)}</span><small>${esc(date(r.submittedAt))}${unread(r)?' · New':''}${r.priority==='urgent'?' · Urgent':''}</small></li>`).join('') || '<li>No pending requests.</li>'}</ul>${link('View requests','#tower/'+id)}`;
-      window.AIWiseMotion.show(popup);
-      const wrap = document.querySelector('.ct-map-wrap').getBoundingClientRect(), box = anchor.getBoundingClientRect();
-      const width = Math.min(340, wrap.width - 24);
-      popup.style.width = width + 'px';
-      popup.style.left = Math.max(12, Math.min(box.left-wrap.left, wrap.width-width-12)) + 'px';
-      popup.style.top = Math.max(12, Math.min(box.bottom-wrap.top+6, wrap.height-popup.offsetHeight-12)) + 'px';
-      popup.querySelector('button').addEventListener('click', close);
-      popup.querySelector('a').addEventListener('click', () => { close(); if(location.hash==='#tower/'+id)document.querySelector('.ct-queue').scrollIntoView({block:'start'}); });
-    }
-    document.querySelectorAll('[data-road]').forEach(a => {
-      a.addEventListener('mouseenter', () => preview(a)); a.addEventListener('mouseleave', later);
-      a.addEventListener('focus', () => preview(a)); a.addEventListener('blur', e => { if (!popup.contains(e.relatedTarget)) later(); });
-      a.addEventListener('click', () => { close(); if(location.hash===a.getAttribute('href'))document.querySelector('.ct-queue').scrollIntoView({block:'start'}); });
-    });
-    popup.addEventListener('mouseenter', keep); popup.addEventListener('mouseleave', later);
-    popup.addEventListener('focusin', keep); popup.addEventListener('focusout', e => { if (!popup.contains(e.relatedTarget)) later(); });
-    const escapePopup = e => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', escapePopup);
-    document.getElementById('ct-map').addEventListener('scroll', close);
-    cleanup.push(() => { clearTimeout(closeTimer); window.AIWiseMotion.cancel(popup); document.removeEventListener('keydown', escapePopup); });
-    function setView(view) {
-      mapView = view; close();
-      document.querySelector('.ct-map-wrap').hidden = view !== 'map';
-      document.getElementById('ct-route-list').hidden = view !== 'list';
-      window.AIWiseMotion.enter(document.querySelector(view === 'map' ? '.ct-map-wrap' : '#ct-route-list'));
-      document.getElementById('ct-map-button').setAttribute('aria-pressed', String(view==='map'));
-      document.getElementById('ct-list-button').setAttribute('aria-pressed', String(view==='list'));
-    }
-    setView(mapView);
-    document.getElementById('ct-map-button').onclick = () => setView('map');
-    document.getElementById('ct-list-button').onclick = () => setView('list');
-    const setFlow = value => { flow=value; if(location.hash==='#tower')refresh();else location.hash='#tower'; };
-    document.getElementById('ct-submissions').onclick = () => setFlow('submission');
-    document.getElementById('ct-revisions').onclick = () => setFlow('revision');
-  }
   function list(selected) {
-    if (routes[selected]) flow = routes[selected].type === 'revision' ? 'revision' : 'submission';
-    show('Control Tower', '', overview(selected) +
-      `<section class="ct-queue" aria-labelledby="ct-queue-title"><div class="ct-queue-head"><h2 id="ct-queue-title">${selected==='all'?'All requests':esc(label(selected))}</h2><div class="toolbar">${link('All requests','#tower/all')}${link('New request','#tower/new/'+(selected==='all'?selectedRoutes()[0]:selected),true)}<button class="button" id="ct-export" type="button">Export records</button></div></div><div class="ct-filters"><label>Find a request<input type="search" id="ct-search" placeholder="Title, item, or requestor"></label><label>Status<select id="ct-status"><option value="all">All statuses</option>${Object.entries(statuses).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></label><label>Attention<select id="ct-attention"><option value="all">All requests</option><option value="new">New to me</option><option value="urgent">Urgent</option></select></label></div><div id="ct-rows" aria-live="polite"></div></section>`);
-    wireMap(selected);
+    show('Review history', '',
+      `<section class="ct-queue" aria-labelledby="ct-queue-title"><div class="ct-queue-head"><h2 id="ct-queue-title">${selected==='all'?'All requests':esc(label(selected))}</h2><div class="toolbar">${link('All requests','#tower/all')}<button class="button" id="ct-export" type="button">Export records</button></div></div><div class="ct-filters"><label>Find a request<input type="search" id="ct-search" placeholder="Title, item, or requestor"></label><label>Status<select id="ct-status"><option value="all">All statuses</option>${Object.entries(statuses).map(([key,name])=>`<option value="${key}">${name}</option>`).join('')}</select></label><label>Attention<select id="ct-attention"><option value="all">All requests</option><option value="new">New to me</option><option value="urgent">Urgent</option></select></label></div><div id="ct-rows" aria-live="polite"></div></section>`);
+
     const draw = () => {
       const search = document.getElementById('ct-search').value.toLocaleLowerCase(), status=document.getElementById('ct-status').value, attention=document.getElementById('ct-attention').value;
       const rows = db.requests.filter(r => (selected==='all'||r.route===selected) && (status==='all'||r.status===status) && (attention==='all'||attention==='new'&&unread(r)||attention==='urgent'&&r.priority==='urgent') && [r.title,r.target,r.author.name].join(' ').toLocaleLowerCase().includes(search)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
@@ -278,7 +206,7 @@
       try {update(request.id,request.rev,r=>{r.seenBy={...r.seenBy,[personKey()]:now()};});request=db.requests.find(r=>r.id===id);}catch(error){problem=error.message;}
     }
     const parent=db.requests.find(r=>r.id===request.parentId),child=db.requests.find(r=>r.parentId===id);
-    const controls=legacyContent(request) ? '' : request.shared ? (request.status==='revision'?link(request.contentSnapshot.course === 'common' ? 'Open Common Studio' : 'Open Content Studio', '?lang='+(request.contentSnapshot.locale||'en')+(request.contentSnapshot.course === 'common' ? '#common/' + request.contentSnapshot.chapter : '#studio/'+studioScope(request.contentSnapshot.course)+'/'+request.contentSnapshot.chapter),true):'') : request.status==='draft'?link('Edit draft','#tower/edit/'+id,true):request.status==='revision'?(child?link('Open resubmission',href(child.id),true):link('Revise and resubmit','#tower/resubmit/'+id,true)):'';
+    const controls=legacyContent(request) ? '' : request.shared ? (request.status==='revision'?link('Open editor', '?lang='+(request.contentSnapshot.locale||'en')+(request.contentSnapshot.course === 'common' ? '#common/' + request.contentSnapshot.chapter : '#studio/'+studioScope(request.contentSnapshot.course)+'/'+request.contentSnapshot.chapter),true):'') : request.status==='draft'?link('Edit draft','#tower/edit/'+id,true):request.status==='revision'?(child?link('Open resubmission',href(child.id),true):link('Revise and resubmit','#tower/resubmit/'+id,true)):'';
     const history=request.events.map(e=>`<li><div><strong>${esc(e.action)}</strong><span>${esc(e.by)} · ${esc(date(e.at))}</span></div>${e.reason?`<p class="ct-preserve">${esc(e.reason)}</p>`:''}</li>`).join('');
     const fields=[['Target item / course',request.target],['Exact version',request.version],['Target reference',request.targetRef],['Request details',request.details],['Expected outcome',request.outcome],...extras[request.type].map(([key,title])=>[title,request[key]]),['References',request.references],...(request.priority==='urgent'?[['Urgency reason',request.urgentReason]]:[]),...(request.parentId?[['Response to previous review',request.response]]:[])];
     show(request.title||'Untitled draft',label(request.route)+' · '+types[request.type],
@@ -416,14 +344,14 @@
     dispose();shell=shellFunction;problem='';
     const version=renderVersion;
     if(part==='release'||part==='new/release'){cleanup.push(window.AIWisePublishedRelease.render(shell));return;}
-    shell('tower','Control Tower','', '<p role="status">Loading requests…</p>',false);
+    shell('tower','Review history','', '<p role="status">Loading requests…</p>',false);
     const shared=await window.AIWiseSharedStudio.refresh();
     if(version!==renderVersion)return;
     try {person=accountName()||localStorage.getItem(PERSON)||'';db=read();}catch(error){problem=error.message||'Browser storage is unavailable.';db={schema:1,requests:[]};}
     db.requests.push(...shared.rows);
     const [view='',id='']=part.split('/');
     if(view==='request'){detail(id);return;}
-    if(view==='new'&&routes[id]){form(id);return;}
+    if(view==='new'){location.replace('editor.html?mode=edit');return;}
     if(['edit','resubmit'].includes(view)){
       const r=db.requests.find(item=>item.id===id);
       if(r&&view==='edit'&&r.status==='draft'){form(r.route,r);return;}
@@ -435,7 +363,7 @@
     }
     list(routes[view]?view:'all');
   }
-  window.AIWiseAuth.subscribe(state=>{ if(!location.hash.startsWith('#tower') || !shell)return; if(state.status==='member'){refresh();return;} dispose(); db={schema:1,requests:[]};person='';show('Control Tower','',note('Sign in with an approved team account to view shared requests.')+link('Open requests','#tower/all')); });
+  window.AIWiseAuth.subscribe(state=>{ if(!location.hash.startsWith('#tower') || !shell)return; if(state.status==='member'){refresh();return;} dispose(); db={schema:1,requests:[]};person='';show('Review history','',note('Sign in with an approved team account to view shared requests.')+link('Open requests','#tower/all')); });
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   window.addEventListener('storage',e=>{if(e.key===KEY&&location.hash.startsWith('#tower')){
     if(dirty)fail(Error('Records changed in another tab. Your unsaved text is still here; reload before saving.'));

@@ -9,12 +9,14 @@ function fixture(role='admin',hash='#team',respond=()=>({data:{members:[],total:
  Object.defineProperty(dom.HTMLSelectElement.prototype,'value',{configurable:true,get(){return this._selectedValue||this.querySelector('option')?.value;},set(v){this._selectedValue=v;}});
  let state={status:'member',role,user:{id:'admin-id'},message:'Ready'};
  const subscribers=[],events={},calls=[],renders=[];
- const location={hash,pathname:'/workspace/',search:''};
+ const location={hash,pathname:'/workspace/',search:'',href:'https://example.test/workspace/?lang=nl',replace(url){renders.push(new URL(url,this.href));}};
  const window={document,location,matchMedia:()=>({matches:false}),scrollTo(){},addEventListener:(name,fn)=>{events[name]=fn;},
   AIWiseAuth:{snapshot:()=>state,subscribe:fn=>{subscribers.push(fn);fn(state);},refresh:async()=>{}},
   AIWiseBackend:{getClient:async()=>({rpc:(name,args)=>({abortSignal:()=>{calls.push({name,args});return Promise.resolve(respond(name,args));}})})},
   AIWiseMotion:{enter(){},show(n){n.hidden=false;},hide(n){n.hidden=true;}},AIWiseSidebar:{markCurrent(){},close(){}},
   AIWiseOverview:{setHome(){},open(){}},AIWiseCourses:{ready:Promise.resolve(),canLeave:()=>true,dispose(){},cards:()=>'',render:()=>renders.push('courses')},
+  AIWiseLanguage:{current:()=>'nl'},
+  AIWiseCourseRegistry:{scope:id=>id==='aws1'?'psychology':id,coursesOf:id=>[{id:id+'.first'}]},
   AIWiseChapterForm:{canLeave:()=>true,dispose(){},supports:()=>true,render:()=>renders.push('studio')},
   AIWiseControlTower:{canLeave:()=>true,dispose(){},render:()=>renders.push('tower')},
   AIWiseBetaReview:{canLeave:()=>true,dispose(){},open:()=>renders.push('beta')},
@@ -32,9 +34,9 @@ test('member deep links cannot render administrator areas; Beta preview remains 
  assert.deepEqual(f.calls,[]);assert.deepEqual(f.renders,[]);
  await f.route('#beta/c1');assert.deepEqual(f.renders,['beta']);
 });
-test('admin retains dashboard and Studio; team loads only through guarded RPC',async()=>{
+test('admin retains dashboard and editor; team loads only through guarded RPC',async()=>{
  const f=fixture('admin','#home');await tick();assert.equal(f.document.getElementById('home').hidden,false);
- await f.route('#studio/aws1');assert.deepEqual(f.renders,['studio']);
+ await f.route('#studio/aws1');assert.equal(f.renders[0].searchParams.get('course'),'psychology.first');
  await f.route('#team');assert.equal(f.calls[0].name,'workspace_list_team');assert.match(f.document.getElementById('room').textContent,/Team management/);
 });
 test('role downgrade and sign-out clear administrator screens without a navigation escape',async()=>{
@@ -99,21 +101,21 @@ test('Shared Studio refuses a normal member before querying submissions',async()
 
 test('template deep links preserve the slot identity instead of depending on item order',async()=>{
  const f=fixture('admin','#home');await tick();
- const opened=[];f.window.AIWiseChapterForm.render=(...args)=>opened.push(args.slice(1));
+ const opened=f.renders;
  await f.route('#studio/psychology/c3/c3.template_compare.md');
  await f.route('#studio/psychology/c3/c3.template_compare.xml');
- assert.deepEqual(opened,[['psychology','c3','c3.template_compare.md'],['psychology','c3','c3.template_compare.xml']]);
+ assert.deepEqual(opened.map(url=>url.searchParams.get('slot')),['c3.template_compare.md','c3.template_compare.xml']);
  await f.route('#studio/psychology/c2/c3.template_compare.md');
  assert.equal(opened.length,2);
 });
 
 test('structured examples keep their bachelor and slot when opened from Workspace editor',async()=>{
  const f=fixture('admin','#home');await tick();
- const opened=[];f.window.AIWiseChapterForm.render=(...args)=>opened.push(args.slice(1));
+ const opened=f.renders;
  for(const slot of ['c2.examples','c2.sat_example','c3.amd_example','c3.full_example']){
   const chapter=slot.slice(0,2);
   await f.route('#studio/dpas/'+chapter+'/'+slot);
-  assert.deepEqual(opened.at(-1),['dpas',chapter,slot]);
+  assert.deepEqual(['course','page','slot','lang'].map(key=>opened.at(-1).searchParams.get(key)),['dpas.first',chapter,slot,'nl']);
  }
  await f.route('#studio/dpas/c3/c2.examples');
  assert.equal(opened.length,4);

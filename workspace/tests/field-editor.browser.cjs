@@ -41,7 +41,9 @@ const server=http.createServer((req,res)=>{
        window.staged=args.p;
        return chain({ids:['fixture']});
       }
-      if(name==='workspace_beta_review_context')return chain({fingerprint:'fixture',changes:[],checks:[],current_content:[]});
+      const item={course:'common',locale:'en',chapter:'c1',key:'c1.block-0',kind:'changed',before:'Before',after:'After'};
+      if(name==='workspace_check_beta_draft_item'){window.reviewed=args.p_reviewed;return chain(null);}
+      if(name==='workspace_beta_review_context')return chain({fingerprint:'fixture',changes:[item],checks:window.reviewed?[{...item,reviewed:true}]:[],current_content:[]});
       if(name==='workspace_editor_review')return chain({editor_review:1});
       if(name==='workspace_wording_closing')return chain({admin:localStorage.getItem('test-role')!=='member'});
       if(name==='workspace_studio_capabilities')return chain({blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1});
@@ -171,10 +173,21 @@ const server=http.createServer((req,res)=>{
   await page.locator('#review-link',{hasText:'Final review'}).click();
   await page.waitForSelector('#editor-review textarea');
   assert.equal(await page.evaluate(()=>window.staged),undefined);
+  await page.click('#editor-review details summary');
+  assert.match(await page.innerText('#editor-review details'),/Before[\s\S]*After/);
   await page.fill('#editor-review textarea','Check the wording');
   await page.click('#editor-review [data-submit]');
   assert.equal(await page.evaluate(()=>window.staged.fingerprint),'fixture');
-  await page.frameLocator('#site-review iframe').locator('[data-preview-checklist] [data-check-summary]').waitFor({state:'attached'});
+  const preview=page.frameLocator('#site-review iframe');
+  const checks=preview.locator('[data-preview-checklist]');
+  await checks.locator('[data-check-summary]').filter({hasText:'0 of 1'}).waitFor();
+  const publish=preview.locator('.br-top a[href*="current?publish=1"]');
+  assert.equal(await publish.isVisible(),false);
+  await checks.locator('.beta-change-row summary').first().click();
+  await checks.locator('[data-check-item]').click();
+  await checks.locator('[data-check-summary]').filter({hasText:'1 of 1'}).waitFor();
+  assert.equal(await publish.isVisible(),true);
+  assert.ok((await publish.getAttribute('href')).includes('reviewed=fixture'));
   await page.click('#site-review [data-return]');
   await page.locator('#site-review').waitFor({state:'hidden'});
   // Decision 44: a team member who is not an administrator opens the panel, edits and saves a draft.

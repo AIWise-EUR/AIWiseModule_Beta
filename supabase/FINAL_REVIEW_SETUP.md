@@ -1,7 +1,7 @@
 # Final review in the editor
 
-Draft for coordination with the owner and Claude. Do not install until the
-concurrent approval and release changes have been compared.
+Compatible with the first Dutch approval update in EDITOR_REVIEW_SETUP.sql.
+The General C2 and C3 copies already approved remain intact.
 
 Requires EDITOR_REVIEW_SETUP.sql and the existing aiwise-release worker.
 After taking a database backup, the owner can run FINAL_REVIEW_SETUP.sql as

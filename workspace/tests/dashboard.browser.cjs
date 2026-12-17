@@ -41,8 +41,8 @@ const server=http.createServer((req,res)=>{
   assert.ok(await page.evaluate(()=>document.querySelector('.dash-hero img').naturalWidth>0));
   assert.ok(await page.isHidden('#home .campus'));
   assert.equal(await page.locator('#home a:is([href="#beta"],[href="https://aiwise-eur.github.io/AI-Wise/"]):visible').count(),0);
-  assert.ok(await page.isVisible('.dash-tools a[href="#tower"]'));
-  assert.ok(await page.isVisible('.dash-tools a[href="#tower/release"]'));
+  assert.ok(await page.isVisible('.dash-tools a[href="#tower/all"]'));
+  assert.ok(await page.isVisible('.dash-tools a[href="#beta/current?publish=1"]'));
   for(const width of [1360,768,390,320]){
    await page.setViewportSize({width,height:970});
    if(process.env.HOME_SHOTS)await page.screenshot({path:process.env.HOME_SHOTS+'/dashboard-'+width+'.png',fullPage:width===1360});
@@ -59,6 +59,14 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.getAttribute('#room .course-campus .studio','href'),href);
   await page.click('#course-list-view');
   assert.equal(await page.getByRole('link',{name:'Open editor',exact:true}).getAttribute('href'),href);
+  await page.evaluate(()=>location.hash='#tower/all');
+  await page.waitForSelector('#ct-rows');
+  assert.equal(await page.locator('#ct-map,.sidebar-area[data-area-row="tower"]').count(),0);
+  await page.goto(origin+'/workspace/?lang=nl#studio/psychology/c3/c3.template_compare.xml');
+  await page.waitForURL(/editor.html.*slot=c3.template_compare.xml/);
+  const target=new URL(page.url());
+  assert.equal(target.searchParams.get('lang'),'nl');
+  assert.equal(target.searchParams.get('course'),'psychology.aws1');
   await page.close();
  }
  assert.deepEqual(errors,[]);

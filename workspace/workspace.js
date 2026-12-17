@@ -7,14 +7,9 @@
     manager: {name: 'Course Profiler Manager', icon: 'profiler-building', note: 'Development team workspace for reviewing teacher profiles and preparing course packages.', action: 'Enter Manager'},
     studio: {name: 'Content Studio', icon: 'studio-building', note: 'Shape the Course Specific content within AI Orientation.', action: 'Enter Content Studio'},
     common: {name: 'Common Studio', icon: 'studio-building', note: 'Shape AI-Wise Common content shared across courses.', action: 'Enter Common Studio'},
-    tower: {name: 'Control Tower', icon: 'tower-building', note: 'Review packages and record decisions between areas.', action: 'Open submissions'},
+    tower: {name: 'Review history', icon: 'tower-building', note: 'Review packages and record decisions between areas.', action: 'Open submissions'},
     beta: {name: 'AI-Wise Preview', icon: 'beta-screen', note: 'Explore Common and Course Specific working versions.', action: 'Enter Preview'},
     published: {name: 'AI-Wise Published', icon: 'published-product', note: 'Open the live AI-Wise module used by students.', action: 'Open student site'}
-  };
-  const items = {
-    c1: {name: 'C1 · What is GenAI?', area: 'Common', url: '../common/aiwise-c1-final.html'},
-    c2: {name: 'C2 · GenAI and human cognition', area: 'Common', url: '../common/aiwise-c2-final.html'},
-    c3: {name: 'C3 · How to engage with GenAI', area: 'Common', url: '../common/aiwise-c3-final.html'},
   };
   const activityPages = [
     ['Exploring a topic','exploring-topic.html'], ['Formulating a research question','research-question.html'],
@@ -84,14 +79,14 @@
   function renderManager(part) {
     if (part === 'prompts' || part === 'activities') { renderProfiler(part); return; }
     if (part) { renderNotFound(); return; }
-    shell('manager','Course Profiler Manager',hint(areas.manager.note,'The teacher uses Course Profiler to express course goals and context. The development team reviews and refines that output here. Control Tower handles approval and transfer between areas.','Profile intake and package preparation are not connected yet. Shared teacher submissions, managed versions, and package assembly will be added after their workflow is defined.'),
+    shell('manager','Course Profiler Manager',hint(areas.manager.note,'The teacher uses Course Profiler to express course goals and context. The development team reviews and refines that output here. Review history handles approval and transfer between areas.','Profile intake and package preparation are not connected yet. Shared teacher submissions, managed versions, and package assembly will be added after their workflow is defined.'),
       '<div class="toolbar">'+button('Open Course Profiler','course-profiler/',true)+'</div>'+
       '<div class="cards">'+
       card('Teacher course profile','Open the existing course design tool. Profiles currently stay in this browser.','course-profiler/','Open Course Profiler','Teacher tool')+
       card('Academic Writing Skills I · Preset Prompts','Inspect the current course and activity prompts.','#manager/prompts','Read prompts','Available')+
       card('Academic Writing Skills I · AI Activities','Inspect the current activity pages and prompt connections.','#manager/activities','View activities','Available')+
       '</div><h2 class="section-label">Courses</h2><div class="cards">'+window.AIWiseCourses.cards('manager')+'</div>'+
-      '<div class="toolbar">'+button('View package requests in Control Tower','#tower/profiler')+'</div>');
+      '<div class="toolbar">'+button('View package requests in Review history','#tower/profiler')+'</div>');
   }
   function setupPrompts() {
     const source = window.AIWISE_PRESETS;
@@ -117,31 +112,40 @@
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
   }
-  function renderStudio(part) {
-    const [courseId, chapter = 'c2', itemIndex = '0', extra] = part.split('/');
-    const structured = {c2:['c2.examples','c2.sat_example'], c3:['c3.template_compare.md','c3.template_compare.xml','c3.amd_example','c3.full_example']};
-    if (window.AIWiseChapterForm.supports(courseId) && Object.hasOwn(structured,chapter) && structured[chapter].includes(itemIndex) && !extra) { window.AIWiseChapterForm.render(shell, courseId, chapter, itemIndex); return; }
-    if (window.AIWiseChapterForm.supports(courseId) && ['c2','c3'].includes(chapter) && /^\d+$/.test(itemIndex) && Number.isSafeInteger(Number(itemIndex)) && !extra) { window.AIWiseChapterForm.render(shell, courseId, chapter, Number(itemIndex)); return; }
-    if (part) { renderNotFound(); return; }
-    // One editor per bachelor: its examples are shown in every course of that bachelor.
-    const registry = window.AIWiseCourseRegistry;
-    const studioCards = () => registry.bachelors().map(b => '<section class="card"><h2>'+escape(b.name)+'</h2><p>These courses share the bachelor’s examples. Editing one updates them all.</p><div class="toolbar">'+registry.coursesOf(b.id).map(c=>'<a class="button" href="#studio/'+b.id+'">'+escape(c.name)+'</a>').join('')+'</div></section>').join('');
-    shell('studio','Content Studio',hint(areas.studio.note,'Edit C2 and C3 examples shared by courses in the same bachelor.'),window.AIWiseCourses.refreshToolbar()+'<div id="studio-courses" class="cards">'+studioCards()+'</div>'+window.AIWiseCourses.addCard());
-    window.AIWiseCourses.mountRefresh(()=>{document.getElementById('studio-courses').innerHTML=studioCards();});
-  }
-
-  function renderCommon(part) {
-    if (part) {
-      const heading = /^(c2)\/labels\/(thinking|typing|processing)$/.exec(part);
-      if (heading) { window.AIWiseChapterForm.render(shell, 'common', heading[1], 0, heading[2]); return; }
-      const [chapter, index = '0', extra] = part.split('/');
-      if (['c1','c2','c3','map'].includes(chapter) && /^\d+$/.test(index) && Number.isSafeInteger(Number(index)) && !extra) { window.AIWiseChapterForm.render(shell, 'common', chapter, Number(index)); return; }
-      renderNotFound(); return;
+  // Historical links must never write a draft or silently open another bachelor.
+  function openChapter(area,part) {
+    if(!part){location.replace('editor.html?mode=edit');return;}
+    const common=area==='common', parts=part.split('/');
+    const registry=window.AIWiseCourseRegistry;
+    const scope=common?'common':registry.scope(parts.shift());
+    const [chapter=common?'c1':'c2',item='0',label,...extra]=parts;
+    const heading=common && chapter==='c2' && item==='labels' && ['thinking','typing','processing'].includes(label);
+    const slots={c2:['c2.examples','c2.sat_example'],c3:['c3.template_compare.md','c3.template_compare.xml','c3.amd_example','c3.full_example']};
+    const slot=!common && slots[chapter]?.includes?.(item);
+    const numeric=/^\d+$/.test(item)&&Number.isSafeInteger(Number(item));
+    if(!scope || !(common?['c1','c2','c3','map']:['c2','c3']).includes(chapter) ||
+       extra.length || (label!==undefined&&!heading) || !(numeric||slot||heading))return renderNotFound();
+    const lang=window.AIWiseLanguage.current();
+    const url=new URL('editor.html',location.href);
+    if(new URL(location.href).searchParams.get('recover')==='1'){
+      const key=window.AIWiseLanguage.draftKey(scope,chapter,lang);
+      if(window.localStorage.getItem(key)!==null){
+        window.AIWiseChapterForm.render(shell,scope,chapter,slot?item:Number(item)||0,heading?label:null);
+        return;
+      }
     }
-    shell('common','Common Studio',hint(areas.common.note,'Edit the shared C1–C3 content in the module preview. Course examples remain read-only. Save a chapter draft, then send a copy to Control Tower for review. Drafts stay in this browser. Submitted copies are shared with the team; administrator approval applies them to Beta.'),
-      '<h2 class="section-label">Shared content</h2><div class="cards">'+
-      ['c1','c2','c3'].map(id=>card(items[id].name,'Preview and edit shared AI Orientation content.','#common/'+id,'Open editor')).join('')+
-      '</div><div class="toolbar">'+button('View Common Studio requests','#tower/common')+'</div>',false);
+    if(chapter==='map')return renderNotFound();
+    url.searchParams.set('mode','edit');
+    url.searchParams.set('launch','1');
+    url.searchParams.set('page',chapter);
+    url.searchParams.set('lang',lang);
+    if(!common){
+      const course=registry.coursesOf(scope)[0];
+      if(!course)return renderNotFound();
+      url.searchParams.set('course',course.id);
+    }
+    if(slot)url.searchParams.set('slot',item);
+    location.replace(url.href);
   }
   function renderBeta(part) { window.AIWiseBetaSpace.render(shell,part); }
   function renderTower(part) {
@@ -212,9 +216,8 @@
       else if(area==='setup')window.AIWiseSetupStatus?.render(shell); // absent on a page cached before this screen existed
       else if(area==='profiler')renderProfiler(part);
       else if(area==='manager')renderManager(part);
-      else if(area==='studio')renderStudio(part);
+      else if(area==='studio'||area==='common')openChapter(area,part);
       else if(area==='courses')window.AIWiseCourses.render(part, shell);
-      else if(area==='common')renderCommon(part);
       else if(area==='tower')renderTower(part);
       else if(area==='published')renderPublished();
       else if(area==='records')renderRecords(part);

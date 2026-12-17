@@ -1,4 +1,13 @@
-# AI-Wise workspace navigation prototype
+# AI-Wise Workspace
+
+Open the editor to change text, navigation and examples. Save and star the
+variation, then use Final review as an administrator. Approve for preview
+updates team Beta. Review the site-wide checklist before Publish to students.
+Until [final review setup](../supabase/FINAL_REVIEW_SETUP.md), use Submit for
+review and Review history. Earlier browser drafts are listed under activity.
+
+The dated implementation notes below describe earlier versions. The current
+routing and backup record is in [Workspace rebuild](../docs/workspace-rebuild.md).
 
 The repository root opens this workspace. The existing Beta module remains available at `../common/lobby.html`.
 

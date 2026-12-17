@@ -52,11 +52,10 @@
     const campus = document.querySelector('#home .campus').cloneNode(true);
     campus.classList.add('course-campus');
     // An older cached home may still contain the retired destinations.
-    campus.querySelectorAll('.profiler-manager,.common-studio').forEach(node => node.remove());
+    campus.querySelectorAll('.profiler-manager,.common-studio,.tower,.approval-gate').forEach(node => node.remove());
     campus.querySelector('.studio strong').textContent = 'Workspace editor';
     const targets = {
       studio: {href: canEdit(course) ? editorHref(course.id) : '', note: canEdit(course) ? `${course.short_name} · Chapters & examples` : 'Course editor not connected'},
-      tower: {href:'', note:'Course request view not connected'},
       beta: {href:course.connected ? `#beta/${course.id}` : '', note:course.connected ? `${course.short_name} · Working version` : 'Course preview not connected'},
       published: {href:course.connected ? 'https://aiwise-eur.github.io/AI-Wise/' : '', note:course.connected ? `${course.short_name} · Student site ↗` : 'Course release not connected'}
     };
@@ -72,10 +71,6 @@
         node.replaceWith(placeholder);
       }
     }
-    // The existing student link is not an approval or release action for this course.
-    const gate = campus.querySelector('.approval-gate');
-    const gateNote = document.createElement('div'); gateNote.className = gate.className + ' course-unavailable';
-    gateNote.innerHTML = gate.innerHTML; gateNote.setAttribute('aria-label','Approval and release are not connected'); gate.replaceWith(gateNote);
     return `<div id="course-map" class="map-container" role="region" aria-label="${esc(course.short_name)} course workspaces. Scroll horizontally on small screens." tabindex="0">${campus.outerHTML}</div>`;
   }
   function wireCourseViews() {
