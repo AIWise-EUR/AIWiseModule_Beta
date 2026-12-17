@@ -854,4 +854,8 @@ Treat a failed or skipped check as unresolved before merging.
 
 Log 2026-12-17 — Added the Editor workflow, partial save and retry checks,
 late responses across languages, and a database check that an old request
-cannot replace a newer revision. No schema or application changes.
+cannot replace a newer revision. No schema changes.
+
+Log 2026-12-17 — Linux Chromium reported horizontal overflow in the Editor
+toolbar during mobile recovery at 390 px. Use the existing accessible Home
+icon treatment through 420 px. Collect failures from all six suites.
