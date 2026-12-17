@@ -216,6 +216,19 @@
     const queue=modal.querySelector('[data-preview-checklist]');
     const showChange=row=>{if(dirty()||s.busy){status(s,'Post or cancel your draft before changing review items.',true);return;}s.initialItem=row.key;s.initialScope=row.course;const params=new URLSearchParams(window.AIWiseBetaChecklist.previewLink(s.version?.id,row).split('?')[1]);s.locale.value=row.locale;s.course.value=window.AIWiseCourseRegistry.previewCourse(row.course);navigate(s,new URL(params.get('page'),root).href);s.frame.scrollIntoView({block:'nearest'});};
     queue.hidden=true;
+    if(options.draft && options.review && window.AIWiseAuth.snapshot().role==='admin' && window.AIWiseBetaChecklist?.mount){
+      const publish=modal.querySelector('a[href="#beta/current?publish=1"]');
+      queue.hidden=false;
+      if(publish)publish.hidden=true;
+      s.checklist=window.AIWiseBetaChecklist.mount(queue,null,{
+        initialData:options.review,onOpen:showChange,canAct:()=>!dirty()&&!s.busy,
+        onLoaded(data,p){
+          if(!publish)return;
+          publish.hidden=p.reviewed!==p.total;
+          publish.href='#beta/current?publish=1&reviewed='+encodeURIComponent(data.fingerprint);
+        }
+      });
+    }
     if(window.AIWiseBetaUpdateList&&options.review){s.updateNav=window.AIWiseBetaUpdateList.mount(modal.querySelector('[data-update-nav]'),{id:s.version?.id||null,review:options.review,item:options.item,scope:options.scope,tab:options.tab==='feedback'?'feedback':'updates',onOpen:showChange,onMemo:row=>{s.initialMemo=row.id;s.filter.value='all';s.lastFilter='all';const url=new URL(row.page,root);s.locale.value=url.searchParams.get('lang')==='nl'?'nl':'en';navigate(s,url.href);},canAct:()=>!dirty()&&!s.busy});s.queueRefresh=()=>s.updateNav.refresh();}
     modal.querySelector('[data-review-queue]').onclick=()=>{modal.querySelector('[data-update-nav]').scrollIntoView({block:'nearest'});};
     s.mentions=window.AIWiseBetaMentions.attach(s.text);if(options.memo){s.filter.value='all';s.lastFilter='all';}if(!options.container)modal.showModal();window.AIWiseMotion.enter(modal,options.container?'page':'dialog');modal.querySelector('[data-close]').focus();

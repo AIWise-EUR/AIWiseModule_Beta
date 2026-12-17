@@ -35,6 +35,13 @@ const server=http.createServer((req,res)=>{
    window.AIWiseBackend={getClient:async()=>({
      from:table=>chain(table==='workspace_content_sources'?[{}]:[]),
      rpc(name,args){
+      if(name==='workspace_final_review' && localStorage.getItem('test-final')){
+       if(args.p.action==='status')return chain({final_review:1});
+       if(args.p.action==='preview')return chain({fingerprint:'fixture',requests:[{scope:'common',words:1,before:{title:'Before'},changes:{title:'After'}}]});
+       window.staged=args.p;
+       return chain({ids:['fixture']});
+      }
+      if(name==='workspace_beta_review_context')return chain({fingerprint:'fixture',changes:[],checks:[],current_content:[]});
       if(name==='workspace_editor_review')return chain({editor_review:1});
       if(name==='workspace_wording_closing')return chain({admin:localStorage.getItem('test-role')!=='member'});
       if(name==='workspace_studio_capabilities')return chain({blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1});
@@ -158,6 +165,18 @@ const server=http.createServer((req,res)=>{
   await back();await page.click('#field-confirm [data-save]');await closed();
   assert.ok((await stored('aiwise_content_studio_psychology_c3_nl_v1')).includes('Dutch example draft'));
   assert.equal(await stored('aiwise_content_studio_psychology_c3_v1'),null);
+  await page.evaluate(()=>localStorage.setItem('test-final','yes'));
+  await page.goto(origin+'/workspace/editor.html?page=c1&mode=edit&launch=1');
+  await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c1' && document.body.hasAttribute('data-recovery-ready'));
+  await page.locator('#review-link',{hasText:'Final review'}).click();
+  await page.waitForSelector('#editor-review textarea');
+  assert.equal(await page.evaluate(()=>window.staged),undefined);
+  await page.fill('#editor-review textarea','Check the wording');
+  await page.click('#editor-review [data-submit]');
+  assert.equal(await page.evaluate(()=>window.staged.fingerprint),'fixture');
+  await page.frameLocator('#site-review iframe').locator('[data-preview-checklist] [data-check-summary]').waitFor({state:'attached'});
+  await page.click('#site-review [data-return]');
+  await page.locator('#site-review').waitFor({state:'hidden'});
   // Decision 44: a team member who is not an administrator opens the panel, edits and saves a draft.
   // Sending for review stays with administrators.
   await page.evaluate(()=>localStorage.setItem('test-role','member'));

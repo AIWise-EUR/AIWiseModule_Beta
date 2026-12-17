@@ -178,6 +178,15 @@
         problem('editor-review.outdated',title,'Editor submission is unavailable.',action,link);
     } catch(error) {return failed('editor-review',title,error,{action,link});}
   }
+  async function finalReview(io) {
+    const title='Final review', link=note('FINAL_REVIEW_SETUP.md');
+    const action='Apply FINAL_REVIEW_SETUP.sql after editor review. '+owner;
+    try {
+      const r=await io.rpc('workspace_final_review',{p:{action:'status'}});
+      return r?.final_review===1 ? ok('final-review',title,'Editor approval and publication checks installed.') :
+        problem('final-review.outdated',title,'Direct approval is unavailable.',action,link);
+    } catch(error) {return failed('final-review',title,error,{action,link});}
+  }
   async function pageVersions(io) {
     const title='Page variations', link=note('PAGE_VERSIONS_SETUP.md');
     const action='Apply PAGE_VERSIONS_SETUP.sql. '+owner;
@@ -215,7 +224,7 @@
   }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording, closing, pageVersions, homePage, editorReview]],
+    ['Editing features', [capabilities, wording, closing, pageVersions, homePage, editorReview, finalReview]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],
