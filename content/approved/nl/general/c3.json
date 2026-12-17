@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "sequence": 91,
+  "course": "general",
+  "chapter": "c3",
+  "locale": "nl",
+  "submission_id": "dbdc58e3-f442-49ac-9858-60c1984da1b4",
+  "source_release": null,
+  "approved_at": "2026-12-17T04:00:49.564361+00:00",
+  "slots": {
+    "c3.amd_example": {
+      "intro": "Een studieruimte bleef één vrijdag tot 20 uur open. Het logboek vermeldt 32 bezoeken. Dit zijn drie uitspraken uit een AI-samenvatting.",
+      "items": [
+        {
+          "tag": "adopt",
+          "text": "De ruimte sloot die vrijdag om 20 uur.",
+          "reason": "De tijd klopt met het logboek."
+        },
+        {
+          "tag": "modify",
+          "text": "Er kwamen 32 studenten.",
+          "reason": "Vervang studenten door bezoeken. Eén persoon kan twee keer komen."
+        },
+        {
+          "tag": "discard",
+          "text": "Langer open leidde tot betere cijfers.",
+          "reason": "Het logboek bevat geen cijfers over prestaties."
+        }
+      ],
+      "title": "Een samenvatting controleren"
+    },
+    "c3.full_example": [
+      {
+        "tag": "role",
+        "lines": [
+          "Je bent een medestudent die feedback geeft."
+        ]
+      },
+      {
+        "tag": "task",
+        "lines": [
+          "Controleer een samenvatting aan de hand van mijn notities."
+        ]
+      },
+      {
+        "tag": "context",
+        "lines": [
+          "De notities gaan over een studieruimte.",
+          "Logboek: vrijdag, open tot 20 uur, 32 bezoeken.",
+          "Samenvatting: vrijdag kwamen 32 studenten."
+        ]
+      },
+      {
+        "tag": "constraints",
+        "lines": [
+          "Gebruik alleen mijn notities.",
+          "Geef aan waar bewijs ontbreekt."
+        ]
+      },
+      {
+        "tag": "steps",
+        "lines": [
+          "Noteer elke bewering.",
+          "Zoek de bijbehorende notitie.",
+          "Stel een correctie voor."
+        ]
+      },
+      {
+        "tag": "examples",
+        "lines": [
+          "Notitie: 32 bezoeken.",
+          "Bewering: 32 personen.",
+          "Correctie: 32 bezoeken."
+        ]
+      },
+      {
+        "tag": "output_format",
+        "lines": [
+          "Bewering | Bewijs | Correctie"
+        ]
+      }
+    ],
+    "c3.critique.read": "De samenvatting zegt dat er meer studenten kwamen.",
+    "c3.critique.decide": "Behoud de nieuwe openingstijden en schrap de uitspraak over groei.",
+    "c3.critique.verify": "Slechts één verslag noemt een aantal.",
+    "c3.techniques.role": {
+      "bad": "Wees een expert.",
+      "good": "Lees als eerstejaarsstudent. Welke term heeft uitleg nodig?"
+    },
+    "c3.critique.question": "Betekent langer open ook meer bezoekers?",
+    "c3.full_example_title": "Een samenvatting controleren met een bezoekerslogboek",
+    "c3.techniques.few_shot": {
+      "good": "Volg dit patroon. “Open tot 20 uur” → openingstijden. “32 bezoeken” → bezoek. Deel nu “Op zondag open” in."
+    },
+    "c3.template_compare.md": [
+      {
+        "lines": [
+          "Je bent een medestudent die feedback geeft."
+        ],
+        "heading": "Role"
+      },
+      {
+        "lines": [
+          "Controleer een samenvatting aan de hand van mijn notities."
+        ],
+        "heading": "Task"
+      },
+      {
+        "lines": [
+          "De notities gaan over een studieruimte.",
+          "Logboek: vrijdag, open tot 20 uur, 32 bezoeken.",
+          "Samenvatting: vrijdag kwamen 32 studenten."
+        ],
+        "heading": "Context"
+      },
+      {
+        "lines": [
+          "Gebruik alleen mijn notities.",
+          "Geef aan waar bewijs ontbreekt."
+        ],
+        "heading": "Constraints"
+      },
+      {
+        "lines": [
+          "Geef één rij per bewering."
+        ],
+        "heading": "Output Format"
+      }
+    ],
+    "c3.template_compare.xml": [
+      {
+        "tag": "role",
+        "lines": [
+          "Je bent een medestudent die feedback geeft."
+        ]
+      },
+      {
+        "tag": "task",
+        "lines": [
+          "Controleer een samenvatting aan de hand van mijn notities."
+        ]
+      },
+      {
+        "tag": "context",
+        "lines": [
+          "De notities gaan over een studieruimte.",
+          "Logboek: vrijdag, open tot 20 uur, 32 bezoeken.",
+          "Samenvatting: vrijdag kwamen 32 studenten."
+        ]
+      },
+      {
+        "tag": "constraints",
+        "lines": [
+          "Gebruik alleen mijn notities.",
+          "Geef aan waar bewijs ontbreekt."
+        ]
+      },
+      {
+        "tag": "output_format",
+        "lines": [
+          "Geef één rij per bewering."
+        ]
+      }
+    ],
+    "c3.techniques.output_format": {
+      "bad": "Toon de resultaten.",
+      "good": "Maak een tabel met verslag, datum en aantal bezoekers. Schrijf onbekend als een aantal ontbreekt."
+    },
+    "c3.techniques.chain_of_thought": {
+      "bad": "Welk verslag is beter?",
+      "good": "Welk verslag onderbouwt een uitspraak over bezoek? Citeer het bewijs en leg de beperkingen uit."
+    },
+    "c3.techniques.clear_instruction": {
+      "bad": "Vat dit samen.",
+      "good": "Geef per fragment het aantal bezoekers en citeer de bijbehorende zin."
+    },
+    "c3.techniques.task_decomposition": {
+      "bad": "Vergelijk de verslagen.",
+      "good": "Bepaal de datums, koppel de meetwaarden en benoem verschillen in eenheden."
+    }
+  }
+}
