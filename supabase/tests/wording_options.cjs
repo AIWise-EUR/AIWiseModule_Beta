@@ -33,6 +33,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await assert.rejects(()=>call(b,req(held)),/Someone changed/);
  result=await call(b,req({...held,version:1,option_id:id,words:['second']}));
  assert.equal(result.options[0].revision,2);assert.equal(result.options[0].words[0],'second');
+ // A delayed retry of a lost acknowledgement must not undo the newer revision.
+ await call(b,first);
+ await assert.rejects(()=>call(b,{...first,words:['changed payload']}),/already used/);
+ await assert.rejects(()=>call(b,req({...held,version:1,option_id:id,words:['stale tab']})),/Someone changed/);
+ const reopened=await call(b,{...base,action:'load'});
+ assert.equal(reopened.version,2);
+ assert.deepEqual(reopened.options.map(o=>[o.id,o.revision,o.words]),[[id,2,['second']]]);
  // Stars: anyone on the team, no key, own counter.
  result=await call(a,req({action:'star',version:2,star_version:0,option_id:id}));
  assert.equal(result.star,id);assert.equal(result.version,2,'a star does not change the save version');assert.equal(result.star_version,1);

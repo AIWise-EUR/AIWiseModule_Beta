@@ -1,0 +1,38 @@
+name: Workspace Editor
+on:
+  pull_request:
+    branches: [development]
+  push:
+    branches: [development, 'ci/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editor:
+    name: Editor save and recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated test dependencies
+        run: |
+          deps="$RUNNER_TEMP/editor-deps"
+          npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund playwright-core@1.62.1 @electric-sql/pglite@0.3.14 linkedom@0.18.12
+          node "$deps/node_modules/playwright-core/cli.js" install --with-deps chromium --only-shell
+          echo "PLAYWRIGHT_MODULE=$deps/node_modules/playwright-core" >> "$GITHUB_ENV"
+          echo "PGLITE_MODULE=$deps/node_modules/@electric-sql/pglite" >> "$GITHUB_ENV"
+          echo "LINKEDOM_MODULE=$deps/node_modules/linkedom" >> "$GITHUB_ENV"
+      - name: Check save failures, local recovery and database writes
+        run: sh checks/run-editor-data.sh
+      - name: Exercise the Editor in Chromium
+        run: sh checks/run-editor-browser.sh

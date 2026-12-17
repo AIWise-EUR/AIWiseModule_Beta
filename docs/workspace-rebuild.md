@@ -14,6 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
+| Editor release checks | Run the save and recovery checks and six browser suites on a ci/ branch before merging. See [Editor release checks](#editor-release-checks). |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -827,3 +828,30 @@ Browser storage and Supabase have separate lifecycles.
   editor-operations, page-editing, arrangements and chapter-options. The
   arrangements test checks the actual approved temporary DB result in a
   simulated release. No live approvals or student publication.
+
+
+## Editor release checks
+
+The first Workspace release prioritises reliable editing. Run the **Workspace
+Editor** workflow on a ci/ branch or a pull request targeting development.
+A direct development push deploys independently. These checks cannot stop it.
+Treat a failed or skipped check as unresolved before merging.
+
+- Run `sh checks/run-editor-data.sh` with Deno, Node and the dependencies
+  installed by `sh checks/run-tests.sh`. This tests the save dialog, recovery
+  and SQL against a temporary database.
+- Run `sh checks/run-editor-browser.sh` with Node, Playwright Chromium and
+  PGlite. The exact setup is in `.github/workflows/editor.yml`. Set
+  PLAYWRIGHT_MODULE and PGLITE_MODULE to the installed package directories
+  when outside the repository. CHROMIUM_PATH may select an installed Chrome.
+- Verify wording, reload and cancellation, local recovery and cross-tab locks,
+  example fields, home content, chapter options and arrangements. Saving a
+  team variation preserves the star. Reopen Text variations to verify the
+  saved words even if the displayed source stays unchanged.
+- The browser suites use local fixtures. Before release, confirm access with
+  a team account in a test environment and reopen the saved variation from
+  another session. Never publish a test variation to students.
+
+Log 2026-12-17 — Added the Editor workflow, partial save and retry checks,
+late responses across languages, and a database check that an old request
+cannot replace a newer revision. No schema or application changes.
