@@ -76,6 +76,33 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const h=(await as(admin,'select workspace_prepare_content_approval($1,1) v',[homeRequest]))[0].v;
  await as(admin,'select workspace_apply_content_approval($1,1,$2,$3,$4,$5,$6)',[homeRequest,h.release,h.latest,[],h.draft,'Reviewed']);
  assert.deepEqual((await context()).current_content.find(x=>x.chapter==='home'&&x.locale==='en').page_layout.ops,homeOps);
- console.log('PASS editor review, immutable submissions, approval and release manifest');
+ // Seeded Dutch that nobody edited: offered once, approved as it stands, then publishable.
+ const general=async()=>(await context()).current_content.filter(x=>x.course==='general'&&x.locale==='nl').map(x=>x.chapter);
+ const sendDutch=(p={})=>send({scope:'general',locale:'nl',runs:{},...p});
+ assert.deepEqual(await general(),[]);
+ assert.equal((await send({scope:'general',chapter:'c3',runs:{}})).requests.length,0,'unchanged English needs no approval');
+ for(const chapter of ['c2','c3']){
+  const first=await sendDutch({chapter});
+  assert.deepEqual(first.requests.map(r=>[r.scope,r.first_dutch,r.words,r.changes]),[['general',true,0,{}]]);
+  const post=()=>sendDutch({chapter,action:'submit',summary:'First Dutch approval',fingerprint:first.fingerprint});
+  const {ids:[id]}=await post();
+  assert.deepEqual((await post()).ids,[id],'a repeated submission reuses the pending request');
+  const seeded=(await as(admin,"select slots from workspace_content_sources where course='general' and chapter=$1 and locale='nl'",[chapter]))[0].slots;
+  const duplicate=(await as(admin,"select workspace_submit_localized_content($1,'general',$2,$3,$3,null,now(),'Duplicate','nl',null) id",[crypto.randomUUID(),chapter,seeded]))[0].id;
+  const approve=async request=>{const v=(await as(admin,'select workspace_prepare_content_approval($1,1) v',[request]))[0].v;
+   await as(admin,'select workspace_apply_content_approval($1,1,$2,$3,$4,$5,$6)',[request,v.release,v.latest,[],v.draft,'Reviewed']);
+   return (await as(admin,'select approval_result r from workspace_submissions where id=$1',[request]))[0].r;};
+  assert.equal((await approve(id)).no_op,false);
+  assert.equal((await approve(duplicate)).no_op,true,'only the first approval writes a copy');
+  const [copy]=(await as(admin,"select submission_id,slots from workspace_beta_content where course='general' and chapter=$1 and locale='nl'",[chapter]));
+  assert.equal(copy.submission_id,id);
+  assert.deepEqual(copy.slots,seeded);
+  assert.equal((await sendDutch({chapter})).requests.length,0);
+ }
+ assert.deepEqual((await general()).sort(),['c2','c3']);
+ const dutch=JSON.parse((await prepare()).args[4]['published-content.json']).content.filter(x=>x.course==='general'&&x.locale==='nl');
+ assert.equal(dutch.length,2);
+ assert.ok(dutch.every(x=>x.submission_id&&!x.fallback_locale));
+ console.log('PASS editor review, immutable submissions, approval, first Dutch approval and release manifest');
  await db.close();
 })().catch(e=>{console.error(e.message,e.where,e.stack?.slice(0,520));process.exitCode=1;});

@@ -825,3 +825,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - **2026-12-17** (Codex) Moved structured editing to the page and variations
   to the control pad. Preserved the current recovery menu and review workflow.
+
+- **2026-12-17** (Claude) Unedited Dutch examples can get their first approval, needed
+  for General C2 and C3. Owner reruns [the review SQL](../supabase/EDITOR_REVIEW_SETUP.md).
+  See [Workspace rebuild](workspace-rebuild.md).

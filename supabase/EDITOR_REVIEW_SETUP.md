@@ -26,6 +26,13 @@ remove that page star and save a fresh version against the approved source.
 The original remains in Page variations. English and Dutch structural links
 for chapter fields still use the existing projection rules.
 
+Update 2026-12-17: Dutch examples that were added with a course and never edited
+can be submitted and approved as they stand. Open the C2 or C3 page in Dutch and
+choose Submit for review. Until that first approval the release has no Dutch copy
+and shows English. To update an existing installation, run the whole
+EDITOR_REVIEW_SETUP.sql again. It keeps submissions, approvals and stars. No Edge
+Function changes.
+
 Before any new approvals, a rollback can restore the pre-upgrade database
 backup and previous worker and frontend together. A restore affects other
 writes too. After approvals, preserve the database and correct forward to

@@ -85,9 +85,11 @@
         const result = engine().combine(model, choices), final = engine().plan(context.latest, result, context.latest, title);
         const peer=context.layout?window.AIWiseLayoutSync.project(context.base,result,context.layout.peer_base,context.layout.maps):null;
         const peerChanges=peer?engine().plan(context.layout.peer_base,peer,context.layout.peer_base,title).changes:[];
-        const noOp = !layout&&!final.changes.length&&!peerChanges.length&&!context.language_review_required;
-        q('#approval-review-title').textContent = noOp ? 'This result is already in Beta' : 'Apply these changes to Beta?';
-        q('[data-intro]').textContent = noOp ? 'Approval will record your review. Beta will stay as it is and no new deployment will be created.' : 'These are the exact changes from current Beta. Other content stays as shown in the comparison.';
+        // Seeded Dutch has no approved copy yet. Its first approval records one even when no wording changed.
+        const snapshot=request.contentSnapshot, firstDutch=snapshot.locale==='nl'&&snapshot.course!=='common'&&!context.release&&!final.changes.length;
+        const noOp = !firstDutch&&!layout&&!final.changes.length&&!peerChanges.length&&!context.language_review_required;
+        q('#approval-review-title').textContent = noOp ? 'This result is already in Beta' : firstDutch ? 'Approve this Dutch text as it is?' : 'Apply these changes to Beta?';
+        q('[data-intro]').textContent = noOp ? 'Approval will record your review. Beta will stay as it is and no new deployment will be created.' : firstDutch ? 'The wording is unchanged. Approval records it as the first approved Dutch copy, so it can be published to students.' : 'These are the exact changes from current Beta. Other content stays as shown in the comparison.';
         if (model.insertions?.length) content.append(engine().orderPreview(result._studio.boxes, model.insertions));
         final.changes.forEach(u => content.append(row(u, false)));
         if(context.layout){

@@ -32,7 +32,7 @@ declare
  pg jsonb; f jsonb; src record; draft jsonb; w record; fields jsonb; k text; slot text;
  path text[]; raw text; val text; i int; selected jsonb; plan jsonb:='[]'; part jsonb;
  prior aiwise_private.reviewed_layouts; layout jsonb; stamp text; rid uuid; ids jsonb:='[]';
- summary text; peer jsonb; peer_id uuid; preview jsonb:='[]'; known uuid; changes jsonb;
+ summary text; peer jsonb; peer_id uuid; preview jsonb:='[]'; known uuid; changes jsonb; first_dutch boolean;
 begin
  if auth.uid() is null or public.workspace_role() is distinct from 'admin' then raise exception 'Administrator required' using errcode='42501'; end if;
  if act='status' then return '{"editor_review":1}'::jsonb; end if;
@@ -78,7 +78,10 @@ begin
    end loop;
    selected:=selected||jsonb_build_array(jsonb_build_object('key',k,'fields',fields,'hash',w.base_hash,'option',w.star,'revision',w.revision));
   end loop;
-  if draft=src.slots and layout is null then continue;end if;
+  -- Dutch examples can only be published from an approved copy. Seeded Dutch that nobody
+  -- has edited is offered once as it stands; its first approval ends this.
+  first_dutch:=loc='nl' and src.course<>'common' and src.submission_id is null and draft=src.slots and layout is null;
+  if draft=src.slots and layout is null and not first_dutch then continue;end if;
   select coalesce(b.slots,s.slots),b.submission_id into peer,peer_id from public.workspace_content_sources s
    left join public.workspace_beta_content b using(course,chapter,locale)
    where s.course=src.course and s.chapter=ch and s.locale<>loc;
@@ -87,7 +90,7 @@ begin
     'peer',peer,'peer_id',peer_id,'maps',f->'maps','snapshot',jsonb_build_object(
     'words',selected,'page',pg->'id','layout',layout,'previous_layout',prior.request_id));
   plan:=plan||jsonb_build_array(part);
-  preview:=preview||jsonb_build_array(jsonb_build_object('scope',src.course,'changes',changes,'layout',layout,'words',jsonb_array_length(selected)));
+  preview:=preview||jsonb_build_array(jsonb_build_object('scope',src.course,'changes',changes,'layout',layout,'words',jsonb_array_length(selected),'first_dutch',first_dutch));
  end loop;
  stamp:=encode(sha256(convert_to(jsonb_build_array(ch,loc,sc,plan)::text,'UTF8')),'hex');
  if act='preview' then return jsonb_build_object('fingerprint',stamp,'requests',preview,'page',pg->'name');end if;
@@ -126,6 +129,18 @@ begin
   if position('if not unchanged then' in d)=0 then raise exception 'Check the installed approval function';end if;
   execute replace(d,'if not unchanged then',
    'if r.editor_snapshot->>''layout'' is not null then unchanged:=false;end if; if not unchanged then');
+ end if;
+end$$;
+
+-- A first Dutch approval with unchanged wording must also create its Beta row. Without it
+-- the request would read as approved while the release still has no Dutch copy to publish.
+do $$
+declare d text:=pg_get_functiondef('aiwise_private.apply_content_approval_single(uuid,integer,uuid,jsonb,jsonb,jsonb,text)'::regprocedure);
+begin
+ if position('first Dutch copy' in d)=0 then
+  if position('if not unchanged then' in d)=0 then raise exception 'Check the installed approval function';end if;
+  execute replace(d,'if not unchanged then',
+   'if r.locale=''nl'' and r.course<>''common'' and p_expected_release is null then unchanged:=false;/* first Dutch copy */end if; if not unchanged then');
  end if;
 end$$;
 

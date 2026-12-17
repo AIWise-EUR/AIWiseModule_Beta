@@ -25,7 +25,9 @@
     const section=node('section','');
     section.append(node('strong',row.scope==='common'?'All bachelors':row.scope));
     const changes=Object.entries(row.changes);
-    section.append(node('p',row.words+' starred text items · '+changes.length+' changed content blocks'));
+    section.append(node('p',row.first_dutch?'First Dutch approval · wording unchanged. Dutch can only be published once it has been approved.':
+      row.words+' starred text items · '+changes.length+' changed content blocks'));
+    if(row.first_dutch) {list.append(section);return;}
     if(row.layout) section.append(node('p',row.layout.ops.length?
       'Page layout · '+row.layout.ops.length+' actions':'Restore original page layout'));
     const details=node('details','');
@@ -67,7 +69,8 @@
       result.requests.forEach(show);
       status.textContent=(result.page?'★ '+result.page+' · ':'')+
         (result.requests.length===1?'One request':'Separate requests for shared and bachelor content')+
-        ' for Control Tower. Only saved, starred changes on this page are included. Local edits stay in this browser.';
+        ' for Control Tower. '+(result.requests.every(row=>row.first_dutch)?'The Dutch text is sent as it is.':
+        'Only saved, starred changes on this page are included.')+' Local edits stay in this browser.';
       summary.parentElement.hidden=false;
       send.hidden=false;
       send.disabled=true;

@@ -14,3 +14,6 @@ General uses its own neutral summary. The two other home cards are hidden.
 
 Student links require a new snapshot with General and a separate Publish.
 Dutch publication follows the existing translation approval process.
+
+Before the first Publish, approve Dutch C2 and C3. They can be approved without an
+edit. See [Editor submissions](EDITOR_REVIEW_SETUP.md).

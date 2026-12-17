@@ -741,3 +741,25 @@ No SQL, function or stored format changed. Checked: the repository tests; in hea
 Chrome, the file made from the live page, a load with real clicks, and all 45 blocks (155
 parts) changed and filled in. The answers from GitHub were simulated there. Not checked:
 a run by Codex, and a signed-in account with an editing key.
+
+### 2026-12-17 · First approval of unedited Dutch (Claude)
+
+The owner asked for the Dutch General C2 and C3 to be approved. That was not possible:
+Dutch examples are only released from an approved copy, the editor sends changes only, and
+an approval without a change was recorded without writing that copy. Any course added with
+seeded Dutch examples had the same gap.
+
+- Submit for review now offers a bachelor's Dutch C2 or C3 as it stands while it has no
+  approved copy. It is a request of its own, so shared changes on the page stay separate.
+- The first approval writes the Beta row with the wording unchanged. A second approval of
+  the same text stays a recorded no-op. English and Common behave as before.
+- The change is in `EDITOR_REVIEW_SETUP.sql`. The owner runs the whole file again; see
+  [the note](../supabase/EDITOR_REVIEW_SETUP.md). No Edge Function or stored format changed.
+
+General was also put on the student site on this day, at the owner's request, by a direct
+commit (`7823449` on `AIWise-EUR/AI-Wise`) instead of Publish. The rest of V26 is unchanged.
+Until Dutch C2 and C3 are approved, the next Publish would show English there.
+
+Checked: the repository tests, with the new case failing on the previous SQL and passing on
+a new and on an updated database; and submit, compare and approve for C2 and C3 with real
+clicks in headless Chrome against a disposable database. Not checked: the live project.
