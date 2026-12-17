@@ -763,3 +763,23 @@ Until Dutch C2 and C3 are approved, the next Publish would show English there.
 Checked: the repository tests, with the new case failing on the previous SQL and passing on
 a new and on an updated database; and submit, compare and approve for C2 and C3 with real
 clicks in headless Chrome against a disposable database. Not checked: the live project.
+
+## 2026-12-17 — Local review branch for Studio retirement
+
+Base 8ce9b21. Backup branch backup/pre-studio-retirement-8ce9b21.
+Do not deploy this draft alongside concurrent SQL work without reconciliation.
+
+- 7d40b4c removes Tower submission from the chapter form. Shared fields,
+  local recovery keys and per-bachelor storage survive. Legacy Studio URLs
+  still open the form. The map can save locally but no longer submits.
+- c1cf842 adds the draft FINAL_REVIEW_SETUP.sql, setup check, administrator
+  preview approval and site review. The old submit flow remains available
+  before installation. Approval can update team Beta before student release.
+- Compare editor_review, layout approval, beta_review_context, release
+  approval and triggers on workspace_beta_versions with Claude's changes.
+  Check linked EN/NL layouts, old pending requests and annotated feedback.
+  Preserve old draft and request access before retiring the dashboard map,
+  Studio routes and obsolete browser scenarios. Do not publish for testing.
+
+Local checks passed in the disposable database and mocked Chrome. No live
+request, installation, approval, deployment or student publication.

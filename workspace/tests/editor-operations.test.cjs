@@ -89,7 +89,7 @@ test('legacy Dutch translation keeps its pre-refactor history policy and only ch
  // This path already used no undo snapshot. Preserve it here; changing that is a separate behavior fix.
  const original=JSON.stringify(values);
  const fixture=setup(values,{isCommon:true,locale:'nl',layoutEnabled:false,translationSync:true,englishApproved:copy(values)});
- fixture.window.AIWiseCommonStudio={translationField(){}};
+ fixture.window.AIWiseSharedFields={translationField(){}};
  fixture.open({path:'common.slot'});const input=fixture.host.querySelectorAll('textarea')[1];input.value='Vertaling';input.oninput();
  assert.equal(fixture.s.undo.length,0);assert.equal(fixture.s.values._studio.boxes[0].fields[1].map(r=>r.text).join(''),'Vertaling');
  assert.equal(JSON.stringify(fixture.s.englishApproved),original);assert.equal(fixture.s.values._studio.boxes[0].id,b.id);

@@ -11,8 +11,8 @@ test('Psychology SAT has the PED phases, actors and labels but no copied example
 });
 test('adding an empty SAT template preserves saved examples and rich boxes; authored baselines still conflict',()=>{
   const window={addEventListener(){}};
-  const source=fs.readFileSync(path.join(root,'workspace/content-studio.js'),'utf8').replace('window.AIWiseContentStudio = {render, supports,','window.AIWiseContentStudio = {extendEmptySAT, render, supports,');
-  vm.runInNewContext(source,{window});const upgrade=window.AIWiseContentStudio.extendEmptySAT;
+  const source=fs.readFileSync(path.join(root,'workspace/chapter-form.js'),'utf8').replace('window.AIWiseChapterForm = {render, supports,','window.AIWiseChapterForm = {extendEmptySAT, render, supports,');
+  vm.runInNewContext(source,{window});const upgrade=window.AIWiseChapterForm.extendEmptySAT;
   const base={'c2.examples':structuredClone(psy.examples)},draft=structuredClone(base);
   draft['c2.examples'][0].title='Saved user edit';draft._studio={version:1,formats:[],boxes:[]};
   const expected=structuredClone(draft),full={...base,'c2.sat_example_title':psy.sat_example_title,'c2.sat_example':psy.sat_example};

@@ -15,9 +15,9 @@ window.AIWiseControlTower={submissionName:()=> 'Isolated test editor',submitComm
 const readFixtures=async(scope,locale='en')=>fetch('/__fixtures/'+scope+'?lang='+locale).then(r=>r.json());
 window.AIWiseBetaContent={apply:window.AIWiseBetaContent.apply,editing:readFixtures,read:readFixtures,sources:async()=>[]};
 </script>
-<script src="layout-sync.js"></script><script src="common-studio.js"></script><script src="page-editing.js"></script><script src="editor-targets.js"></script><script src="studio-editing.js"></script><script src="draft-storage.js"></script><script src="draft-recovery.js"></script><script src="content-studio.js"></script>
+<script src="layout-sync.js"></script><script src="shared-fields.js"></script><script src="page-editing.js"></script><script src="editor-targets.js"></script><script src="studio-editing.js"></script><script src="draft-storage.js"></script><script src="draft-recovery.js"></script><script src="chapter-form.js"></script>
 </head><body><main></main><script>
-window.startStudio=async(scope,chapter,item=0)=>{await AIWiseCourseRegistry.ready;AIWiseContentStudio.dispose();await AIWiseContentStudio.render((id,title,description,body)=>{document.querySelector('main').innerHTML='<h1>'+title+'</h1>'+description+body;},scope,chapter,item);};
+window.startStudio=async(scope,chapter,item=0)=>{await AIWiseCourseRegistry.ready;AIWiseChapterForm.dispose();await AIWiseChapterForm.render((id,title,description,body)=>{document.querySelector('main').innerHTML='<h1>'+title+'</h1>'+description+body;},scope,chapter,item);};
 </script></body></html>`;
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -149,12 +149,8 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.cs-fields [name]').first().inputValue(),await page.evaluate(([block,key])=>JSON.parse(localStorage.getItem(AIWiseLanguage.draftKey('common','c2','en'))).slots[block][key],[block,key]),'the side editor shows the same saved field');
   await page.locator('[data-cs-close]').first().click();
 
-  // Review path unchanged: the saved draft is what gets sent.
-  assert.equal(await page.locator('[data-cs-submit]').isEnabled(),true);
-  await page.locator('[data-cs-submit]').click();await page.locator('[data-cs-submit-summary]').fill('Isolated check');await page.locator('.cs-submit-form [type=submit]').click();
-  await page.waitForFunction(()=>!!window.submitted);
-  assert.equal(await page.evaluate(()=>submitted.raw),raw);assert.equal(await page.evaluate(([block,key])=>submitted.slots[block][key].trim(),[block,key]),typed);
+  assert.equal(await page.locator('[data-cs-submit]').count(),0);
   assert.deepEqual(errors,[]);
-  console.log('PASS editing on the page: switch, select, window, type, save, undo, move, reload, side editor, submission. '+parts+' parts.');
+  console.log('PASS editing on the page: switch, select, window, type, save, undo, move, reload, side editor. '+parts+' parts.');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

@@ -43,7 +43,7 @@ const server=http.createServer((req,res)=>{let p=new URL(req.url,'http://localho
  assert.equal(await page.frameLocator('iframe').locator('[data-studio-box]').count(),en._studio.boxes.length);assert.match(await page.frameLocator('iframe').locator('.hero h2').textContent(),/Mijn bestaande/);
  await open('c2.block-0');await page.locator('.cs-fields').getByRole('button',{name:'Mark translation reviewed',exact:true}).filter({visible:true}).click();await page.locator('.cs-editor [data-cs-save]').click();await page.locator('[data-cs-close]').first().click();await page.locator('[data-cs-source-reviewed]').click();
  const after=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(after.sourceRelease,release);assert.equal(after.translationSync.retired.find(b=>b.id===oldBox.id).fields[0][0].text,'Voordat we beginnen');
- assert.equal(await page.locator('.cs-actions [data-cs-submit]').isDisabled(),false);
+ assert.equal(await page.locator('.cs-actions [data-cs-submit]').count(),0);
  await page.setViewportSize({width:390,height:844});await open('c2.block-0');assert.equal(await page.locator('.cs-editor').evaluate(d=>d.scrollWidth<=d.clientWidth+1),true);
  await page.goto(origin+'/workspace/?lang=nl#studio/psychology/c2');await ready();assert.equal(await page.frameLocator('iframe').locator('[data-studio-box]:not([data-studio-course-box])').count(),en._studio.boxes.length,'Course Studio also shows the approved Common structure');
  assert.deepEqual(errors,[]);console.log('PASS common language sync browser: real Studio, original draft retention, editable added boxes, review gating, save/reload, source changes, deletion archive and mobile');

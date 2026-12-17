@@ -20,7 +20,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const store='select workspace_store_release_candidate($1,$2,$3,$4,$5,$6,$7)';
  async function prepare(){const c=(await service('select workspace_release_candidate() c'))[0].c,id=crypto.randomUUID(),files=buildRelease(id,{id,number:null,content:c.content},'a'.repeat(40),'b'.repeat(40),source),args=[id,admin,'a'.repeat(40),'b'.repeat(40),files,c.content,c.fingerprint];await service(store,args);await service(store,args);return {id,args};}
  await db.exec('reset role;update aiwise_private.release_settings set enabled=true');
- for(const file of ['HOME_PAGE','WORDING','ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS','EDITOR_REVIEW','EDITOR_REVIEW'])await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
+ for(const file of ['HOME_PAGE','WORDING','ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS','EDITOR_REVIEW','EDITOR_REVIEW','FINAL_REVIEW','FINAL_REVIEW'])await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
  const rpc=async(user,p,fn='workspace_wording_closing')=>(await as(user,'select '+fn+'($1) result',[p]))[0].result;
  const area={scope:'psychology',locale:'en'},review=()=>rpc(admin,{...area,action:'review'});
  const hashText=text=>require('node:crypto').createHash('sha256').update(JSON.stringify(['c2.block-0#Heading 1',['Heading 1'],[text.trim()]])).digest('hex');
@@ -72,9 +72,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const home={chapter:'home',scope:'general'};
  const reviewHome=await send(home);
  assert.equal(reviewHome.requests[0].words,0);
- const {ids:[homeRequest]}=await send({...home,action:'submit',summary:'Review home',fingerprint:reviewHome.fingerprint});
- const h=(await as(admin,'select workspace_prepare_content_approval($1,1) v',[homeRequest]))[0].v;
- await as(admin,'select workspace_apply_content_approval($1,1,$2,$3,$4,$5,$6)',[homeRequest,h.release,h.latest,[],h.draft,'Reviewed']);
+ const final=(p,user=admin)=>rpc(user,{...home,locale:'en',layout_hash:hash,runs:{},...p},'workspace_final_review');
+ await assert.rejects(()=>final({action:'preview'},member),/Administrator/);
+ const preview=await final({action:'preview'});
+ assert.equal(preview.fingerprint,reviewHome.fingerprint);
+ const stage={action:'stage',summary:'Review home',fingerprint:preview.fingerprint};
+ await assert.rejects(()=>final({...stage,fingerprint:'stale'}),/Selection changed/);
+ await final(stage);
  assert.deepEqual((await context()).current_content.find(x=>x.chapter==='home'&&x.locale==='en').page_layout.ops,homeOps);
  // Seeded Dutch that nobody edited: offered once, approved as it stands, then publishable.
  const general=async()=>(await context()).current_content.filter(x=>x.course==='general'&&x.locale==='nl').map(x=>x.chapter);
@@ -84,9 +88,18 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  for(const chapter of ['c2','c3']){
   const first=await sendDutch({chapter});
   assert.deepEqual(first.requests.map(r=>[r.scope,r.first_dutch,r.words,r.changes]),[['general',true,0,{}]]);
+  const input={scope:'general',chapter,locale:'nl',runs:{},layout_hash:hash};
+  const direct=await final({...input,action:'preview'});
+  assert.equal(direct.requests[0].first_dutch,true);
+  if(chapter==='c3'){
+   await final({...input,action:'stage',summary:'First Dutch copy',fingerprint:direct.fingerprint});
+   assert.equal((await sendDutch({chapter})).requests.length,0);
+   continue;
+  }
   const post=()=>sendDutch({chapter,action:'submit',summary:'First Dutch approval',fingerprint:first.fingerprint});
   const {ids:[id]}=await post();
   assert.deepEqual((await post()).ids,[id],'a repeated submission reuses the pending request');
+  await assert.rejects(()=>final({...input,action:'stage',summary:'Pending copy',fingerprint:direct.fingerprint}),/already awaiting/);
   const seeded=(await as(admin,"select slots from workspace_content_sources where course='general' and chapter=$1 and locale='nl'",[chapter]))[0].slots;
   const duplicate=(await as(admin,"select workspace_submit_localized_content($1,'general',$2,$3,$3,null,now(),'Duplicate','nl',null) id",[crypto.randomUUID(),chapter,seeded]))[0].id;
   const approve=async request=>{const v=(await as(admin,'select workspace_prepare_content_approval($1,1) v',[request]))[0].v;
@@ -103,6 +116,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const dutch=JSON.parse((await prepare()).args[4]['published-content.json']).content.filter(x=>x.course==='general'&&x.locale==='nl');
  assert.equal(dutch.length,2);
  assert.ok(dutch.every(x=>x.submission_id&&!x.fallback_locale));
- console.log('PASS editor review, immutable submissions, approval, first Dutch approval and release manifest');
+ const ready=await prepare();
+ const approve=()=>as(admin,'select workspace_approve_release($1)',[ready.id]);
+ await assert.rejects(approve,/Review every change/);
+ const check=await context();
+ for(const d of check.changes)await as(admin,'select workspace_check_beta_draft_item($1,$2,$3,$4,true,null,$5)',[d.course,d.chapter,d.locale,d.key,check.fingerprint]);
+ await approve();
+ console.log('PASS editor review, immutable submissions, approval and release manifest');
  await db.close();
 })().catch(e=>{console.error(e.message,e.where,e.stack?.slice(0,520));process.exitCode=1;});

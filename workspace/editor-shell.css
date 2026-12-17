@@ -164,3 +164,10 @@
  .lab-acts.has-variations .lab-long{display:none}
 }
 .lab-tools button:disabled{opacity:.5;cursor:default}
+
+#site-review { width:96vw; height:94dvh; max-width:none; max-height:none; padding:0; border:0; border-radius:20px; background:#efedf7; color:#242035; }
+#site-review[open] { display:flex; flex-direction:column; }
+#site-review::backdrop { background:rgb(25 21 47 / 40%); }
+#site-review iframe { flex:1; min-height:0; width:100%; border:0; background:white; }
+.site-review-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 16px; font-size:14px; }
+.site-review-head button { border:0; border-radius:24px; padding:8px 16px; background:#242035; color:white; cursor:pointer; }

@@ -124,6 +124,6 @@
     if(typeof english==='string'){const detail=document.createElement('details'),summary=document.createElement('summary'),text=document.createElement('p');summary.textContent='Show approved English source';text.textContent=english;detail.append(summary,text);wrap.append(detail);}
     draw();
   }
-  window.AIWiseCommonStudio = {chapters, names, catalog, apply, upgradeDraft, syncTranslation, translationField, headingKeys, linkExampleHeadings,
+  window.AIWiseSharedFields = {chapters, names, catalog, apply, upgradeDraft, syncTranslation, translationField, headingKeys, linkExampleHeadings,
     target: (s, index) => s.commonBlocks?.[index]?.target || s.commonBlocks?.[index]?.node};
 })();

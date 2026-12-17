@@ -15,7 +15,7 @@ function fixture(role='admin',hash='#team',respond=()=>({data:{members:[],total:
   AIWiseBackend:{getClient:async()=>({rpc:(name,args)=>({abortSignal:()=>{calls.push({name,args});return Promise.resolve(respond(name,args));}})})},
   AIWiseMotion:{enter(){},show(n){n.hidden=false;},hide(n){n.hidden=true;}},AIWiseSidebar:{markCurrent(){},close(){}},
   AIWiseOverview:{setHome(){},open(){}},AIWiseCourses:{ready:Promise.resolve(),canLeave:()=>true,dispose(){},cards:()=>'',render:()=>renders.push('courses')},
-  AIWiseContentStudio:{canLeave:()=>true,dispose(){},supports:()=>true,render:()=>renders.push('studio')},
+  AIWiseChapterForm:{canLeave:()=>true,dispose(){},supports:()=>true,render:()=>renders.push('studio')},
   AIWiseControlTower:{canLeave:()=>true,dispose(){},render:()=>renders.push('tower')},
   AIWiseBetaReview:{canLeave:()=>true,dispose(){},open:()=>renders.push('beta')},
   AIWiseBetaSpace:{canLeave:()=>true,dispose(){},render:()=>renders.push('beta')}
@@ -99,7 +99,7 @@ test('Shared Studio refuses a normal member before querying submissions',async()
 
 test('template deep links preserve the slot identity instead of depending on item order',async()=>{
  const f=fixture('admin','#home');await tick();
- const opened=[];f.window.AIWiseContentStudio.render=(...args)=>opened.push(args.slice(1));
+ const opened=[];f.window.AIWiseChapterForm.render=(...args)=>opened.push(args.slice(1));
  await f.route('#studio/psychology/c3/c3.template_compare.md');
  await f.route('#studio/psychology/c3/c3.template_compare.xml');
  assert.deepEqual(opened,[['psychology','c3','c3.template_compare.md'],['psychology','c3','c3.template_compare.xml']]);
@@ -109,7 +109,7 @@ test('template deep links preserve the slot identity instead of depending on ite
 
 test('structured examples keep their bachelor and slot when opened from Workspace editor',async()=>{
  const f=fixture('admin','#home');await tick();
- const opened=[];f.window.AIWiseContentStudio.render=(...args)=>opened.push(args.slice(1));
+ const opened=[];f.window.AIWiseChapterForm.render=(...args)=>opened.push(args.slice(1));
  for(const slot of ['c2.examples','c2.sat_example','c3.amd_example','c3.full_example']){
   const chapter=slot.slice(0,2);
   await f.route('#studio/dpas/'+chapter+'/'+slot);

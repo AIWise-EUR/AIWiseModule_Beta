@@ -64,6 +64,13 @@
       const client = await window.AIWiseBackend.getClient();
       const {data} = await client.rpc('workspace_wording_closing',{p:{action:'status'}});
       if (data?.admin === true) {
+        const final=await client.rpc('workspace_final_review',{p:{action:'status'}});
+        if(final.data?.final_review===1 && document.getElementById('site-review')){
+          release.dataset.unified='final';
+          release.textContent='Final review';
+          release.title='Review starred changes and check the full student site before publishing';
+          return;
+        }
         const check=await client.rpc('workspace_editor_review',{p:{action:'status'}});
         if(check.data?.editor_review===1){
           release.dataset.unified='true';

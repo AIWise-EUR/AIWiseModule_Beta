@@ -1,4 +1,4 @@
-/* Course-slot authoring: local drafts, team submissions and approved Beta baseline. */
+/* Course-slot authoring: local drafts, page variations and approved Beta baseline. */
 (() => {
   'use strict';
   // Course examples are edited once per bachelor; every course of that bachelor shows them.
@@ -13,7 +13,7 @@
     url.searchParams.set('fixed', '1');
     return language().url(url.href, locale);
   }
-  const common = () => window.AIWiseCommonStudio;
+  const common = () => window.AIWiseSharedFields;
   const targetNode = (s, index) => s.isCommon ? common().target(s, index) : s.frame.contentDocument.getElementById('cs-item-' + index);
   const supports = id => !!bachelor(id);
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -76,8 +76,7 @@
     try {
       const file=storage().exportPackage({key:s.key,workingDraft:record(s),savedRaw:s.raw,recovery,
         editorState:{itemIndex:s.index,slideIndex:s.slideIndex,blocked:s.blocked,sourceStale:s.sourceStale,
-          pendingRecoveryDraft:s.pendingRecoveryDraft || null,
-          submissionSummary:s.submitDialog?.querySelector('[data-cs-submit-summary]')?.value || ''}});
+          pendingRecoveryDraft:s.pendingRecoveryDraft || null}});
       storage().download(JSON.stringify(file,null,2),`aiwise-${s.courseId}-${s.chapter}-${s.locale}-work-${Date.now()}.json`);
     }catch(error){message(s,'Export failed: '+error.message+'. Keep this editor open and copy your text before leaving.',true);}
   }
@@ -98,26 +97,6 @@
   function controls(s) {
     s.host.querySelectorAll('[data-cs-edit]').forEach(button => button.disabled = !s.ready || s.blocked);
     s.host.querySelectorAll('[data-cs-save]').forEach(button => button.disabled = !!s.storageBusy || !s.ready || s.blocked || (!dirty() && s.raw !== null && !s.needsUpgrade));
-    s.host.querySelectorAll('[data-cs-submit]').forEach(button => {
-      button.disabled = !canSubmit(s);
-      button.title = window.AIWiseAuth?.snapshot().role !== 'admin' ? 'Administrator access is required to submit content.' : button.disabled ? 'Save this chapter’s draft before sending it for review.' : 'Send the saved chapter to the review queue.';
-    });
-  }
-  const canSubmit = s => !s.storageBusy && s.ready && !s.blocked && !s.sourceStale && !s.layoutPeerChanged && !s.translationSync?.pending.length && !s.needsUpgrade && !!s.raw && !dirty() && (!s.fieldHost || !window.AIWiseChapterOptions.legacy(s).length) && window.AIWiseAuth?.snapshot().status === 'member' && window.AIWiseAuth?.snapshot().role === 'admin';
-  function openSubmission(s) {
-    if (!canSubmit(s)) return;
-    try {
-      if (localStorage.getItem(s.key) !== s.raw) throw Error('This draft changed in another tab. Reload before sending it.');
-      s.cancelEditorClose?.(); s.cancelEditorClose = null; s.dialog.classList.remove('cs-closing');
-      if (!s.fieldHost && s.dialog.open) s.dialog.close();
-      const panel = s.submitDialog;
-      panel.querySelector('[data-cs-submit-name]').value = window.AIWiseControlTower.submissionName();
-      panel.querySelector('[data-cs-submit-name]').readOnly = true;
-      panel.querySelector('[data-cs-submit-error]').textContent = '';
-      panel.querySelector('[data-cs-submit-scope]').textContent = `${s.config.label} · ${s.chapter.toUpperCase()} · ${language().name(s.locale)} · Saved ${new Date(JSON.parse(s.raw).savedAt).toLocaleString()}`;
-      panel.showModal(); window.AIWiseMotion.enter(panel);
-      panel.querySelector('[data-cs-submit-summary]').focus({preventScroll:true});
-    } catch (error) { message(s, error.message || 'The submission could not be prepared.', true); }
   }
   // Fixed source structure prevents malformed local records reaching the renderers.
   function valid(value, base, key = '') {
@@ -252,7 +231,6 @@
     s.recoveryUI = recovery.mount(s.host, {model, issue, latest:clone(s.base), scope:`${s.config.label} · ${s.chapter.toUpperCase()} · ${language().name(s.locale)}`, savedAt:saved?.savedAt, raw:s.raw,
       exportWork:context=>exportWork(s,context), archiveBackups:progress=>storage().migrate(progress),
       returnToEditor: () => { if (session === s) openEditor(s, s.index); },
-      sendForReview: () => { if (session === s) openSubmission(s); },
       apply: async (values, {restart = false} = {}) => {
         if (session !== s || !s.ready || s.storageBusy) throw Error('Reopen this chapter after the current save finishes.');
         storageBusy(s,true);
@@ -777,7 +755,7 @@
   async function editorModules() {
     const load = src => new Promise(resolve => { const el = document.createElement('script'); el.src = src; el.onload = el.onerror = resolve; document.head.append(el); });
     if (!window.AIWiseEditorTargets) await load('editor-targets.js?v=editor-targets-v1');
-    if (!window.AIWiseStudioEditing?.editText) await load('studio-editing.js?v=editor-targets-v1');
+    if (!window.AIWiseStudioEditing?.editText) await load('studio-editing.js?v=final-1');
   }
   async function render(shell, courseId, chapter = 'c2', itemIndex = 0, focusCopy = null, fieldHost = null) {
     const isCommon = courseId === 'common', locale=language().current();
@@ -808,7 +786,7 @@
           </div>
           <div class="cs-actions" role="group" aria-label="Content actions">
             <button type="button" class="button" data-cs-edit data-cs-ready disabled>Edit item</button>
-            <button type="button" class="button" data-cs-submit disabled>Send to Control Tower</button>
+
           </div>
         </div>
         <p class="cs-language-status" data-cs-language-status></p><button type="button" class="button" data-cs-source-reviewed hidden>Mark English source reviewed</button>
@@ -824,24 +802,14 @@
               <button type="button" class="cs-reset-link" data-cs-reset data-cs-ready disabled>Reset chapter draft</button>
               <button type="button" class="button primary" data-cs-save disabled>Save draft</button><button type="button" class="button" data-cs-close>Back to preview</button>
             </div></div></div></dialog>
-        <dialog class="cs-submit-dialog aw-account-dialog" aria-labelledby="cs-submit-title">
-          <div class="aw-account-header"><h2 id="cs-submit-title">Send to Control Tower</h2><button type="button" class="aw-account-close" data-cs-submit-close aria-label="Close submission">×</button></div>
-          <div class="aw-account-body"><p data-cs-submit-scope></p><p class="aw-account-help">Share a fixed copy of this chapter with the team. Administrator approval applies it to Beta. Published stays unchanged.</p>
-            <form class="cs-submit-form">
-              <label>Submitting as<input data-cs-submit-name type="text" maxlength="80" required autocomplete="name"></label>
-              <label>What changed?<textarea data-cs-submit-summary rows="4" maxlength="12000" required placeholder="Briefly describe what should be reviewed."></textarea></label>
-              <p data-cs-submit-error role="alert" class="aw-account-error"></p>
-              <button type="submit" class="aw-account-button primary">Send for review</button>
-            </form></div>
-        </dialog>
       </div>`, false);
     const host = document.getElementById('cs-studio');
-    const s = session = {host, fieldHost, courseId, chapter, isCommon, locale, config, key: language().draftKey(courseId,chapter,locale), frame: host.querySelector('iframe'), dialog: host.querySelector('.cs-editor'), submitDialog: host.querySelector('.cs-submit-dialog'),
+    const s = session = {host, fieldHost, courseId, chapter, isCommon, locale, config, key: language().draftKey(courseId,chapter,locale), frame: host.querySelector('iframe'), dialog: host.querySelector('.cs-editor'),
       abort: new AbortController(), index: typeof itemIndex === 'string' ? 0 : itemIndex, requestedPath: typeof itemIndex === 'string' ? itemIndex : null, focusCopy, slideIndex: 0, raw: null, blocked: false, storageRead: false, ready: false};
     if (fieldHost) {
       fieldHost.bind({
         leave() {
-          if (s.storageBusy || s.submitting || s.recoveryUI?.isBusy?.() || s.submitDialog.open || s.recoveryUI?.hasChanges?.()) return 'busy';
+          if (s.storageBusy || s.recoveryUI?.isBusy?.() || s.recoveryUI?.hasChanges?.()) return 'busy';
           return dirty() ? 'dirty' : 'clean';
         },
         async save() { await save(s); return !dirty() && session === s; }
@@ -864,8 +832,8 @@
     host.querySelector('[data-cs-language]').value=locale;
     if (fieldHost) host.querySelector('[data-cs-language]').disabled = true;
     host.querySelector('[data-cs-language]').onchange=event=>{
-      if(!window.AIWiseContentStudio.canLeave()){event.target.value=locale;return;}
-      const next=event.target.value;window.AIWiseContentStudio.dispose();history.replaceState(null,'',language().url(location.href,next));render(shell,courseId,chapter,s.index);
+      if(!window.AIWiseChapterForm.canLeave()){event.target.value=locale;return;}
+      const next=event.target.value;window.AIWiseChapterForm.dispose();history.replaceState(null,'',language().url(location.href,next));render(shell,courseId,chapter,s.index);
     };
     try {
       const url = new URL(chapterURL(chapter), location.href);
@@ -1020,35 +988,6 @@
       window.AIWiseStudioEditing?.mount(s,{update:()=>updatePreview(s),controls:()=>controls(s),open:()=>openEditor(s,s.index),message:text=>message(s,text)});
       host.querySelectorAll('[data-cs-save]').forEach(button => button.addEventListener('click', () => save(s)));
       host.querySelector('[data-cs-reset]').addEventListener('click', () => reset(s));
-      host.querySelectorAll('[data-cs-submit]').forEach(button => button.addEventListener('click', () => openSubmission(s)));
-      const submission = s.submitDialog;
-      submission.querySelector('[data-cs-submit-close]').addEventListener('click', () => submission.close());
-      submission.querySelector('form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const button = submission.querySelector('[type="submit"]');
-        if (button.disabled) return;
-        button.disabled = true;
-        try {
-          if (!canSubmit(s)) throw Error('Save your latest changes before sending this chapter.');
-          s.submitting = true;
-          const result = await (s.isCommon ? window.AIWiseControlTower.submitCommonDraft : window.AIWiseControlTower.submitStudioDraft)({course:s.courseId, chapter:s.chapter, locale:s.locale, sourceRelease:s.reviewedSource,
-            courseName:s.config.label, raw:s.raw, slots:s.saved, baseSlots:s.base, baseRelease:s.baseRelease,
-            summary:submission.querySelector('[data-cs-submit-summary]').value,
-            name:submission.querySelector('[data-cs-submit-name]').value});
-          if (session !== s) return;
-          submission.close();
-          if (fieldHost) {
-            fieldHost.submitted(result.id);
-            submission.querySelector('[data-cs-submit-summary]').value = '';
-          }
-          else location.hash = '#tower/request/' + result.id;
-        } catch (error) {
-          submission.querySelector('[data-cs-submit-error]').textContent = error.message || 'The request could not be saved. Your draft has been preserved.';
-        } finally {
-          s.submitting = false;
-          button.disabled = false;
-        }
-      });
       const step = offset => {
         const visible = visibleItems(s);
         const next = visible[visible.indexOf(s.index) + offset];
@@ -1093,8 +1032,8 @@
   }
   window.AIWiseAuth?.subscribe(() => { if(session) controls(session); });
   window.addEventListener('beforeunload', event => { if (dirty() || session?.storageBusy || session?.recoveryUI?.hasChanges?.()) { event.preventDefault(); event.returnValue = ''; } });
-  window.AIWiseContentStudio = {render, supports, betaURL,
-    canLeave: () => !session?.storageBusy && !session?.recoveryUI?.isBusy?.() && (!session?.feedback?.canLeave||session.feedback.canLeave()) && (!(dirty() || session?.recoveryUI?.hasChanges?.()) || confirm(`Leave ${session?.isCommon ? 'Common' : 'Content'} Studio without saving your edits?`)),
-    dispose: () => { const old = session; session = null; old?.recoveryUI?.dispose();old?.feedback?.();old?.abort.abort(); old?.cancelPickerClose?.(); old?.cancelEditorClose?.(); if (old?.dialog.open) old.dialog.close(); if (old?.submitDialog.open) old.submitDialog.close(); }
+  window.AIWiseChapterForm = {render, supports, betaURL,
+    canLeave: () => !session?.storageBusy && !session?.recoveryUI?.isBusy?.() && (!session?.feedback?.canLeave||session.feedback.canLeave()) && (!(dirty() || session?.recoveryUI?.hasChanges?.()) || confirm(`Leave this chapter without saving your edits?`)),
+    dispose: () => { const old = session; session = null; old?.recoveryUI?.dispose();old?.feedback?.();old?.abort.abort(); old?.cancelPickerClose?.(); old?.cancelEditorClose?.(); if (old?.dialog.open) old.dialog.close(); }
   };
 })();

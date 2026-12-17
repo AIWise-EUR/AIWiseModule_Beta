@@ -60,8 +60,8 @@ test('module uses its reader’s frozen English structure, preserves Dutch, and 
  const alreadyFallback=await moduleRender({nl:[{...en,fallback_locale:'en'}],en:[]});assert.equal(alreadyFallback.calls.length,1,'a frozen English fallback never looks up a newer English source');
 });
 test('fresh unapproved Dutch seeds are all marked for translation, not silently treated as reviewed',()=>{
- const window=setup();vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/common-studio.js'),'utf8'),{window});
+ const window=setup();vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/shared-fields.js'),'utf8'),{window});
  const s={isCommon:true,locale:'nl',englishApproved:slots([box(1)]),values:slots(),englishRelease:'en-1',reviewedSource:'en-1',translationNew:true,raw:null};
- window.AIWiseCommonStudio.syncTranslation(s);assert.equal(s.translationSync.pending.length,4);assert.ok(s.translationSync.pending.every(i=>i.kind==='translate'));
+ window.AIWiseSharedFields.syncTranslation(s);assert.equal(s.translationSync.pending.length,4);assert.ok(s.translationSync.pending.every(i=>i.kind==='translate'));
  const changed=slots([box(1,'New heading')]);assert.equal(C.translation(changed,s.values,s.translationSync).state.pending.find(p=>p.id===JSON.stringify(['box',box(1).id,0])).kind,'translate');
 });

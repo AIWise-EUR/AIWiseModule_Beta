@@ -226,7 +226,7 @@
         label.textContent=index===0?'Title':'Text '+index;input.setAttribute('aria-label',label.textContent);input.rows=index===0?2:5;input.value=M().plain(runs);
         const target=richTarget(()=>box.fields[index],runs=>box.fields[index]=runs);
         input.oninput=()=>editText(s,target,input.value,{history:false});label.append(input);wrap.append(label);
-        window.AIWiseCommonStudio.translationField(s,wrap,JSON.stringify(['box',box.id,index]),M().plain(en.fields[index]));card.append(wrap);
+        window.AIWiseSharedFields.translationField(s,wrap,JSON.stringify(['box',box.id,index]),M().plain(en.fields[index]));card.append(wrap);
       });section.append(card);
     }
     container.append(section);

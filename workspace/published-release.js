@@ -38,7 +38,12 @@
    }
    return {title:'Review before publishing',text:'Check the publication copy, then confirm that it should go live for students. Reviewing the copy does not publish it.',stage:0};
   }
-  function controls(){const r=selected();prepare.disabled=busy||!enabled||!review?.fingerprint||!!r&&running(r);refresh.disabled=busy;root.querySelectorAll('[data-approve]').forEach(n=>n.disabled=busy||!enabled||stale(rows.find(r=>r.id===n.dataset.approve)));root.querySelectorAll('[data-retry]').forEach(n=>n.disabled=busy||!enabled);}
+  function checked(){
+   if(!review)return false;
+   const p=window.AIWiseBetaChecklist.progress(review);
+   return p.total===p.reviewed;
+  }
+  function controls(){const r=selected();prepare.disabled=!checked()||busy||!enabled||!review?.fingerprint||!!r&&running(r);refresh.disabled=busy;root.querySelectorAll('[data-approve]').forEach(n=>n.disabled=!checked()||busy||!enabled||stale(rows.find(r=>r.id===n.dataset.approve)));root.querySelectorAll('[data-retry]').forEach(n=>n.disabled=busy||!enabled);}
   function links(r){return `${SHA(r.commit_sha)?`<a class="button" target="_blank" rel="noopener noreferrer" href="${repo}/commit/${r.commit_sha}">View GitHub commit ↗</a>`:''}${Number.isSafeInteger(r.deployment_run_id)&&r.deployment_run_id>0?`<a class="button" target="_blank" rel="noopener noreferrer" href="${repo}/actions/runs/${r.deployment_run_id}">Deployment details ↗</a>`:''}${r.status==='committed'&&r.deployment_status==='success'?`<a class="button primary" target="_blank" rel="noopener noreferrer" href="${site}">Open student site ↗</a>`:''}`;}
   const SHA=v=>/^[a-f0-9]{40}$/.test(v||'');
   function draw(){
@@ -67,7 +72,7 @@
      message.textContent=published?'This review already has a numbered release. Return to Review & publish for the next version.':'Beta changed since your review. Return to Review & publish and check the updated version.';
      draw();return;
     }
-    message.textContent=!enabled?'Student publishing is not enabled yet.':actionError;draw();
+    message.textContent=!enabled?'Student publishing is not enabled yet.':!checked()?'Return to preview and mark each change reviewed before publishing.':actionError;draw();
    }catch(e){if(current()&&generation===epoch){enabled=false;controls();message.textContent=['PGRST202','PGRST205','42P01','42883','42703'].includes(e?.code)?'Publish-based version setup is not ready yet.':'Release status could not be loaded. Refresh to retry.';}}
    finally{if(current())timer=setTimeout(load,15000);else root.replaceChildren();}
   }
@@ -84,7 +89,7 @@
    return JSON.stringify([context.fingerprint,context.open_memos || 0,checks]);
   }
   function confirmPublication(row){
-   if(!current()||busy||dialog||stale(row)||row.status!=='prepared')return;
+   if(!checked()||!current()||busy||dialog||stale(row)||row.status!=='prepared')return;
    const p=window.AIWiseBetaChecklist.progress(review);dialog=document.createElement('dialog');dialog.className='team-dialog release-confirm';dialog.setAttribute('aria-labelledby','release-confirm-title');
    dialog.innerHTML=`${icon(2)}<h2 id="release-confirm-title">Publish this content to students?</h2><p>This updates the official AI-Wise student website and saves a numbered, dated version.</p><p class="beta-review-summary">${p.reviewed} of ${p.total} changes reviewed · ${p.open} open memos</p><p>${p.reviewed===p.total&&!p.open?'All changes are reviewed. Ready for your final approval.':'There are outstanding review items. You can return to the preview before publishing.'}</p><div class="toolbar"><button class="button" data-cancel>Not yet</button><button class="button primary" data-confirm>Publish to students</button></div>`;
    document.body.append(dialog);const close=()=>{dialog?.close();dialog?.remove();dialog=null;q('[data-approve]')?.focus();timer=setTimeout(load,15000);};dialog.querySelector('[data-cancel]').onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};
@@ -102,6 +107,7 @@
   }
   refresh.onclick=()=>load();
   prepare.onclick=async()=>{
+   if(!checked())return;
    const r=selected();if(r?.status==='prepared'){confirmPublication(r);return;}if(r&&running(r))return;
    const success=await run('prepare',async()=>{
     intent={kind:'prepare',id:requestId};const {data,error}=await client.functions.invoke('aiwise-release',{body:{operation:'prepare',id:requestId,fingerprint:review.fingerprint}});

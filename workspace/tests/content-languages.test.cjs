@@ -44,8 +44,8 @@ test('public renderer requests one language and rejects a mixed-language respons
  await assert.rejects(()=>c.window.AIWiseBetaContent.read('common','xx'),/Unsupported/);
 });
 test('existing English common drafts gain new fields without losing edits; changed baselines stay blocked',()=>{
- const c={window:{AIWiseCommonContent:api}};vm.runInNewContext(read('workspace/common-studio.js'),c);
- const upgrade=c.window.AIWiseCommonStudio.upgradeDraft;
+ const c={window:{AIWiseCommonContent:api}};vm.runInNewContext(read('workspace/shared-fields.js'),c);
+ const upgrade=c.window.AIWiseSharedFields.upgradeDraft;
  const base={'c1.block-0':{'Heading 1':'Original'},'c1.extra-0':{'Text 1':'New control'}};
  const saved={scope:'common',chapter:'c1',baseSlots:{'c1.block-0':{'Heading 1':'Original'}},slots:{'c1.block-0':{'Heading 1':'My draft'}}};
  const result=upgrade(saved,base);assert.equal(result['c1.block-0']['Heading 1'],'My draft');assert.equal(result['c1.extra-0']['Text 1'],'New control');

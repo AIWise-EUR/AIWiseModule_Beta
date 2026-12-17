@@ -15,9 +15,9 @@ window.AIWiseControlTower={submissionName:()=> 'Isolated test editor',submitComm
 const readFixtures=async(scope,locale='en')=>fetch('/__fixtures/'+scope+'?lang='+locale).then(r=>r.json());
 window.AIWiseBetaContent={apply:window.AIWiseBetaContent.apply,editing:readFixtures,read:readFixtures,sources:async()=>[]};
 </script>
-<script src="layout-sync.js"></script><script src="common-studio.js"></script><script src="editor-targets.js"></script><script src="studio-editing.js"></script><script src="draft-storage.js"></script><script src="draft-recovery.js"></script><script src="content-studio.js"></script>
+<script src="layout-sync.js"></script><script src="shared-fields.js"></script><script src="editor-targets.js"></script><script src="studio-editing.js"></script><script src="draft-storage.js"></script><script src="draft-recovery.js"></script><script src="chapter-form.js"></script>
 </head><body><main></main><script>
-window.startStudio=async(scope,chapter,item=0)=>{await AIWiseCourseRegistry.ready;AIWiseContentStudio.dispose();await AIWiseContentStudio.render((id,title,description,body)=>{document.querySelector('main').innerHTML='<h1>'+title+'</h1>'+description+body;},scope,chapter,item);};
+window.startStudio=async(scope,chapter,item=0)=>{await AIWiseCourseRegistry.ready;AIWiseChapterForm.dispose();await AIWiseChapterForm.render((id,title,description,body)=>{document.querySelector('main').innerHTML='<h1>'+title+'</h1>'+description+body;},scope,chapter,item);};
 </script></body></html>`;
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
  }
  let file=path.resolve(root,'.'+url.pathname);
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
- if(process.env.EDITOR_SOURCE_DIR&&['/workspace/studio-editing.js','/workspace/content-studio.js'].includes(url.pathname))file=path.join(process.env.EDITOR_SOURCE_DIR,path.basename(file));
+ if(process.env.EDITOR_SOURCE_DIR&&['/workspace/studio-editing.js','/workspace/chapter-form.js'].includes(url.pathname))file=path.join(process.env.EDITOR_SOURCE_DIR,path.basename(file));
  try{res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'})[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
 });
 module.exports={server,root};
@@ -59,25 +59,20 @@ if(require.main===module)(async()=>{
    const before=await page.evaluate(({scope,chapter,locale})=>{
     const raw=localStorage.getItem(AIWiseLanguage.draftKey(scope,chapter,locale));return {raw,record:JSON.parse(raw)};
    },{scope,chapter,locale});
-   assert.equal(before.record.schema,1);assert.ok(before.raw.includes(text),name+' stored exact text');
+   assert.equal(before.record.schema,1);assert.ok(before.raw.includes(JSON.stringify(text)),name+' stored exact text');
    await page.reload();await page.evaluate(({scope,chapter,item})=>startStudio(scope,chapter,item),{scope,chapter,item});await ready();
    await page.locator('[data-cs-edit]').click();assert.equal(await page.locator('.cs-fields [name]').first().inputValue(),text,name+' restored text');
    assert.equal(await page.evaluate(({scope,chapter,locale})=>localStorage.getItem(AIWiseLanguage.draftKey(scope,chapter,locale)),{scope,chapter,locale}),before.raw,name+' opening is not a write');
    await page.locator('[data-cs-close]').first().click();
-   // Existing source-review/layout gates remain effective; only send if already allowed.
-   const canSubmit=await page.locator('[data-cs-submit]').isEnabled();
-   if(canSubmit){
-    await page.locator('[data-cs-submit]').click();await page.locator('[data-cs-submit-summary]').fill('Isolated regression test');await page.locator('.cs-submit-form [type=submit]').click();
-    await page.waitForFunction(()=>!!window.submitted);assert.equal(await page.evaluate(()=>submitted.raw),before.raw);
-   }
+  assert.equal(await page.locator('[data-cs-submit]').count(),0);
    if(scope!=='common'&&chapter==='c2'){
     await page.evaluate(()=>document.querySelector('.cs-submit-dialog')?.close());
     const beforeTitle=await page.locator('[data-cs-title]').textContent();await page.locator('[data-cs-next]').click();assert.notEqual(await page.locator('[data-cs-title]').textContent(),beforeTitle,name+' next card');
     await page.locator('[data-cs-prev]').click();assert.equal(await page.locator('[data-cs-title]').textContent(),beforeTitle,name+' previous card');
    }
    const record={...before.record};delete record.savedAt;
-   results.push({name,record,canSubmit});
-   console.log('PASS browser '+name+' edit/save/reload'+(scope!=='common'&&chapter==='c2'?'/navigation':'')+(canSubmit?'/mock-submit':''));count++;
+   results.push({name,record});
+   console.log('PASS browser '+name+' edit/save/reload'+(scope!=='common'&&chapter==='c2'?'/navigation':''));count++;
   }
   assert.equal(count,20);assert.deepEqual(errors,[]);
   if(process.env.EDITOR_RESULT_PATH)fs.writeFileSync(process.env.EDITOR_RESULT_PATH,JSON.stringify(results));

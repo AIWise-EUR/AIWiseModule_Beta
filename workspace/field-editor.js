@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const params = new URL(location.href).searchParams;
-  const registry = window.AIWiseCourseRegistry, studio = window.AIWiseContentStudio;
+  const registry = window.AIWiseCourseRegistry, studio = window.AIWiseChapterForm;
   const scope = params.get('scope'), chapter = params.get('chapter'), slot = params.get('slot');
   const work = document.getElementById('field-work'), status = document.getElementById('field-status');
   let owner, form, revoked = false;
@@ -22,15 +22,6 @@
       return form?.leave() || 'clean';
     },
     save() { return form?.save(); },
-    submitted(id) {
-      status.textContent = 'Chapter sent for review. ';
-      const link = document.createElement('a');
-      link.href = './#tower/request/' + encodeURIComponent(id);
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.textContent = 'View request ↗';
-      status.append(link);
-    }
   };
   function shell(area, title, help, body) {
     if (revoked) throw Error('Access changed.');
@@ -43,10 +34,7 @@
     editor.querySelector('#cs-editor-help').textContent =
       'Save draft keeps a browser copy. Double-click sentences on the Editor page to change wording.';
     editor.querySelector('[data-cs-close]').textContent = 'Preview';
-    if (chapter !== 'map' && !params.has('review')) {
-      work.querySelector('[data-cs-submit]').hidden = true;
-      editor.querySelector('#cs-editor-help').textContent = 'Save a page variation, then star it for your team. Submit for review from the editor.';
-    }
+    editor.querySelector('#cs-editor-help').textContent = 'Save a page variation, then star it for your team. Review selections in the editor.';
     work.querySelector('[data-cs-edit]').textContent = 'Edit fields';
     work.querySelector('iframe').title = 'Chapter draft preview';
   }

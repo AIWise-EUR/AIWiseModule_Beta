@@ -35,6 +35,13 @@ const server=http.createServer((req,res)=>{
    window.AIWiseBackend={getClient:async()=>({
      from:table=>chain(table==='workspace_content_sources'?[{}]:[]),
      rpc(name,args){
+      if(name==='workspace_final_review' && localStorage.getItem('test-final')){
+       if(args.p.action==='status')return chain({final_review:1});
+       if(args.p.action==='preview')return chain({fingerprint:'fixture',requests:[{scope:'common',words:1,before:{title:'Before'},changes:{title:'After'}}]});
+       window.staged=args.p;
+       return chain({ids:['fixture']});
+      }
+      if(name==='workspace_beta_review_context')return chain({fingerprint:'fixture',changes:[],checks:[],current_content:[]});
       if(name==='workspace_editor_review')return chain({editor_review:1});
       if(name==='workspace_wording_closing')return chain({admin:localStorage.getItem('test-role')!=='member'});
       if(name==='workspace_studio_capabilities')return chain({blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1});
@@ -119,15 +126,8 @@ const server=http.createServer((req,res)=>{
   await field.locator('.cs-status').first().filter({hasText:'Draft saved'}).waitFor();
   assert.ok((await stored('aiwise_common_studio_map_v1')).includes(label));
   assert.equal(await field.locator('body').evaluate(()=>window.submitted),undefined);
-  await field.locator('[data-cs-submit]').click();
-  await field.locator('[data-cs-submit-summary]').fill('Test map annotation');
-  await field.locator('.cs-submit-dialog [type=submit]').click();
-  await field.locator('#field-status a').waitFor();
-  const submission=await field.locator('body').evaluate(()=>window.submitted);
-  assert.equal(submission.p_chapter,'map');
-  assert.equal(submission.p_course,'common');
-  assert.equal(submission.p_locale,'en');
-  assert.ok(JSON.stringify(submission.p_slots).includes(label));
+  assert.equal(await field.locator('[data-cs-submit]').count(),0);
+  assert.equal(await field.locator('body').evaluate(()=>typeof window.AIWiseControlTower),'undefined');
   await back();await closed();
   await open('system-map');assert.equal(await input.inputValue(),label);
   await page.setViewportSize({width:390,height:790});
@@ -165,6 +165,18 @@ const server=http.createServer((req,res)=>{
   await back();await page.click('#field-confirm [data-save]');await closed();
   assert.ok((await stored('aiwise_content_studio_psychology_c3_nl_v1')).includes('Dutch example draft'));
   assert.equal(await stored('aiwise_content_studio_psychology_c3_v1'),null);
+  await page.evaluate(()=>localStorage.setItem('test-final','yes'));
+  await page.goto(origin+'/workspace/editor.html?page=c1&mode=edit&launch=1');
+  await page.waitForFunction(()=>window.AIWiseLab?.state.model?.chapter==='c1' && document.body.hasAttribute('data-recovery-ready'));
+  await page.locator('#review-link',{hasText:'Final review'}).click();
+  await page.waitForSelector('#editor-review textarea');
+  assert.equal(await page.evaluate(()=>window.staged),undefined);
+  await page.fill('#editor-review textarea','Check the wording');
+  await page.click('#editor-review [data-submit]');
+  assert.equal(await page.evaluate(()=>window.staged.fingerprint),'fixture');
+  await page.frameLocator('#site-review iframe').locator('[data-preview-checklist] [data-check-summary]').waitFor({state:'attached'});
+  await page.click('#site-review [data-return]');
+  await page.locator('#site-review').waitFor({state:'hidden'});
   // Decision 44: a team member who is not an administrator opens the panel, edits and saves a draft.
   // Sending for review stays with administrators.
   await page.evaluate(()=>localStorage.setItem('test-role','member'));
@@ -175,12 +187,11 @@ const server=http.createServer((req,res)=>{
   await input.fill('Member draft title');
   await field.locator('[data-cs-save]').first().click();
   await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('aiwise_content_studio_psychology_c2')&&localStorage.getItem(k).includes('Member draft title')));
-  const send=field.locator('[data-cs-submit]').first();
-  assert.equal(await send.isDisabled(),true);
-  assert.match(await send.getAttribute('title'),/Administrator/);
+  assert.equal(await field.locator('[data-cs-submit]').count(),0);
+  assert.equal(await field.locator('body').evaluate(()=>typeof window.AIWiseControlTower),'undefined');
   await back();await closed();
   assert.deepEqual(errors,[]);
-  console.log('PASS field editor: navigation, save, discard, map, shared copy, mobile preview, access changes, review submission, Dutch example, team member');
+  console.log('PASS field editor: navigation, save, discard, map, shared copy, mobile preview, access changes, isolated fields, Dutch example, team member');
  } catch(e){
   console.error((await field.locator('body').innerText({timeout:800}).catch(()=>'' )).slice(0,600));
   await shot('fields-error');
