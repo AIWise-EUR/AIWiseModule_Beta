@@ -4,7 +4,10 @@ const {buildInventory,commonField,courseField,listRule,loadRuntime,validateCours
 const root=path.resolve(__dirname,'../..'),read=file=>fs.readFileSync(path.join(root,file),'utf8'),clone=value=>JSON.parse(JSON.stringify(value));
 
 test('every current source and approved content target has a definition, without changing source bytes or inventing identities',()=>{
- const report=buildInventory();assert.deepEqual(report.issues,[]);assert.equal(report.summary.approvedRecords,19);
+ const report=buildInventory();assert.deepEqual(report.issues,[]);
+ // Approving a page adds a file here by itself, so the number is read and not fixed.
+ const approved=fs.readdirSync(path.join(root,'content/approved'),{recursive:true}).filter(file=>String(file).endsWith('.json'));
+ assert.ok(approved.length>=19);assert.equal(report.summary.approvedRecords,approved.length);
  const unique=new Set();
  for(const t of report.targets){
   const key=JSON.stringify([t.origin,t.scope,t.locale,t.kind,t.slot,t.keys,t.id]);
