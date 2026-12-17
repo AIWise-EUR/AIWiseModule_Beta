@@ -31,8 +31,6 @@
     panes.className = 'field-panes';
     work.querySelector('#cs-studio').append(panes);
     panes.append(work.querySelector('.cs-preview'), editor);
-    editor.querySelector('#cs-editor-help').textContent =
-      'Save draft keeps a browser copy. Double-click sentences on the Editor page to change wording.';
     editor.querySelector('[data-cs-close]').textContent = 'Preview';
     editor.querySelector('#cs-editor-help').textContent = 'Save a page variation, then star it for your team. Review selections in the editor.';
     work.querySelector('[data-cs-edit]').textContent = 'Edit fields';

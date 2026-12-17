@@ -802,3 +802,28 @@ in [Final review setup](../supabase/FINAL_REVIEW_SETUP.md).
 - Chrome coverage uses dashboard, field-editor, chapter-options and arrangements.
   Earlier browser scripts that drive standalone Studio pages or the Tower map
   describe the retired navigation and are not part of this verification.
+
+## Editor and review history
+
+2026-12-17 (Codex). Before the frontend cleanup, backed up f13f3bc on
+`backup/pre-history-f13f3bc` and verified the full Git bundle
+`../backups/pre-history-f13f3bc.bundle`. This covers repository files.
+Browser storage and Supabase have separate lifecycles.
+
+- Old Studio links, including activity recovery and map drafts, open the editor.
+  The field panel reads schema 1 and 2 under the original per-language keys.
+  The first save of a legacy draft backs up its bytes before writing schema 2
+  with scope, chapter, locale, baseSlots and slots. Keep the new reader when
+  rolling back UI changes. Older builds cannot read schema 2.
+- Review history uses #history/all. Old #tower request, edit and resubmit URLs
+  show records only. Search, comparison, export, decision reasons and Beta sync
+  remain. Retry for a failed GitHub job does not change a review decision.
+  Publication history remains separate.
+- Final review is installed. Administrators retry access on service failures.
+  No fallback submission. A read-only live check found 98 records and zero
+  pending. No SQL or Edge migration here. The existing approval functions,
+  submissions and release safeguards still support workspace_final_review.
+- Chrome coverage includes dashboard, field-editor, draft-recovery,
+  editor-operations, page-editing, arrangements and chapter-options. The
+  arrangements test checks the actual approved temporary DB result in a
+  simulated release. No live approvals or student publication.

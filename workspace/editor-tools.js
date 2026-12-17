@@ -71,19 +71,20 @@
           release.title='Review starred changes and check the full student site before publishing';
           return;
         }
-        const check=await client.rpc('workspace_editor_review',{p:{action:'status'}});
-        if(check.data?.editor_review===1){
-          release.dataset.unified='true';
-          release.textContent='Submit for review';
-          release.title='Check starred changes before submitting a review request';
-        }
       } else if (data?.admin === false) {
         release.dataset.archive = 'true';
         release.textContent = 'Archive ↗';
         release.title = 'Open the team archive in a new tab';
       }
-    } catch { /* The review page checks permissions again when opened. */ }
-    finally { release.removeAttribute('data-pending'); }
+    } catch { /* Keep review unavailable until the role and service are verified. */ }
+    finally {
+      if(!release.dataset.unified && !release.dataset.archive){
+        release.textContent='Retry review access';
+        release.title='Could not verify Final review access. Check your connection and Setup status.';
+        release.onclick=e=>{e.preventDefault();release.onclick=null;release.dataset.pending='';reviewAccess();};
+      }
+      release.removeAttribute('data-pending');
+    }
   }
   function loading() {
     const busy = frame.hasAttribute('data-loading');
@@ -97,8 +98,18 @@
     else release?.removeAttribute('data-pending');
     const initial=new URL(location.href);
     const slot=initial.searchParams.get('slot');
-    let pending=initial.searchParams.get('launch')==='1' && slot;
+    let draft=initial.searchParams.get('draftScope');
+    const chapter=initial.searchParams.get('draftChapter');
+    let pending=!draft && initial.searchParams.get('launch')==='1' && slot;
     window.AIWiseLab?.on('page',state=>{
+      if(draft && state.chapter===initial.searchParams.get('page') && state.course===initial.searchParams.get('course') &&
+          state.language===initial.searchParams.get('lang') && (chapter==='map'?'c1':chapter)===state.chapter &&
+          (draft==='common'||draft===state.course.split('.')[0])){
+        const params={scope:draft,chapter,course:state.course,lang:state.language};
+        if(slot && draft!=='common') params.slot=slot;
+        draft=null;
+        window.AIWiseFields.open('Saved fields · '+chapter.toUpperCase(),params);
+      }
       if(pending && state.chapter===initial.searchParams.get('page') && state.course===initial.searchParams.get('course') &&
           slot.startsWith(state.chapter+'.') && ['c2.examples','c2.sat_example','c3.template_compare.md','c3.template_compare.xml','c3.amd_example','c3.full_example'].includes(slot)){
         pending=false;

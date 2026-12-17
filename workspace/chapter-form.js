@@ -114,14 +114,26 @@
   }
   function record(s) {
     const recovery = {...(s.backupKey ? {recoveryBackup:s.backupKey} : {}), ...(s.translationSync ? {translationSync:s.translationSync} : {})};
-    if (s.isCommon) return {...recovery, layoutPlan:s.layoutPlan, schema: 1, scope: 'common', chapter: s.chapter, locale:s.locale, sourceRelease:s.reviewedSource, baseRelease:s.baseRelease, savedAt: new Date().toISOString(), sourceHTML: s.sourceHTML, blockTitles: Object.fromEntries(s.items.map(item => [item.path, item.title])), baseSlots: s.base, slots: s.values};
-    const shared = {...recovery, layoutPlan:s.layoutPlan, schema: 1, course: s.courseId, locale:s.locale, sourceRelease:s.reviewedSource, baseRelease:s.baseRelease, savedAt: new Date().toISOString()};
-    if (s.chapter === 'c2') {
-      const extras = values => Object.fromEntries(Object.entries(values).filter(([k]) => k !== 'c2.examples'));
-      return {...shared, slot: 'c2.examples', baseExamples: s.base['c2.examples'], examples: s.values['c2.examples'],
-        baseSlots: extras(s.base), slots: extras(s.values)};
-    }
-    return {...shared, chapter: s.chapter, baseSlots: s.base, slots: s.values};
+    return {...recovery, schema:2, scope:s.courseId, chapter:s.chapter, locale:s.locale,
+      layoutPlan:s.layoutPlan, sourceRelease:s.reviewedSource, baseRelease:s.baseRelease,
+      savedAt:new Date().toISOString(), baseSlots:s.base, slots:s.values,
+      ...(s.isCommon ? {sourceHTML:s.sourceHTML, blockTitles:Object.fromEntries(s.items.map(item=>[item.path,item.title]))} : {})};
+  }
+  // Read legacy records in memory. The original bytes are backed up on first save.
+  function readDraft(saved,s,recover=false) {
+    const legacy=saved?.schema===1;
+    const split=legacy && !s.isCommon && s.chapter==='c2';
+    if ((!legacy && saved?.schema!==2) || (saved.locale||'en')!==s.locale ||
+        (legacy && !s.isCommon ? saved.course : saved.scope)!==s.courseId ||
+        (split ? saved.slot!=='c2.examples' : saved.chapter!==s.chapter))
+      throw Error('Draft identity mismatch. Check the course, chapter and language.');
+    if (!split) return saved;
+    if ((saved.slots===undefined)!==(saved.baseSlots===undefined) || (recover && (!saved.slots || !saved.baseSlots)))
+      throw Error('Incomplete original comparison copy.');
+    const extras=Object.fromEntries(Object.entries(s.base).filter(([key])=>key!=='c2.examples'));
+    return {...saved,chapter:s.chapter,scope:s.courseId,
+      slots:{...(saved.slots??extras),'c2.examples':saved.examples},
+      baseSlots:{...(saved.baseSlots??extras),'c2.examples':saved.baseExamples}};
   }
   // Treat a loaded team copy like an edit until the user explicitly saves it.
   function loadTeamChapter(s, option, automatic) {
@@ -205,15 +217,10 @@
     let model, saved, issue, report;
     try {
       try { saved = JSON.parse(s.raw); } catch { throw Error('Draft file: the saved JSON could not be read. No item locations can be identified from this file.'); }
-      if (saved?.schema !== 1 || (saved.locale || 'en') !== s.locale || (s.isCommon ? saved.scope !== 'common' || saved.chapter !== s.chapter : saved.course !== s.courseId || (s.chapter === 'c2' ? saved.slot !== 'c2.examples' : saved.chapter !== s.chapter))) throw Error(`Draft identity: saved ${saved?.scope || saved?.course || 'unknown scope'} / ${saved?.chapter || saved?.slot || 'unknown chapter'} / ${saved?.locale || 'en'} (format ${saved?.schema ?? 'missing'}); opened ${s.courseId} / ${s.chapter} / ${s.locale} (format 1). These identities must match.`);
+      saved=readDraft(saved,s,true);
       if (s.isCommon) report = recovery.sourceReport(saved.sourceHTML, html, s.chapter);
-      let base, values;
-      if (!s.isCommon && s.chapter === 'c2') {
-        if (!saved.baseSlots || !saved.slots) throw Error('This older draft is missing its complete original comparison copy.');
-        base = {...saved.baseSlots, 'c2.examples':saved.baseExamples};
-        values = {...saved.slots, 'c2.examples':saved.examples};
-        extendEmptySAT(values, base, s.base);
-      } else { base = saved.baseSlots; values = saved.slots; }
+      const base=saved.baseSlots, values=saved.slots;
+      if (!s.isCommon && s.chapter==='c2') extendEmptySAT(values,base,s.base);
       if (!base || !values) throw Error('Draft comparison data: baseSlots or slots is missing. The original and edited copies are both required.');
       if (!valid(base, base) || !valid(values, base)) {
         const paths = [...new Set([...Object.keys(base), ...Object.keys(values)])].filter(path => path === '_studio' ? !window.AIWiseStudioBlocks.valid(values._studio, values) : !Object.hasOwn(base, path) || !valid(values[path], base[path], path));
@@ -266,7 +273,7 @@
           s.raw = raw; s.layoutBackupNeeded=false; s.translationBackupNeeded=false;s.saved = clone(s.values); s.blocked = false; s.needsUpgrade = false;
           s.host.querySelector('[data-cs-recover]').hidden = true;
           s.host.querySelector('[data-cs-backup]').hidden = false;
-          s.refreshLanguageStatus(); controls(s); message(s, 'Updated draft saved in this browser. Your original is backed up. Continue editing, then send to Control Tower when ready.');
+          s.refreshLanguageStatus(); controls(s); message(s, 'Updated draft saved in this browser. Your original is backed up. Continue editing, then send to Review history when ready.');
         } catch (error) { Object.assign(s,previousLayout);s.values = previous; s.backupKey = previousBackup; s.reviewedSource = previousReviewed; s.sourceStale = previousStale;s.translationSync=previousSync;s.needsUpgrade=previousUpgrade;s.translationBackupNeeded=previousBackupNeeded; updatePreview(s); throw error; }
         } finally {storageBusy(s,false);}
       }
@@ -382,7 +389,7 @@
       });
       empty.hidden = !!matches;
     });
-    for (const chapter of s.fieldHost ? [s.chapter] : s.isCommon ? common().chapters : ['c2', 'c3']) {
+    for (const chapter of [s.chapter]) {
       const group = document.createElement('div'); group.setAttribute('role', 'group');
       group.setAttribute('aria-labelledby', 'cs-group-' + chapter);
       const heading = document.createElement('div'); heading.className = 'cs-picker-heading';
@@ -400,14 +407,9 @@
         const button = document.createElement('button'); button.type = 'button';
         button.dataset.csChapter = chapter; button.dataset.csItem = String(i);
         if (chapter === s.chapter) button.dataset.csChoice = String(i);
-        const title = s.isCommon ? item.title : chapter === s.chapter ? itemTitle(s, item) : item.example === undefined
-          ? label(item.path) : s.otherExamples?.[item.example]?.title || get(s.source, item.path)[item.example].title || 'Untitled example';
-        button.textContent = `${ordinal}. ${title}`;
-        button.setAttribute('aria-pressed', String(chapter === s.chapter && i === s.index));
-        button.addEventListener('click', () => {
-          if (chapter === s.chapter) { closePicker(s, true); chooseItem(s, i, true); }
-          else { closePicker(s, true); location.hash = s.isCommon ? `#common/${chapter}/${i}` : `#studio/${s.courseId}/${chapter}/${i}`; }
-        });
+        button.textContent = `${ordinal}. ${s.isCommon ? item.title : itemTitle(s,item)}`;
+        button.setAttribute('aria-pressed',String(i===s.index));
+        button.addEventListener('click',()=>{closePicker(s,true);chooseItem(s,i,true);});
         section.appendChild(button);
       });
       menu.appendChild(group);
@@ -436,7 +438,6 @@
       node.id = 'cs-item-' + i;
       if (s.fieldHost && !s.fieldHost.editable(item.path)) return;
       const targets = [node];
-      if (item.titlePath && !s.fieldHost) targets.push(doc.querySelector(`[data-slot="${item.titlePath}"]`));
       targets.forEach(target => {
         target.classList.add('cs-editable'); target.tabIndex = 0;
         target.setAttribute('role', 'button'); target.setAttribute('aria-label', 'Edit ' + itemTitle(s, item));
@@ -447,7 +448,6 @@
     });
     if (s.chapter === 'c2') connectExampleControls(s);
     window.AIWiseStudioEditing?.examplePreview(s);
-    if (!s.fieldHost) common().linkExampleHeadings(doc, key => s.openSharedHeading(key));
     refreshPicker(s); s.frame.contentWindow.scrollTo(0, y);
   }
   function openEditor(s, index) {
@@ -502,7 +502,6 @@
       return group;
     }
     const value = currentValue(s, item);
-    if (item.titlePath && !s.fieldHost) container.appendChild(field(s.values[item.titlePath], [], 'title', item.titlePath));
     if (typeof value === 'string') container.appendChild(field(value, [], 'Text'));
     else if (s.isCommon) { Object.entries(value).forEach(([name, text]) => container.appendChild(field(text, [name], name))); }
     else if (item.example !== undefined) {
@@ -550,54 +549,6 @@
     });
   }
 
-  function setupEditorResize(s) {
-    const handle = s.host.querySelector('.cs-resize-handle');
-    let width = 600, drag = null;
-    const apply = () => {
-      const max = document.documentElement.clientWidth, min = Math.min(360, max);
-      const actual = Math.max(min, Math.min(width, max));
-      s.dialog.style.setProperty('--cs-editor-width', actual + 'px');
-      handle.setAttribute('aria-valuemin', String(min));
-      handle.setAttribute('aria-valuemax', String(max));
-      handle.setAttribute('aria-valuenow', String(Math.round(actual)));
-      handle.setAttribute('aria-valuetext', Math.round(actual) + ' pixels wide');
-    };
-    const setWidth = next => {
-      const max = document.documentElement.clientWidth;
-      width = Math.max(Math.min(360, max), Math.min(next, max));
-      apply();
-    };
-    const stop = () => {
-      const pointer = drag?.id; drag = null;
-      s.dialog.classList.remove('cs-resizing');
-      if (pointer !== undefined && handle.hasPointerCapture(pointer)) handle.releasePointerCapture(pointer);
-    };
-    handle.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      event.preventDefault();
-      drag = { id: event.pointerId, x: event.clientX, width: s.dialog.getBoundingClientRect().width };
-      handle.setPointerCapture(event.pointerId);
-      handle.focus({ preventScroll: true });
-      s.dialog.classList.add('cs-resizing');
-    });
-    handle.addEventListener('pointermove', event => {
-      if (drag?.id === event.pointerId) setWidth(drag.width + drag.x - event.clientX);
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => handle.addEventListener(type, stop));
-    // A drag ending on the backdrop must not be interpreted as a click outside the editor.
-    handle.addEventListener('click', event => event.stopPropagation());
-    handle.addEventListener('keydown', event => {
-      const step = event.shiftKey ? 50 : 20, current = s.dialog.getBoundingClientRect().width;
-      const next = { ArrowLeft: current + step, ArrowRight: current - step, Home: 360, End: document.documentElement.clientWidth }[event.key];
-      if (next !== undefined) { event.preventDefault(); setWidth(next); }
-    });
-    s.dialog.addEventListener('close', stop);
-    s.abort.signal.addEventListener('abort', stop, { once: true });
-    window.addEventListener('resize', apply, { signal: s.abort.signal });
-    apply();
-  }
-
-  // The real module HTML and renderers are reused, with scripts and navigation isolated.
   function previewHTML(html, url, isCommon = false, commonRelease = null) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     if (commonRelease) window.AIWiseCommonContent.apply(doc, commonRelease.chapter, commonRelease.slots);
@@ -713,9 +664,7 @@
         else {const next=window.AIWisePreviewSections.destination(href,doc.baseURI,{course:registry().previewCourse(s.isCommon?'common':s.courseId),locale:s.locale,root:new URL('../',location.href)});if(!next){message(s,'This link opens outside the module. Use Open in Beta to follow external resources.');return;}
           const chapter=/aiwise-(c[123])-final\.html$/.exec(next.pathname)?.[1]||(next.pathname.endsWith('aiwise-c1-anatomy-2d.html')?'map':null);
           if(chapter===s.chapter){if(next.hash)scrollPreview(s,decodeURIComponent(next.hash.slice(1)),true);return;}
-          if(s.fieldHost){message(s,'Return to the editor to change chapters.');return;}
-          if(chapter&&(s.isCommon||['c2','c3'].includes(chapter)))location.hash=s.isCommon?'#common/'+chapter:'#studio/'+s.courseId+'/'+chapter;
-          else location.hash='#beta/current?page='+encodeURIComponent(next.pathname.split('/').slice(-2).join('/')+next.search+next.hash);
+          message(s,'Return to the editor to change chapters.');
         }
       });
       doc.querySelectorAll('[data-copy-template]').forEach(button=>button.addEventListener('click',async()=>{const block=button.closest('[data-copyable]')?.cloneNode(true);if(!block)return;block.querySelectorAll('[data-copy-template],.cs-edit-label').forEach(n=>n.remove());try{await navigator.clipboard.writeText(block.textContent.trim());message(s,'Prompt template copied.');}catch{message(s,'Select the template text and copy it with your keyboard.');}}));
@@ -733,7 +682,6 @@
         openEditor(s, index >= 0 ? index : s.index);
         window.AIWiseChapterOptions?.mount(s, {dirty,save:()=>save(s),load:(option,auto)=>loadTeamChapter(s,option,auto)});
       }
-      else if (s.focusCopy) { const key=s.focusCopy; s.focusCopy=null; s.openSharedHeading(key); }
     } catch { message(s, 'The preview could not be prepared. Reload to try again; saved drafts are unchanged.', true); }
   }
 
@@ -757,11 +705,11 @@
     if (!window.AIWiseEditorTargets) await load('editor-targets.js?v=editor-targets-v1');
     if (!window.AIWiseStudioEditing?.editText) await load('studio-editing.js?v=final-1');
   }
-  async function render(shell, courseId, chapter = 'c2', itemIndex = 0, focusCopy = null, fieldHost = null) {
+  async function render(shell, courseId, chapter = 'c2', itemIndex = 0, _legacyFocus = null, fieldHost = null) {
     const isCommon = courseId === 'common', locale=language().current();
     if (isCommon ? !common().chapters.includes(chapter) : !supports(courseId) || !['c2','c3'].includes(chapter)) throw Error('Course editor not connected');
     if (!window.AIWiseEditorTargets || !window.AIWiseStudioEditing?.editText) await editorModules();
-    // Common Studio shows one bachelor's examples as read-only context.
+    // The shared preview shows one bachelor's examples as read-only context.
     const selected = fieldHost && registry().course(fieldHost.course);
     const context = isCommon ? selected?.bachelor || registry().bachelors()[0].id : courseId;
     const preview = selected || registry().course(registry().previewCourse(context));
@@ -805,7 +753,7 @@
       </div>`, false);
     const host = document.getElementById('cs-studio');
     const s = session = {host, fieldHost, courseId, chapter, isCommon, locale, config, key: language().draftKey(courseId,chapter,locale), frame: host.querySelector('iframe'), dialog: host.querySelector('.cs-editor'),
-      abort: new AbortController(), index: typeof itemIndex === 'string' ? 0 : itemIndex, requestedPath: typeof itemIndex === 'string' ? itemIndex : null, focusCopy, slideIndex: 0, raw: null, blocked: false, storageRead: false, ready: false};
+      abort: new AbortController(), index: typeof itemIndex === 'string' ? 0 : itemIndex, requestedPath: typeof itemIndex === 'string' ? itemIndex : null, slideIndex: 0, raw: null, blocked: false, storageRead: false, ready: false};
     if (fieldHost) {
       fieldHost.bind({
         leave() {
@@ -815,33 +763,13 @@
         async save() { await save(s); return !dirty() && session === s; }
       });
     }
-    s.openSharedHeading = key => {
-      if (!common().headingKeys.includes(key)) return;
-      if (!s.isCommon) { location.hash = `#common/${s.chapter}/labels/${key}`; return; }
-      const index = s.commonBlocks?.findIndex(block => block.node.hasAttribute('data-common-copy')) ?? -1;
-      if (index < 0) return;
-      openEditor(s, index);
-      if (!s.dialog.open || s.index !== index) return;
-      const input = [...s.dialog.querySelectorAll('.cs-fields input,.cs-fields textarea')].find(node => node.name === key+' 1');
-      input?.focus();
-      input?.scrollIntoView({block:'center'});
-    };
-    s.openCourseSlot = fieldHost ? null : path => {
-      if (['c3.template_compare.md','c3.template_compare.xml'].includes(path)) location.hash = `#studio/${context}/${chapter}/${path}`;
-    };
     host.querySelector('[data-cs-language]').value=locale;
-    if (fieldHost) host.querySelector('[data-cs-language]').disabled = true;
-    host.querySelector('[data-cs-language]').onchange=event=>{
-      if(!window.AIWiseChapterForm.canLeave()){event.target.value=locale;return;}
-      const next=event.target.value;window.AIWiseChapterForm.dispose();history.replaceState(null,'',language().url(location.href,next));render(shell,courseId,chapter,s.index);
-    };
+    host.querySelector('[data-cs-language]').disabled=true;
     try {
       const url = new URL(chapterURL(chapter), location.href);
-      const otherChapter = chapter === 'c2' ? 'c3' : 'c2';
-      const [html, sourceData, otherHTML, releases, contextReleases, englishReleases, seeds, commonEnglish, peerRows, peerSeeds, layoutCapability] = await Promise.all([
+      const [html, sourceData, releases, contextReleases, englishReleases, seeds, commonEnglish, peerRows, peerSeeds, layoutCapability] = await Promise.all([
         fetch(url, {signal: s.abort.signal, cache: 'no-cache'}).then(r => { if (!r.ok) throw Error('Preview unavailable'); return r.text(); }),
         fetch(config.source, {signal: s.abort.signal, cache: 'no-cache'}).then(r => { if (!r.ok) throw Error('Data unavailable'); return r.json(); }).then(data=>({...data,course:{id:preview.id,short_name:preview.short_name,full_name:preview.full_name,bachelor:preview.bachelor}})),
-        fetch(new URL(`../common/aiwise-${otherChapter}-final.html`, location.href), {signal: s.abort.signal, cache: 'no-cache'}).then(r => { if (!r.ok) throw Error('Item list unavailable'); return r.text(); }),
         (window.AIWiseBetaContent.editing||window.AIWiseBetaContent.read)(courseId,locale),
         window.AIWiseBetaContent.read(isCommon ? context : 'common',locale),
         window.AIWiseBetaContent.read(courseId,'en'),
@@ -852,7 +780,7 @@
         window.AIWiseBackend.getClient().then(c=>c.rpc('workspace_studio_capabilities')).then(r=>!r.error&&r.data?.bidirectional_layout===1).catch(()=>false)
       ]);
       if (session !== s) return;
-      // Course Studio uses the same Common layout as the standalone Dutch module.
+      // The course preview uses the same Common layout as the standalone Dutch module.
       if(!isCommon&&locale==='nl')for(const english of commonEnglish){
         const index=contextReleases.findIndex(row=>row.chapter===english.chapter),row=contextReleases[index];
         if(row)contextReleases[index]={...row,slots:window.AIWiseCommonContent.translation(english.slots,row.slots,null,row.source_release===english.submission_id).slots};
@@ -868,13 +796,9 @@
       const englishData=window.AIWiseBetaContent.apply(sourceData,isCommon?[]:englishReleases);
       if (isCommon) {
         s.sourceHTML = html; s.catalog = {}; s.base = {};
-        const chaptersHTML = await Promise.all(common().chapters.map(id => id === chapter ? html : fetch(new URL(chapterURL(id), location.href), {signal:s.abort.signal, cache:'no-cache'}).then(r => { if (!r.ok) throw Error('Chapter unavailable'); return r.text(); })));
-        if (session !== s) return;
-        common().chapters.forEach((id, i) => {
-          s.catalog[id] = common().catalog(new DOMParser().parseFromString(chaptersHTML[i], 'text/html'), id).map(({path, title, section, fields}) => {
-            if (id === chapter) s.base[path] = fields;
-            return {path, title, section};
-          });
+        s.catalog[chapter]=common().catalog(new DOMParser().parseFromString(html,'text/html'),chapter).map(({path,title,section,fields})=>{
+          s.base[path]=fields;
+          return {path,title,section};
         });
         s.items = s.catalog[chapter];
         if (!s.items.length) throw Error('No common items');
@@ -895,24 +819,11 @@
       s.items = catalogItems(slots, data);
       if (!s.items.length) throw Error('No course items');
       s.index = Math.min(s.index, s.items.length - 1);
-      s.catalog = {[chapter]: s.items, [otherChapter]: catalogItems(slotPaths(otherHTML), data)};
-      // Show saved C2 example titles in the other chapter's group when their source still matches.
-      if (otherChapter === 'c2') try {
-        const draft = JSON.parse(localStorage.getItem(language().draftKey(courseId,'c2',locale)));
-        if (draft?.schema === 1 && draft.course === courseId && draft.slot === 'c2.examples' && equal(draft.baseExamples, data.c2.examples) && valid(draft.examples, data.c2.examples)) s.otherExamples = draft.examples;
-      } catch { /* The destination editor reports unreadable drafts without changing them. */ }
-
+      s.catalog = {[chapter]:s.items};
       document.querySelector('[data-cs-coverage]').textContent = `${s.items.length} editable items.` + (missing.length ? ' Not configured for this course: ' + missing.join(', ') + '.' : ' All course slots in this chapter are connected.');
       }
       const contextNote = document.querySelector('[data-cs-example-context]');
       contextNote.textContent = `Example course: ${preview.bachelor_name} · ${preview.short_name} · ${language().name(locale)}.`;
-      if (isCommon && chapter === 'c2') {
-        contextNote.append(` ${data.c2.examples.length} examples in this preview. `);
-        const editExamples = document.createElement('a');
-        editExamples.href = `#studio/${context}/c2/0`;
-        editExamples.textContent = 'Open these course examples';
-        contextNote.append(editExamples);
-      }
       const sourceBase=clone(s.base);
       s.englishBase=isCommon?Object.fromEntries(Object.entries(sourceBase).map(([path,fields])=>[path,Object.fromEntries(Object.keys(fields).map(key=>[key,englishReleases.find(r=>r.chapter===chapter)?.slots?.[path]?.[key] ?? fields[key]]))])):
         Object.fromEntries(Object.keys(sourceBase).map(path=>[path,clone(get(englishData,path))]));
@@ -942,24 +853,14 @@
       try {
         s.raw = localStorage.getItem(s.key); s.storageRead = true;
         if (s.raw !== null) {
-          const saved = JSON.parse(s.raw);
+          const saved = readDraft(JSON.parse(s.raw),s);
+          if(saved.schema===1) s.layoutBackupNeeded=true;
           if (typeof saved.recoveryBackup === 'string' && saved.recoveryBackup.startsWith(s.key + ':recovery-backup:')) s.backupKey = saved.recoveryBackup;
           const upgraded=isCommon && locale==='en' ? common().upgradeDraft(saved,s.base) : null;
           if(upgraded){s.needsUpgrade=true;saved.slots=upgraded;saved.baseSlots=clone(s.base);}
-          if (saved.schema !== 1 || (saved.locale || 'en') !== locale || (isCommon ? saved.scope !== 'common' || saved.chapter !== chapter || !sameSourceHTML(saved.sourceHTML,html) && !upgraded : saved.course !== courseId) || (saved.baseRelease || null) !== s.baseRelease) throw Error('Invalid draft');
-          let values, baseline;
-          if (!isCommon && chapter === 'c2') {
-            if (saved.slot !== 'c2.examples' || !equal(saved.baseExamples, s.base['c2.examples'])) throw Error('Invalid examples');
-            // Existing C2 drafts have no extra slots. Preserve those examples and use source S.A.T content.
-            const extras = Object.fromEntries(Object.entries(s.base).filter(([k]) => k !== 'c2.examples'));
-            if ((saved.slots === undefined) !== (saved.baseSlots === undefined)) throw Error('Incomplete draft');
-            values = {...(saved.slots ?? extras), 'c2.examples': saved.examples};
-            baseline = {...(saved.baseSlots ?? extras), 'c2.examples': saved.baseExamples};
-            if(extendEmptySAT(values,baseline,s.base))s.needsUpgrade=true;
-          } else {
-            if (saved.chapter !== chapter) throw Error('Wrong chapter');
-            values = saved.slots; baseline = saved.baseSlots;
-          }
+          if ((isCommon && !sameSourceHTML(saved.sourceHTML,html) && !upgraded) || (saved.baseRelease||null)!==s.baseRelease) throw Error('Invalid draft');
+          const values=saved.slots, baseline=saved.baseSlots;
+          if (!isCommon && chapter==='c2' && extendEmptySAT(values,baseline,s.base)) s.needsUpgrade=true;
           // Compare keys without relying on serialized property order.
           if (!baseline || Object.keys(baseline).length !== Object.keys(s.base).length || Object.keys(s.base).some(k => !equal(baseline[k], s.base[k])) || !valid(values, s.base)) throw Error('Changed source or invalid draft');
           s.values = clone(values);
@@ -1013,7 +914,6 @@
       menu.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
       host.querySelector('.cs-picker').addEventListener('focusout', e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) closePicker(s); });
       document.addEventListener('pointerdown', e => { if (!host.querySelector('.cs-picker').contains(e.target)) closePicker(s); }, {signal: s.abort.signal});
-      if (!fieldHost) setupEditorResize(s);
       host.querySelectorAll('[data-cs-close]').forEach(button => button.addEventListener('click', () => closeEditor(s)));
       s.dialog.addEventListener('cancel', e => { e.preventDefault(); closeEditor(s); });
       s.dialog.addEventListener('close', () => {
@@ -1028,7 +928,7 @@
       s.frame.addEventListener('load', () => connectPreview(s), {once: true});
       if(chapter==='map'){url.searchParams.set('studio-preview','1');s.frame.src=url.href;}
       else s.frame.srcdoc = previewHTML(html, url.href, s.isCommon, isCommon ? null : contextReleases.find(row => row.chapter === chapter));
-    } catch (error) { if (session === s && error.name !== 'AbortError') { console.error('[Content Studio]',error); message(s, 'This chapter could not be loaded. Reload to try again or open it in Beta. Saved drafts are unchanged.', true); } }
+    } catch (error) { if (session === s && error.name !== 'AbortError') { console.error('[Editor]',error); message(s, 'This chapter could not be loaded. Reload to try again or open it in Beta. Saved drafts are unchanged.', true); } }
   }
   window.AIWiseAuth?.subscribe(() => { if(session) controls(session); });
   window.addEventListener('beforeunload', event => { if (dirty() || session?.storageBusy || session?.recoveryUI?.hasChanges?.()) { event.preventDefault(); event.returnValue = ''; } });

@@ -269,7 +269,7 @@
     const styles = new Set((entry.formats || []).flatMap(f => f.runs).concat(value?.fields?.flat() || []).flatMap(r => [r.bold && 'Bold', r.italic && 'Italic', r.color && `Colour ${r.color}`, r.size && `${r.size}px`]).filter(Boolean));
     if (styles.size) { const note = document.createElement('small'); note.className = 'dr-style-note'; note.textContent = 'Formatting: ' + [...styles].join(' · '); node.append(note); }
   }
-  function mount(host, {model, issue, scope, savedAt, raw, apply, latest, returnToEditor, sendForReview, exportWork, archiveBackups}) {
+  function mount(host, {model, issue, scope, savedAt, raw, apply, latest, returnToEditor, exportWork, archiveBackups}) {
     const dialog = document.createElement('dialog'); dialog.className = 'aw-account-dialog dr-dialog';
     dialog.setAttribute('aria-labelledby', 'dr-title');
     dialog.innerHTML = `<div class="aw-account-header"><div><small data-dr-scope></small><h2 id="dr-title"></h2></div><button type="button" class="aw-account-close" data-dr-close aria-label="Close draft review">×</button></div><div class="dr-body"><p data-dr-intro></p><div data-dr-content></div><p class="aw-account-error" data-dr-error role="alert"></p></div><div class="dr-footer"><button type="button" class="button" data-dr-download>Download original draft</button><div><button type="button" class="button" data-dr-back>Not now</button><button type="button" class="button primary" data-dr-next></button></div></div>`;
@@ -367,11 +367,9 @@
       q('[data-dr-scope]').textContent = scope + (savedAt && Number.isFinite(Date.parse(savedAt)) ? ' · Draft saved ' + new Date(savedAt).toLocaleString() : '');
       const back = q('[data-dr-back]'); back.textContent = step ? '← Back' : 'Not now'; next.hidden = false; next.disabled = false;
       if (done) {
-        q('#dr-title').textContent = 'Your recovered draft is saved.'; q('[data-dr-intro]').textContent = 'The original draft is backed up. Choose what to do next.';
+        q('#dr-title').textContent = 'Your recovered draft is saved.'; q('[data-dr-intro]').textContent = 'The original draft is backed up.';
         back.textContent = 'Close';
-        content.append(actionOption('editor', 'Return to the editor', 'Continue editing the recovered draft.'));
-        if (sendForReview) content.append(actionOption('submit', 'Send to Control Tower', 'Open the submission summary and confirm sending. Nothing is submitted automatically.'));
-        next.textContent = 'Continue'; next.disabled = !action; return;
+        next.textContent = 'Return to the editor'; return;
       }
       if (issue) {
         q('#dr-title').textContent = 'Choose how to recover this draft.'; q('[data-dr-intro]').textContent = issue;
@@ -416,13 +414,13 @@
           const row = el('section', '', 'dr-change'); row.append(el('h3', unit.title), el('small', decision === 'edit' ? 'Your replacement text' : decision === 'draft' ? 'From your draft' : decision === 'same' ? 'Same in both copies' : 'From latest Beta', 'dr-change-label'));
           const text = el('div', '', 'dr-value'); valueView(text, chosen); row.append(text); content.append(row);
         }
-        content.append(el('p', 'Only your browser draft changes. Existing pending requests, Beta and the student site are unchanged. Send to Control Tower when you are ready.', 'dr-notice'));
+        content.append(el('p', 'Only your browser draft changes. Existing pending requests, Beta and the student site are unchanged. Review your changes in the editor.', 'dr-notice'));
         next.textContent = 'Apply to my draft';
       }
     }
     next.addEventListener('click', async () => {
       if (busy || next.disabled) return;
-      if (done) { dialog.close(); if (action === 'editor') returnToEditor?.(); else if (action === 'submit') sendForReview?.(); return; }
+      if (done) { dialog.close(); returnToEditor?.(); return; }
       if (issue && step !== 2) { if (action === 'pause') { dialog.close(); return; } step = 2; draw(); return; }
       if (step < 2) { step = step === 0 && !model.conflicts.length ? 2 : step + 1; draw(); dialog.scrollTop = 0; q('#dr-title').focus(); return; }
       await runApply();

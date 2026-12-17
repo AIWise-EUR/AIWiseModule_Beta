@@ -17,7 +17,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 
  await db.exec(fs.readFileSync(path.join(root,'supabase/ARRANGEMENTS_SETUP.sql'),'utf8'));
  await db.exec('reset role');
- for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS','EDITOR_REVIEW'])
+ for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS','EDITOR_REVIEW','FINAL_REVIEW'])
   await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
  const source=(await db.query("select slots from workspace_content_sources where course='common' and chapter='c2' and locale='en'")).rows[0].slots;
  const slots=structuredClone(source);
@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  async function profile(id){
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  await context.exposeFunction('executeTest',(name,r)=>{
-  const result=queue.then(async()=>(await as(id,name==='workspace_editor_review'?'select workspace_editor_review($1) result':name==='workspace_wording_closing'?'select workspace_wording_closing($1) result':name==='workspace_page_versions'?'select workspace_page_versions($1) result':'select workspace_wording($1) result',[r])).rows[0].result).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
+  const result=queue.then(async()=>(await as(id,name==='workspace_final_review'?'select workspace_final_review($1) result':name==='workspace_wording_closing'?'select workspace_wording_closing($1) result':name==='workspace_page_versions'?'select workspace_page_versions($1) result':'select workspace_wording($1) result',[r])).rows[0].result).then(data=>({data}),e=>({error:{code:e.code,message:e.message}}));
   queue=result;return result;
  });
  await context.route('**/*',route=>{
@@ -79,7 +79,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  assert.equal(expected[3][1],'hidden');
  assert.equal(expected[0][1],'deleted');assert.equal(expected[2][0],'Team example');
  await page.evaluate(({source,slots})=>localStorage.setItem('aiwise_common_studio_c2_v1',JSON.stringify({
-    schema:1,scope:'common',chapter:'c2',locale:'en',baseSlots:source,slots})),{source,slots});
+    schema:2,scope:'common',chapter:'c2',locale:'en',baseSlots:source,slots})),{source,slots});
  await page.click('#layout-open');
  await page.check('#layout-dialog [data-draft]');
  await page.waitForSelector('#layout-dialog [data-save]:enabled');
@@ -94,32 +94,6 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.locator('#layout-dialog [data-star]').last().click();
  await page.waitForFunction(id=>document.querySelector('#layout-dialog [data-star]').dataset.star!==id,first);
  await page.waitForSelector('#layout-dialog :text("Remove star")');
- await other.click('#review-link');
- await other.waitForSelector('#editor-review textarea');
- assert.ok(await other.isVisible('#editor-review textarea'),await other.innerText('#editor-review'));
- await other.fill('#editor-review textarea','Review changes');
- await other.click('#editor-review [data-submit]');
- await other.waitForSelector('#editor-review a[href*="tower/request"]');
- await other.click('#editor-review [data-close]');
- const submitted=(await as(a,"select slots,editor_snapshot from workspace_submissions where status='pending'")).rows[0];
- assert.deepEqual(submitted.slots,slots);
- // Serve the actual generated release in memory. No approval or network writes.
- const {buildRelease,readRegistry,SOURCE_FILES}=await import('../../supabase/functions/aiwise-release/index.ts');
- const files=Object.fromEntries(SOURCE_FILES.map(f=>[f,fs.readFileSync(path.join(root,f),'utf8')]));
- for(const entry of readRegistry(files['common/courses/registry.json']).bachelors)files[entry.content]=fs.readFileSync(path.join(root,entry.content),'utf8');
- const content=(await as(a,'select workspace_beta_review_context(null) c')).rows[0].c.current_content;
- const row=content.find(x=>x.course==='common'&&x.chapter==='c2'&&x.locale==='en');
- Object.assign(row,{slots:submitted.slots,page_layout:submitted.editor_snapshot.layout});
- const release=buildRelease(crypto.randomUUID(),{id:crypto.randomUUID(),number:1,content},'a'.repeat(40),'b'.repeat(40),files);
- const reader=await other.context().newPage();
- await reader.route(origin+'/student/**',route=>{
-  const f=new URL(route.request().url()).pathname.split('/').pop();
-  return Object.hasOwn(release,f)?route.fulfill({contentType:f.endsWith('.html')?'text/html':f.endsWith('.json')?'application/json':'text/javascript',body:release[f]}):route.abort();
- });
- await reader.goto(origin+'/student/aiwise-c2-final.html?fixed=1&course=psychology.aws1&lang=en');
- await reader.evaluate(async()=>{await window.AIWiseCommonReady;await window.AIWiseLayoutReady;});
- assert.deepEqual(await reader.evaluate(()=>[...document.querySelectorAll('.fn-card')].map(n=>[n.querySelector('.fn-card-title').textContent,n.dataset.labOff||''])),expected);
- await reader.close();
  const before=await other.evaluate(()=>JSON.stringify(AIWiseLab.state.ops));
  await other.click('#show-edits');
  await other.click('.version-page');
@@ -161,6 +135,37 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await other.click('#layout-open');
  await other.waitForSelector('#layout-dialog :text("Remove star")');
  assert.equal(await other.locator('#layout-dialog [data-star]').first().getAttribute('data-star'),first);
+ // Verify the second variation through the actual approval flow after testing pre-approval comparisons.
+ await other.locator('#layout-dialog [data-star]').last().click();
+ await other.waitForFunction(id=>document.querySelector('#layout-dialog [data-star]').dataset.star!==id,first);
+ await other.click('#layout-dialog [data-close]');
+ await other.click('#review-link');
+ await other.waitForSelector('#editor-review textarea');
+ assert.ok(await other.isVisible('#editor-review textarea'),await other.innerText('#editor-review'));
+ await other.fill('#editor-review textarea','Review changes');
+ await other.click('#editor-review [data-submit]');
+ await other.waitForSelector('#site-review[open]');
+ await other.click('#site-review [data-return]');
+ const submitted=(await as(a,"select slots,editor_snapshot from workspace_submissions where status='approved' and course='common' and chapter='c2' and locale='en'")).rows[0];
+ assert.deepEqual(submitted.slots,slots);
+ // Serve the actual generated release in memory. Approval stays in the temporary DB.
+ const {buildRelease,readRegistry,SOURCE_FILES}=await import('../../supabase/functions/aiwise-release/index.ts');
+ const files=Object.fromEntries(SOURCE_FILES.map(f=>[f,fs.readFileSync(path.join(root,f),'utf8')]));
+ for(const entry of readRegistry(files['common/courses/registry.json']).bachelors)files[entry.content]=fs.readFileSync(path.join(root,entry.content),'utf8');
+ const content=(await as(a,'select workspace_beta_review_context(null) c')).rows[0].c.current_content;
+ const row=content.find(x=>x.course==='common'&&x.chapter==='c2'&&x.locale==='en');
+ assert.deepEqual(row.slots,submitted.slots);
+ assert.deepEqual(row.page_layout,submitted.editor_snapshot.layout);
+ const release=buildRelease(crypto.randomUUID(),{id:crypto.randomUUID(),number:1,content},'a'.repeat(40),'b'.repeat(40),files);
+ const reader=await other.context().newPage();
+ await reader.route(origin+'/student/**',route=>{
+  const f=new URL(route.request().url()).pathname.split('/').pop();
+  return Object.hasOwn(release,f)?route.fulfill({contentType:f.endsWith('.html')?'text/html':f.endsWith('.json')?'application/json':'text/javascript',body:release[f]}):route.abort();
+ });
+ await reader.goto(origin+'/student/aiwise-c2-final.html?fixed=1&course=psychology.aws1&lang=en');
+ await reader.evaluate(async()=>{await window.AIWiseCommonReady;await window.AIWiseLayoutReady;});
+ assert.deepEqual(await reader.evaluate(()=>[...document.querySelectorAll('.fn-card')].map(n=>[n.querySelector('.fn-card-title').textContent,n.dataset.labOff||''])),expected);
+ await reader.close();
  console.log('PASS arrangement save, star, two profiles, move, addition, text, delete, undo, redo, recovery');
  }finally{await browser.close();server.close();await db.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

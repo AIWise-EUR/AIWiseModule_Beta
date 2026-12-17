@@ -18,7 +18,7 @@ function fixture(role='admin',hash='#team',respond=()=>({data:{members:[],total:
   AIWiseLanguage:{current:()=>'nl'},
   AIWiseCourseRegistry:{scope:id=>id==='aws1'?'psychology':id,coursesOf:id=>[{id:id+'.first'}]},
   AIWiseChapterForm:{canLeave:()=>true,dispose(){},supports:()=>true,render:()=>renders.push('studio')},
-  AIWiseControlTower:{canLeave:()=>true,dispose(){},render:()=>renders.push('tower')},
+  AIWiseReviewHistory:{canLeave:()=>true,dispose(){},render:()=>renders.push('tower')},
   AIWiseBetaReview:{canLeave:()=>true,dispose(){},open:()=>renders.push('beta')},
   AIWiseBetaSpace:{canLeave:()=>true,dispose(){},render:()=>renders.push('beta')}
  };
@@ -94,9 +94,9 @@ test('Auth derives the role from membership, preserves refresh state and observe
 
 test('Shared Studio refuses a normal member before querying submissions',async()=>{
  let called=false;const window={AIWiseAuth:{snapshot:()=>({status:'member',role:'member',user:{id:'u'}}),subscribe:()=>{}},AIWiseBackend:{getClient:async()=>{called=true;}},dispatchEvent(){}};
- vm.runInNewContext(code('shared-studio.js'),{window,Event,AbortController,setTimeout,clearTimeout});
- const result=await window.AIWiseSharedStudio.refresh();assert.equal(called,false);assert.equal(result.loaded,false);assert.match(result.error,/Administrator/);
- await assert.rejects(()=>window.AIWiseSharedStudio.decide('id',1,'approved','Test'),/Administrator/);assert.equal(called,false);
+ vm.runInNewContext(code('review-records.js'),{window,Event,AbortController,setTimeout,clearTimeout});
+ const result=await window.AIWiseReviewRecords.refresh();assert.equal(called,false);assert.equal(result.loaded,false);assert.match(result.error,/Administrator/);
+ assert.equal(window.AIWiseReviewRecords.decide,undefined);assert.equal(called,false);
 });
 
 test('template deep links preserve the slot identity instead of depending on item order',async()=>{

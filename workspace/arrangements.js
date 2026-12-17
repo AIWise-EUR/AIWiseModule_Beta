@@ -185,12 +185,12 @@
       try { draft=JSON.parse(raw); } catch { draft={}; }
       if (!draft) draft={};
       const base={...draft.baseSlots},slots={...draft.slots};
-      if (draft.slot==='c2.examples') {
+      if (draft.schema===1 && draft.slot==='c2.examples') {
         base[draft.slot]=draft.baseExamples;
         slots[draft.slot]=draft.examples;
       }
       const release=result.releases?.[scope];
-      const invalid=draft.schema!==1 || draft.translationSync?.pending?.length || !result.bases[scope]
+      const invalid=![1,2].includes(draft.schema) || (draft.schema===2 && (draft.chapter!==page.chapter || draft.scope!==scope)) || draft.translationSync?.pending?.length || !result.bases[scope]
         || (draft.locale || 'en')!==page.locale || (draft.scope || draft.course)!==scope
         || (draft.baseRelease || null)!==release?.local
         || (page.locale==='nl' && (draft.sourceRelease || null)!==release?.peer)

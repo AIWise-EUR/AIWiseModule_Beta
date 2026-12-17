@@ -30,18 +30,18 @@
   let index = Math.floor(Math.random() * tips.length), timer, home = false, paused = reduced.matches;
   function collect() {
     const notices = [], updates = [];
-    let summary = window.AIWiseSharedStudio?.snapshot().loaded ? 'Team requests & browser drafts' : 'Browser activity · Team requests not connected';
+    let summary = window.AIWiseReviewRecords?.snapshot().loaded ? 'Team requests & browser drafts' : 'Browser activity · Team requests not connected';
     try {
-      const data = window.AIWiseControlTower.overview();
+      const data = window.AIWiseReviewHistory.overview();
       summary += ` · ${data.pending} pending · ${data.urgent} urgent`;
       updates.push(...data.updates);
-    } catch { notices.push({title:'Request records are unavailable. Open review history for details.', href:'#tower/all', at:''}); }
+    } catch { notices.push({title:'Request records are unavailable. Open review history for details.', href:'#history/all', at:''}); }
     for (const {id, name: label} of window.AIWiseCourseRegistry.bachelors()) for (const chapter of ['c2','c3']) for(const locale of ['en','nl']) {
       try {
         const raw = localStorage.getItem(window.AIWiseLanguage.draftKey(id,chapter,locale));
         if (raw) {
           const draft = JSON.parse(raw);
-          if (draft.schema !== 1 || draft.course !== id || (chapter === 'c2' ? !Array.isArray(draft.examples) : draft.chapter !== 'c3' || !draft.slots) || !Number.isFinite(Date.parse(draft.savedAt))) throw Error();
+          if (draft.schema===2 ? draft.scope!==id || draft.chapter!==chapter || draft.locale!==locale || !draft.slots || !Number.isFinite(Date.parse(draft.savedAt)) : draft.schema !== 1 || draft.course !== id || (chapter === 'c2' ? !Array.isArray(draft.examples) : draft.chapter !== 'c3' || !draft.slots) || !Number.isFinite(Date.parse(draft.savedAt))) throw Error();
           updates.push({title:label + ' · ' + chapter.toUpperCase() + ' · ' + window.AIWiseLanguage.name(locale) + ' · Chapter draft saved in this browser', href:'?recover=1&lang='+locale+'#studio/' + id + (chapter === 'c2' ? '' : '/c3'), at:draft.savedAt});
         }
       } catch { notices.push({title:label + ' · ' + chapter.toUpperCase() + ' · ' + window.AIWiseLanguage.name(locale) + ' · Chapter draft could not be read. Open the editor for details.', href:'?recover=1&lang='+locale+'#studio/' + id + (chapter === 'c2' ? '' : '/c3'), at:''}); }
@@ -52,7 +52,7 @@
         const raw = localStorage.getItem(window.AIWiseLanguage.draftKey('common',chapter,locale));
         if (!raw) continue;
         const draft = JSON.parse(raw);
-        if (draft.schema !== 1 || draft.scope !== 'common' || draft.chapter !== chapter || !draft.slots || !Number.isFinite(Date.parse(draft.savedAt))) throw Error();
+        if (![1,2].includes(draft.schema) || (draft.locale||'en')!==locale || draft.scope !== 'common' || draft.chapter !== chapter || !draft.slots || !Number.isFinite(Date.parse(draft.savedAt))) throw Error();
         updates.push({title:'Shared draft · ' + chapter.toUpperCase() + ' · ' + window.AIWiseLanguage.name(locale) + ' · Draft saved in this browser', href, at:draft.savedAt});
       } catch { notices.push({title:'Shared draft · ' + chapter.toUpperCase() + ' · ' + window.AIWiseLanguage.name(locale) + ' · Draft could not be read. Open the editor for details.', href, at:''}); }
     }
@@ -111,7 +111,7 @@
     window.AIWiseMotion.cancel(dialog); dialog.classList.remove('updates-closing');
     const data = collect();
     dialog.innerHTML = `<div class="updates-heading"><div><p class="eyebrow">AI-Wise Workspace</p><h2 id="updates-title">Tips &amp; activity</h2></div><button class="button" id="updates-close" type="button" aria-label="Close tips and activity" autofocus>×</button></div><p id="updates-summary">${esc(data.summary)}</p><div class="updates-body"><h3 class="section-label">Quick tips</h3><ol class="workspace-tips">${tips.map(tip => `<li>${esc(tip)}</li>`).join('')}</ol><h3 class="section-label">Recent activity</h3>` +
-      (data.entries.length ? '<div class="item-list">' + data.entries.map(item => `<a class="item-link" href="${esc(item.href)}"><span>${esc(item.title)}<small>${item.href.startsWith('#tower/request/') ? 'Open request →' : /#(common|studio)\//.test(item.href) ? 'Open previous draft →' : 'Open review history →'}</small></span><small>${Number.isFinite(Date.parse(item.at)) ? esc(new Date(item.at).toLocaleString()) : 'Check workspace'}</small></a>`).join('') + '</div>' : '<div class="empty-state"><h3>No recorded activity yet</h3><p>Saved drafts and review history requests will appear here.</p></div>') + '</div>';
+      (data.entries.length ? '<div class="item-list">' + data.entries.map(item => `<a class="item-link" href="${esc(item.href)}"><span>${esc(item.title)}<small>${item.href.startsWith('#history/request/') ? 'Open request →' : /#(common|studio)\//.test(item.href) ? 'Open previous draft →' : 'Open review history →'}</small></span><small>${Number.isFinite(Date.parse(item.at)) ? esc(new Date(item.at).toLocaleString()) : 'Check workspace'}</small></a>`).join('') + '</div>' : '<div class="empty-state"><h3>No recorded activity yet</h3><p>Saved drafts and review history requests will appear here.</p></div>') + '</div>';
     document.getElementById('updates-close').addEventListener('click', close);
     if (!dialog.open) dialog.showModal();
     window.AIWiseMotion.enter(dialog);

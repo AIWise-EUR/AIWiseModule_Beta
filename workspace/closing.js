@@ -121,7 +121,7 @@
    $('cancel').onclick=()=>run(async()=>{await rpc({...area(),action:'cancel',pending:review.pending});await load();});
   }
   await flow?.show(client,registry,review,args,overlay);
-  if(review.unified)return tell('Submit starred changes from the editor. Only approved requests enter final review.');
+  if(review.unified)return tell('Use Final review in the editor to approve starred changes for preview.');
   // After staging the editable list would show the current stars, even when
   // the administrator picked a different option. Only show the frozen copy.
   if (review.pending) {

@@ -95,7 +95,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.querySelector('.cs-status')?.textContent.startsWith('Draft saved in this browser'));
   assert.match(await win.locator('.status').textContent(),/^Draft saved in this browser/);
   const saved=await draft(),path0=await session(()=>AIWisePageEditing&&[...document.querySelector('#cs-studio iframe').contentDocument.querySelectorAll('.fn-card')][0].dataset.csCommonItem);
-  assert.equal(saved.schema,1);assert.equal(saved.scope,'common');assert.equal(saved.chapter,'c2');assert.equal(saved.locale,'en');
+  assert.equal(saved.schema,2);assert.equal(saved.scope,'common');assert.equal(saved.chapter,'c2');assert.equal(saved.locale,'en');
   const changed=Object.entries(saved.slots).flatMap(([block,fields])=>block==='_studio'?[]:Object.keys(fields).filter(key=>fields[key]!==saved.baseSlots[block][key]).map(key=>[block,key]));
   assert.equal(changed.length,1,'one field differs from the baseline');
   const [block,key]=changed[0];

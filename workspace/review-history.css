@@ -1,10 +1,4 @@
-.ct-local { display:flex; justify-content:flex-end; margin-top:16px; font-size:12px; }
-.ct-local form { min-width:280px; }
-.ct-local label { display:block; margin-bottom:5px; font:10px var(--font-mono); text-transform:uppercase; letter-spacing:.04em; }
-.ct-local form>div { display:flex; gap:6px; }
-.ct-local input { min-width:0; width:170px; }
-.ct-local .button { white-space:nowrap; }
-.ct-local input,.ct-field input,.ct-field textarea,.ct-field select,.ct-filters input,.ct-filters select { font:14px/1.5 var(--font-body); color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:9px 10px; background:var(--card); max-width:100%; }
+.ct-field input,.ct-field textarea,.ct-field select,.ct-filters input,.ct-filters select { font:14px/1.5 var(--font-body); color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:9px 10px; background:var(--card); max-width:100%; }
 .ct-message { color:var(--danger); font-size:13px; margin:12px 0; }
 .ct-message:empty { display:none; }
 .ct-queue { margin-top:28px; border-top:1px solid var(--line); padding-top:20px; scroll-margin-top:80px; }
@@ -26,15 +20,11 @@
 .ct-urgent { color:#8B452C; }
 .ct-tag.ct-urgent { background:#F8E7DB; }
 .ct-approved { background:#EAF0E5; color:var(--ok); }
-.ct-form { max-width:940px; background:var(--card); border:1px solid var(--line); border-radius:8px; box-shadow:var(--sh); padding:24px; }
-.ct-form-meta { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:22px; padding-bottom:16px; border-bottom:1px solid var(--line-2); font-size:13px; }
-.ct-form-meta>span:last-child { margin-left:auto; color:var(--ink-3); }
 .ct-field { display:flex; flex-direction:column; gap:7px; margin-bottom:20px; font-size:13px; font-weight:600; }
 .ct-field b { color:var(--danger); }
 .ct-field small { font-weight:400; font-size:12px; color:var(--ink-3); }
 .ct-field textarea { resize:vertical; width:100%; }
 .ct-field input,.ct-field select { width:100%; }
-.ct-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
 .ct-detail-meta { display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:15px 0; font-size:12px; color:var(--ink-3); }
 .ct-detail-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr); gap:22px; align-items:start; }
 .ct-detail-card,.ct-previous { background:white; border:1px solid var(--line); border-radius:8px; padding:24px; margin-bottom:18px; }
@@ -44,15 +34,13 @@
 .ct-detail-section h3 { font:11px var(--font-mono); text-transform:uppercase; letter-spacing:.04em; color:var(--ink-3); margin:0 0 8px; }
 .ct-detail-section p { margin:0; color:var(--ink-2); }
 .ct-preserve { white-space:pre-wrap; overflow-wrap:anywhere; }
-.ct-decision-buttons { display:flex; flex-wrap:wrap; gap:8px; }
-.ct-reject { color:var(--danger); }
 .ct-history { list-style:none; padding:0; margin:0; }
 .ct-history li { padding:12px 0; border-bottom:1px solid var(--line-2); font-size:12px; }
 .ct-history span { display:block; margin-top:4px; color:var(--ink-3); font-size:11px; }
 .ct-previous { font-size:13px; background:#F8F6FC; }
 .ct-previous summary { cursor:pointer; color:var(--signal); font-weight:600; margin-bottom:14px; }
-@media(max-width:1000px) { .ct-local,.ct-queue-head { align-items:start; flex-direction:column; gap:14px; } .ct-detail-grid { grid-template-columns:1fr; } }
-@media(max-width:600px) { .ct-filters,.ct-form-grid { grid-template-columns:1fr; } .ct-form,.ct-detail-card,.ct-previous { padding:18px; } .ct-local { padding:14px; } .ct-local form { min-width:0; width:100%; } .ct-local input { width:100%; } .ct-table { min-width:630px; } .ct-form-meta>span:last-child { margin-left:0; } .ct-overview>.toolbar { align-items:start; } .ct-overview .view-switch button { padding:8px 10px; font-size:12px; } }
+@media(max-width:1000px) { .ct-queue-head { align-items:start; flex-direction:column; gap:14px; } .ct-detail-grid { grid-template-columns:1fr; } }
+@media(max-width:600px) { .ct-filters { grid-template-columns:1fr; } .ct-detail-card,.ct-previous { padding:18px; } .ct-local { padding:14px; } .ct-local form { min-width:0; width:100%; } .ct-local input { width:100%; } .ct-table { min-width:630px; } .ct-form-meta>span:last-child { margin-left:0; } .ct-overview>.toolbar { align-items:start; } .ct-overview .view-switch button { padding:8px 10px; font-size:12px; } }
 
 .ct-snapshot-item { padding:12px 0; border-bottom:1px solid var(--line); }
 .ct-snapshot-item summary { cursor:pointer; font-weight:600; font-size:13px; }

@@ -46,7 +46,7 @@
       if (!rows.length) list.textContent='No chapter requests are waiting for approval.';
       for (const row of rows) {
         const link=document.createElement('a');
-        link.href='./#tower/request/'+encodeURIComponent(row.id);
+        link.href='./#history/request/'+encodeURIComponent(row.id);
         link.target='_blank'; link.rel='noopener';
         const scope=row.course==='common'?'All bachelors':ctx.registry.bachelors.find(b=>b.id===row.course)?.name || row.course;
         link.textContent=[scope,row.chapter.toUpperCase(),row.locale.toUpperCase(),row.summary].join(' · ')+' ↗';

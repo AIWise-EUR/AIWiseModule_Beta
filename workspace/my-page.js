@@ -11,7 +11,7 @@
  function read(owner,kind,fallback){try{return JSON.parse(localStorage.getItem(key(owner,kind)))??fallback;}catch{return fallback;}}
  function write(owner,kind,value){localStorage.setItem(key(owner,kind),JSON.stringify(value));}
  const day=()=>{const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;};
- const allowed=(hash,role)=>/^#(beta|common|studio|tower|courses|manager|profiler|team)(?:[/?][a-zA-Z0-9_./?=&%~-]*)?$/.test(hash)&&(role==='admin'||/^#beta(?:[/?]|$)/.test(hash));
+ const allowed=(hash,role)=>/^#(beta|common|studio|history|tower|courses|manager|profiler|team)(?:[/?][a-zA-Z0-9_./?=&%~-]*)?$/.test(hash)&&(role==='admin'||/^#beta(?:[/?]|$)/.test(hash));
  function pageLink(hash,lang='en'){const url=new URL(base);url.searchParams.set('lang',lang==='nl'?'nl':'en');url.hash=hash;return location.pathname===base.pathname&&(new URL(location.href).searchParams.get('lang')==='nl'?'nl':'en')===(lang==='nl'?'nl':'en')?hash:url.href;}
  function record(){const a=auth();if(a.status!=='member')return;const hash=document.body.classList.contains('profiler-page')?'#profiler':location.hash;if(!allowed(hash,a.role))return;
   const entry={hash,lang:new URL(location.href).searchParams.get('lang')==='nl'?'nl':'en',title:(document.querySelector('#room-title,#br-title')?.textContent||document.title).slice(0,100),at:new Date().toISOString()};
@@ -47,7 +47,7 @@
     const [submissions,versions]=await Promise.all([
      request(s,b=>b.from('workspace_submissions').select('id,summary,status,submitted_at').eq('author_id',s.owner).order('submitted_at',{ascending:false}).limit(5)),
      request(s,b=>b.from('workspace_beta_versions').select('id,number,title,created_at').eq('author_id',s.owner).order('created_at',{ascending:false}).limit(5))
-    ]);rows.push(...submissions.map(r=>({href:pageLink('#tower/request/'+r.id),title:r.summary.slice(0,100),detail:'My submission · '+r.status,at:r.submitted_at})),...versions.map(r=>({href:pageLink('#beta/'+r.id),title:'V'+r.number+' · '+r.created_at.slice(0,10),detail:'Version I created',at:r.created_at})));
+    ]);rows.push(...submissions.map(r=>({href:pageLink('#history/request/'+r.id),title:r.summary.slice(0,100),detail:'My submission · '+r.status,at:r.submitted_at})),...versions.map(r=>({href:pageLink('#beta/'+r.id),title:'V'+r.number+' · '+r.created_at.slice(0,10),detail:'Version I created',at:r.created_at})));
    }
    return rows.sort((a,b)=>b.at.localeCompare(a.at)).slice(0,7);
   },'Your feedback'+(s.role==='admin'?', submissions and review versions':'')+' will appear here.');

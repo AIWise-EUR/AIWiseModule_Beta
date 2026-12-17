@@ -85,7 +85,7 @@ test('structural diagnostics name real changed locations; numbered fields cannot
  const result=R.combine(model,{...choices,[model.conflicts[0].id]:{choice:'edit',text:'Explicit current-position text'}});
  assert.equal(result['c1.block-1']['Text 1'],'Explicit current-position text');
 });
-test('popup offers replacement wording, exact preview, and post-save editor or submission choices',async()=>{
+test('popup offers replacement wording, exact preview, and a direct return to the editor',async()=>{
  const {R,window,document}=setup(),mine=base(),beta=base();mine['c1.block-1']['Text 1']='Mine';beta['c1.block-1']['Text 1']='Beta';
  let saved,submitted=0,edited=0;
  R.mount(document.querySelector('main'),{model:R.plan(base(),mine,beta),scope:'Common C1',raw:'original',apply:async v=>{saved=v;},returnToEditor:()=>edited++,sendForReview:()=>submitted++});
@@ -93,8 +93,8 @@ test('popup offers replacement wording, exact preview, and post-save editor or s
  const input=dialog.querySelector('textarea');input.value='<script>not executable</script>';input.dispatchEvent(new window.Event('input'));assert.equal(next.disabled,false);
  next.click();assert.match(dialog.textContent,/Your replacement text/);assert.match(dialog.textContent,/<script>not executable/);assert.equal(dialog.querySelector('script'),null);
  next.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(saved['c1.block-1']['Text 1'],'<script>not executable</script>');
- assert.match(dialog.textContent,/original draft is backed up/);assert.equal(submitted,0);assert.equal(edited,0);assert.equal(next.disabled,true);
- dialog.querySelector('input[value="submit"]').dispatchEvent(new window.Event('change'));next.click();assert.equal(submitted,1);assert.equal(edited,0);
+ assert.match(dialog.textContent,/original draft is backed up/);assert.equal(submitted,0);assert.equal(edited,0);assert.equal(next.disabled,false);
+ assert.equal(dialog.querySelector('input[value="submit"]'),null);next.click();assert.equal(submitted,0);assert.equal(edited,1);
 });
 test('unreadable draft requires explicit restart, preview, and callback; pause never writes',async()=>{
  const {R,window,document}=setup();let applied=0;

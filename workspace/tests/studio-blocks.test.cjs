@@ -43,14 +43,6 @@ test('legacy copy stays valid; only the supported C2 list can grow; unknown exte
  assert.ok(M.validCopy(base,base));assert.ok(M.validCopy({...base,'c2.examples':[...base['c2.examples'],{...base['c2.examples'][0],title:'Two'}]},base));
  assert.equal(M.validCopy({...base,'c2.other':['fixed','extra']},base),false);assert.equal(M.validCopy({...base,_studio:{version:99,formats:[],boxes:[]}},base),false);
 });
-test('Control Tower bridge preserves the optional extension in its frozen submission',async()=>{
- const {w,slots,block}=seed();slots._studio={version:1,formats:[],boxes:[box(block.path)]};const baseSlots=w.AIWiseStudioBlocks.clean(slots),store=new Map(),calls=[];
- Object.assign(w,{addEventListener(){},AIWiseAuth:{subscribe(){}},AIWiseSharedStudio:{submit:async data=>{calls.push(data);return {id:'saved'};}}});
- vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/control-tower.js'),'utf8'),{window:w,localStorage:{getItem:k=>store.get(k)||null}});
- const raw=JSON.stringify({schema:1,scope:'common',chapter:'c2',savedAt:new Date().toISOString(),slots,baseSlots});store.set('aiwise_common_studio_c2_v1',raw);
- await w.AIWiseControlTower.submitCommonDraft({chapter:'c2',raw,slots,baseSlots,summary:'Add a box'});assert.equal(calls[0].slots._studio.boxes[0].id,slots._studio.boxes[0].id);
-});
-
 test('real course example cards allow optional context notes when cards are added',()=>{
  const M=setup().AIWiseStudioBlocks,data=JSON.parse(fs.readFileSync(path.join(root,'course-specific/aws1/course-specific-content_aws1.json'),'utf8'));
  const base={'c2.examples':data.c2.examples},next=structuredClone(base);next['c2.examples'].push({title:'New',thinking:'',typing:'',processing:''});assert.ok(M.validCopy(next,base));

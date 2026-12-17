@@ -5,9 +5,9 @@
     profiler: {name: 'Course Profiler', icon: 'profiler-building', note: 'Teacher workspace for course information and educational intent.', action: 'Open teacher tool'},
     courses: {name: 'Courses', icon: 'courses-notes', note: 'Register courses and manage their basic information across the workspace.', action: 'Manage courses'},
     manager: {name: 'Course Profiler Manager', icon: 'profiler-building', note: 'Development team workspace for reviewing teacher profiles and preparing course packages.', action: 'Enter Manager'},
-    studio: {name: 'Content Studio', icon: 'studio-building', note: 'Shape the Course Specific content within AI Orientation.', action: 'Enter Content Studio'},
-    common: {name: 'Common Studio', icon: 'studio-building', note: 'Shape AI-Wise Common content shared across courses.', action: 'Enter Common Studio'},
-    tower: {name: 'Review history', icon: 'tower-building', note: 'Review packages and record decisions between areas.', action: 'Open submissions'},
+    studio: {name: 'Course examples', icon: 'studio-building', note: 'Shape the Course Specific content within AI Orientation.', action: 'Enter Course examples'},
+    common: {name: 'Shared content', icon: 'studio-building', note: 'Shape AI-Wise Common content shared across courses.', action: 'Enter Shared content'},
+    history: {name: 'Review history', icon: 'studio-building', note: 'Inspect previous decisions.', action: 'Open history'},
     beta: {name: 'AI-Wise Preview', icon: 'beta-screen', note: 'Explore Common and Course Specific working versions.', action: 'Enter Preview'},
     published: {name: 'AI-Wise Published', icon: 'published-product', note: 'Open the live AI-Wise module used by students.', action: 'Open student site'}
   };
@@ -79,14 +79,14 @@
   function renderManager(part) {
     if (part === 'prompts' || part === 'activities') { renderProfiler(part); return; }
     if (part) { renderNotFound(); return; }
-    shell('manager','Course Profiler Manager',hint(areas.manager.note,'The teacher uses Course Profiler to express course goals and context. The development team reviews and refines that output here. Review history handles approval and transfer between areas.','Profile intake and package preparation are not connected yet. Shared teacher submissions, managed versions, and package assembly will be added after their workflow is defined.'),
+    shell('manager','Course Profiler Manager',hint(areas.manager.note,'The teacher uses Course Profiler to express course goals and context. The development team reviews and refines that output here. Review history shows previous decisions.','Profile intake and package preparation are not connected yet. Shared teacher submissions, managed versions, and package assembly will be added after their workflow is defined.'),
       '<div class="toolbar">'+button('Open Course Profiler','course-profiler/',true)+'</div>'+
       '<div class="cards">'+
       card('Teacher course profile','Open the existing course design tool. Profiles currently stay in this browser.','course-profiler/','Open Course Profiler','Teacher tool')+
       card('Academic Writing Skills I · Preset Prompts','Inspect the current course and activity prompts.','#manager/prompts','Read prompts','Available')+
       card('Academic Writing Skills I · AI Activities','Inspect the current activity pages and prompt connections.','#manager/activities','View activities','Available')+
       '</div><h2 class="section-label">Courses</h2><div class="cards">'+window.AIWiseCourses.cards('manager')+'</div>'+
-      '<div class="toolbar">'+button('View package requests in Review history','#tower/profiler')+'</div>');
+      '<div class="toolbar">'+button('View package requests in Review history','#history/profiler')+'</div>');
   }
   function setupPrompts() {
     const source = window.AIWISE_PRESETS;
@@ -127,17 +127,15 @@
        extra.length || (label!==undefined&&!heading) || !(numeric||slot||heading))return renderNotFound();
     const lang=window.AIWiseLanguage.current();
     const url=new URL('editor.html',location.href);
-    if(new URL(location.href).searchParams.get('recover')==='1'){
-      const key=window.AIWiseLanguage.draftKey(scope,chapter,lang);
-      if(window.localStorage.getItem(key)!==null){
-        window.AIWiseChapterForm.render(shell,scope,chapter,slot?item:Number(item)||0,heading?label:null);
-        return;
-      }
+    const recover=new URL(location.href).searchParams.get('recover')==='1';
+    if(recover || chapter==='map'){
+      url.searchParams.set('draftScope',scope);
+      url.searchParams.set('draftChapter',chapter);
+      if(common)url.searchParams.set('course',registry.previewCourse('common'));
     }
-    if(chapter==='map')return renderNotFound();
     url.searchParams.set('mode','edit');
     url.searchParams.set('launch','1');
-    url.searchParams.set('page',chapter);
+    url.searchParams.set('page',chapter==='map'?'c1':chapter);
     url.searchParams.set('lang',lang);
     if(!common){
       const course=registry.coursesOf(scope)[0];
@@ -148,8 +146,12 @@
     location.replace(url.href);
   }
   function renderBeta(part) { window.AIWiseBetaSpace.render(shell,part); }
-  function renderTower(part) {
-    window.AIWiseControlTower.render(part, shell);
+  function renderHistory(part) {
+    if(!window.AIWiseReviewHistory || !window.AIWiseReviewRecords) {
+      shell(null,'Review history','',lead('Reload Workspace to load review history.'),false);
+      return;
+    }
+    window.AIWiseReviewHistory.render(part, shell);
   }
   function renderPublished() {
     window.location.replace(publishedUrl);
@@ -160,12 +162,11 @@
   }
   function renderNotFound() {shell(null,'Area not found','',lead('That workspace address is not available.')+button('Back to workspace','#home'),false);}
   function route(focus=true, accessChanged=false) {
-    if (!accessChanged && (!window.AIWiseBetaSpace.canLeave() || !window.AIWiseTeam.canLeave() || !window.AIWiseControlTower.canLeave() || !window.AIWiseChapterForm.canLeave() || !window.AIWiseCourses.canLeave() || !window.AIWiseBetaReview.canLeave())) { history.replaceState(null, '', location.pathname + location.search + renderedHash); return; }
+    if (!accessChanged && (!window.AIWiseBetaSpace.canLeave() || !window.AIWiseTeam.canLeave() || !window.AIWiseCourses.canLeave() || !window.AIWiseBetaReview.canLeave())) { history.replaceState(null, '', location.pathname + location.search + renderedHash); return; }
     window.AIWiseBetaSpace.dispose();
     window.AIWiseTeam.dispose();
     window.AIWiseSetupStatus?.dispose();
-    window.AIWiseControlTower.dispose();
-    window.AIWiseChapterForm.dispose();
+    window.AIWiseReviewHistory?.dispose();
     window.AIWiseCourses.dispose();
     window.AIWiseBetaReview.dispose();
     room.classList.remove('workspace-access-page');
@@ -218,7 +219,7 @@
       else if(area==='manager')renderManager(part);
       else if(area==='studio'||area==='common')openChapter(area,part);
       else if(area==='courses')window.AIWiseCourses.render(part, shell);
-      else if(area==='tower')renderTower(part);
+      else if(area==='history'||area==='tower')renderHistory(part);
       else if(area==='published')renderPublished();
       else if(area==='records')renderRecords(part);
       else renderNotFound();
@@ -226,7 +227,7 @@
     }
     if(focus && area!=='beta'){document.getElementById(isHome?'main':'room-title')?.focus({preventScroll:true});window.scrollTo(0,0);}
     if (isUpdates) window.AIWiseOverview.open();
-    if(focus && area==='tower' && part && !part.includes('/')) document.querySelector('.ct-queue')?.scrollIntoView({block:'start'});
+    if(focus && (area==='history'||area==='tower') && part && !part.includes('/')) document.querySelector('.ct-queue')?.scrollIntoView({block:'start'});
   }
   let ready=false, accessKey='';
   window.AIWiseAuth.subscribe(auth=>{

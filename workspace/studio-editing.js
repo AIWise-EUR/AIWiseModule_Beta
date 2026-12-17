@@ -1,4 +1,4 @@
-/* Existing Studio shell, menus, preview and authenticated submission remain the entry points. */
+/* Field editor controls for boxes and inline formatting. */
 (() => {
   'use strict';
   // A cached page from before editor-targets.js existed can load this file without it.
@@ -281,7 +281,7 @@
     // A staged front end must never offer submissions the installed backend cannot accept.
     window.AIWiseBackend.getClient().then(client=>client.rpc('workspace_studio_capabilities')).then(({data,error})=>{
       if(s.abort.signal.aborted)return;s.blocksEnabled=!error&&data?.blocks===1;s.satPhasesEnabled=!error&&data?.sat_phases===1;s.exampleBoxesEnabled=!error&&data?.example_boxes===1;s.layoutEnabled=!error&&data?.bidirectional_layout===1;
-      const note=document.createElement('p');note.className='cs-language-status';note.textContent=s.layoutEnabled?(s.layoutProblem||'Shared layout · Changes to boxes and item order apply to both languages after review. Each language keeps its own text.') :s.locale==='nl'&&s.isCommon?'Dutch translation · Layout follows approved English; existing translations are preserved.':s.blocksEnabled?'English editing · Add boxes, duplicate cards and format selected words.':'Text editing is available. Box and formatting tools will appear after the Studio backend update.';
+      const note=document.createElement('p');note.className='cs-language-status';note.textContent=s.layoutEnabled?(s.layoutProblem||'Shared layout · Changes to boxes and item order apply to both languages after review. Each language keeps its own text.') :s.locale==='nl'&&s.isCommon?'Dutch translation · Layout follows approved English; existing translations are preserved.':s.blocksEnabled?'English editing · Add boxes, duplicate cards and format selected words.':'Text editing is available. Box and formatting tools will appear after the editor backend update.';
       s.host.querySelector('.cs-toolbar').after(note);
       window.AIWiseLayoutSync?.reviewControl(s);
       examplePreview(s);

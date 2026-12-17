@@ -1,0 +1,50 @@
+/* Shared requests are read through authenticated Supabase APIs. */
+(() => {
+  'use strict';
+  let identity = '', generation = 0, rows = [], role = null, error = '', loaded = false;
+  function snapshot() { return {rows:rows.map(r=>({...r})),role,error,loaded}; }
+  function notify() { window.dispatchEvent(new Event('aiwise:shared-studio')); }
+  function friendly(e) {
+    if (['PGRST202','PGRST205','42P01','42883'].includes(e?.code)) return Error('Shared review setup is not ready. Ask the administrator to apply the review database migration.');
+    return Error(e?.message || 'Shared requests could not be reached. Check your connection and retry.');
+  }
+  async function client() {
+    if (window.AIWiseAuth.snapshot().status !== 'member' || window.AIWiseAuth.snapshot().role !== 'admin') throw Error('Administrator access is required for content review.');
+    return window.AIWiseBackend.getClient();
+  }
+  async function query(request) {
+    const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),15000);
+    try { const result = await request.abortSignal(controller.signal); if (result.error) throw friendly(result.error); return result.data; }
+    finally { clearTimeout(timer); }
+  }
+  function convert(r) {
+    const name=r.course==='common'?'AI-Wise Common':window.AIWiseCourseRegistry.scopeName(r.course), language=r.locale==='nl'?'Nederlands':'English';
+    return {shared:true,editorSnapshot:r.editor_snapshot,id:r.id,route:r.course === 'common' ? 'common' : 'studio',type:'submission',status:r.status,rev:r.revision,
+      title:`${name} · ${r.chapter.toUpperCase()} · ${language} content update`,target:`${name} · ${r.chapter.toUpperCase()} · ${language}`,
+      version:'Saved draft · '+r.saved_at,targetRef:'Shared content copy · '+r.id,
+      details:r.summary,changes:r.summary,outcome:'Apply the approved chapter to Beta.',references:'',priority:'normal',
+      author:{name:r.author_name,userId:r.author_id},createdAt:r.submitted_at,submittedAt:r.submitted_at,seenBy:{},
+      decision:r.decided_at?{status:r.status,reason:r.decision_reason,by:r.reviewer_name,at:r.decided_at}:null,
+      events:[{action:'Submitted to team',by:r.author_name,at:r.submitted_at,reason:r.summary},...(r.decided_at?[{action:r.status==='approved'?(r.approval_result?.no_op?'Approved — already in Beta':'Approved and applied to Beta'):r.status==='revision'?'Revision requested':'Rejected',by:r.reviewer_name,at:r.decided_at,reason:r.decision_reason}]:[])],
+      approvalResult:r.approval_result||null,
+      contentSnapshot:{schema:1,course:r.course,chapter:r.chapter,locale:r.locale||'en',sourceRelease:r.source_release,courseName:name,savedAt:r.saved_at,slots:r.slots,baseSlots:r.base_slots}};
+  }
+  async function refresh() {
+    const token=++generation, user=window.AIWiseAuth.snapshot();
+    if (user.status!=='member' || user.role!=='admin') { rows=[];role=null;error='Administrator access is required for content review.';loaded=false;notify();return snapshot(); }
+    try {
+      const backend=await client();
+      const [ownRole,records]=await Promise.all([query(backend.rpc('workspace_role')),query(backend.from('workspace_submissions').select('*').order('submitted_at',{ascending:false}))]);
+      if(token!==generation)return snapshot();
+      if(ownRole!=='admin')throw Error('Administrator access is required for content review.');
+      role=ownRole;rows=records.map(convert);error='';loaded=true;
+    } catch(e) { if(token!==generation)return snapshot(); rows=[];role=null;loaded=false;error=friendly(e).message; }
+    notify();return snapshot();
+  }
+  window.AIWiseReviewRecords=Object.freeze({snapshot,refresh});
+  window.AIWiseAuth.subscribe(state=>{
+    const key=state.status+':'+(state.user?.id||'')+':'+(state.role||'');
+    if(key===identity)return;identity=key;generation++;rows=[];role=null;loaded=false;error='';notify();
+    if(state.status==='member' && state.role==='admin')refresh();
+  });
+})();

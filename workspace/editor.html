@@ -19,7 +19,7 @@
 <button id="wording-reload" aria-label="Refresh team preview" aria-description="Refresh to see the latest changes from your team. Your local edits take priority.">
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.5 6M20 4v6h-6"/></svg>
 </button>
-<a id="review-link" data-pending href="closing.html" target="_blank" rel="noopener" title="Open review and publishing in a new tab">Review &amp; publish ↗</a>
+<a id="review-link" data-pending href="closing.html" target="_blank" rel="noopener" title="Checking access">Final review</a>
 </div>
 <button id="fold-tools" aria-controls="editor-tools" aria-expanded="true" aria-label="Hide toolbar" title="Hide toolbar"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5-5 5 5"/></svg></button>
 <div id="recovery-menu" class="editor-pop" popover>
@@ -119,7 +119,7 @@
 </main>
 <dialog class="lab-map" id="lab-map" aria-labelledby="lab-map-title"></dialog>
 <dialog id="editor-review" aria-labelledby="submission-title" class="wording-dialog">
-  <h2 id="submission-title">Submit for review</h2>
+  <h2 id="submission-title">Final review</h2>
   <strong data-context></strong>
   <p role="status" aria-live="polite"></p>
   <div data-requests></div>
@@ -127,8 +127,8 @@
     <textarea rows="2" maxlength="1000" placeholder="Summarise your changes"></textarea>
   </label>
   <div class="wording-buttons">
-    <a data-overview target="_blank" rel="noopener">Review &amp; publish ↗</a>
-    <button data-close>Close</button><button data-submit hidden>Submit for review</button>
+    <a data-overview target="_blank" rel="noopener">Review site without adding this page</a>
+    <button data-close>Close</button><button data-submit hidden>Approve for preview</button>
   </div>
 </dialog>
 <dialog id="site-review" aria-label="Final review">
@@ -141,7 +141,7 @@
 <script src="supabase-connection.js"></script>
 <script src="field-panel.js?v=1"></script>
 <script src="direct-fields.js?v=1"></script>
-<script src="editor-tools.js?v=final-2"></script>
+<script src="editor-tools.js?v=history-2"></script>
 <script src="block-keys.js?v=keys-4"></script>
 <script src="../pipelines/course-loader.js" data-render-only></script>
 <script src="../pipelines/content-language.js" data-editor-only></script>
@@ -156,11 +156,11 @@
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/contents.js?v=lab-19"></script>
 <script src="../lab/side-area.js?v=lab-20"></script>
-<script src="arrangements.js?v=8"></script>
+<script src="arrangements.js?v=history-2"></script>
 <script src="popup-save.js?v=8"></script>
 <script src="ai-dock.js?v=2"></script>
 <script src="loading-screen.js?v=1"></script>
 <script src="version-cards.js?v=direct-2"></script>
-<script src="editor-review.js?v=final-3"></script>
+<script src="editor-review.js?v=history-2"></script>
 </body>
 </html>

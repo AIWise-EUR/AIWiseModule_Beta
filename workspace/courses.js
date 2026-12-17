@@ -52,7 +52,7 @@
     const campus = document.querySelector('#home .campus').cloneNode(true);
     campus.classList.add('course-campus');
     // An older cached home may still contain the retired destinations.
-    campus.querySelectorAll('.profiler-manager,.common-studio,.tower,.approval-gate').forEach(node => node.remove());
+    campus.querySelectorAll('.profiler-manager,.common-studio').forEach(node => node.remove());
     campus.querySelector('.studio strong').textContent = 'Workspace editor';
     const targets = {
       studio: {href: canEdit(course) ? editorHref(course.id) : '', note: canEdit(course) ? `${course.short_name} · Chapters & examples` : 'Course editor not connected'},
@@ -271,7 +271,6 @@
         (c.activities ? destination('Preset prompts', 'Inspect course and activity prompts.', '#manager/prompts', 'View prompts') : '') +
         destination('AI Activities', c.activities ? 'Inspect the seven existing activity pages.' : 'Activity pages still need to be connected.', c.activities ? '#manager/activities' : '', 'View activities') +
         destination('AI-Wise Preview', c.connected ? 'Preview this course in the current Beta module.' : 'A Beta module is not connected yet.', c.connected ? '#beta/' + c.id : '', 'Open Preview') +
-        destination('Control Tower', 'The course request view is not connected yet.', '', '') +
         destination('AI-Wise Published', c.connected ? 'Open the student site.' : 'A student release is not connected for this course.', c.connected ? 'https://aiwise-eur.github.io/AI-Wise/' : '', 'Open student site') + '</div>', false);
       wireCourseViews();
       return;

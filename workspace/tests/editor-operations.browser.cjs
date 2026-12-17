@@ -59,7 +59,7 @@ if(require.main===module)(async()=>{
    const before=await page.evaluate(({scope,chapter,locale})=>{
     const raw=localStorage.getItem(AIWiseLanguage.draftKey(scope,chapter,locale));return {raw,record:JSON.parse(raw)};
    },{scope,chapter,locale});
-   assert.equal(before.record.schema,1);assert.ok(before.raw.includes(JSON.stringify(text)),name+' stored exact text');
+   assert.equal(before.record.schema,2);assert.ok(before.raw.includes(JSON.stringify(text)),name+' stored exact text');
    await page.reload();await page.evaluate(({scope,chapter,item})=>startStudio(scope,chapter,item),{scope,chapter,item});await ready();
    await page.locator('[data-cs-edit]').click();assert.equal(await page.locator('.cs-fields [name]').first().inputValue(),text,name+' restored text');
    assert.equal(await page.evaluate(({scope,chapter,locale})=>localStorage.getItem(AIWiseLanguage.draftKey(scope,chapter,locale)),{scope,chapter,locale}),before.raw,name+' opening is not a write');

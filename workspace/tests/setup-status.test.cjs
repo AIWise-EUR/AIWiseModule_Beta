@@ -39,7 +39,7 @@ test('the capability drift of 2026-11-04 is named per feature with its setup not
  const {S}=load(),sections=await S.run(healthy({rpc:{workspace_final_review:{final_review:1},workspace_editor_review:{editor_review:1},workspace_page_versions:{page_versions:1,separate_stars:1,home:1},workspace_wording_closing:{closing:1,overlay:true},workspace_wording:{wording_options:1,revisions:1,stars:1,keys:1,installer:2,home:1},workspace_studio_capabilities:{blocks:1,sat_phases:1},workspace_github_status:true,workspace_release_status:true}}));
  const approval=find(sections,'capability.approval_merge');
  assert.equal(approval.code,'capability.approval_merge.absent');assert.equal(approval.status,'problem');
- assert.match(approval.detail,/older setup script/);assert.match(approval.detail,/Control Tower/);
+ assert.match(approval.detail,/older setup script/);assert.match(approval.detail,/Final review/);
  assert.match(approval.link.href,/supabase\/CONTROL_TOWER_APPROVAL_SETUP\.md$/);
  assert.equal(find(sections,'capability.blocks').status,'ok');
  assert.equal(S.summary(sections).problem,3);

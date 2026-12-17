@@ -11,9 +11,9 @@
 
   // One entry per flag in workspace_studio_capabilities(): what stops working without it.
   const features = [
-    {flag: 'blocks', name: 'Boxes and text formatting', affects: 'Adding boxes and formatting text in Content Studio and Common Studio.', note: 'STUDIO_BLOCKS_SETUP.md'},
-    {flag: 'sat_phases', name: 'S.A.T cycle editing', affects: 'Adding and deleting S.A.T cycles in Content Studio.', note: 'SAT_PHASE_EDITING_SETUP.md'},
-    {flag: 'approval_merge', name: 'Item-by-item approval', affects: 'Comparing and approving requests in Control Tower.', note: 'CONTROL_TOWER_APPROVAL_SETUP.md'},
+    {flag: 'blocks', name: 'Boxes and text formatting', affects: 'Adding boxes and formatting text in the editor.', note: 'STUDIO_BLOCKS_SETUP.md'},
+    {flag: 'sat_phases', name: 'S.A.T cycle editing', affects: 'Adding and deleting S.A.T cycles in Course examples.', note: 'SAT_PHASE_EDITING_SETUP.md'},
+    {flag: 'approval_merge', name: 'Item-by-item approval', affects: 'Comparing changes in Final review.', note: 'CONTROL_TOWER_APPROVAL_SETUP.md'},
     {flag: 'example_boxes', name: 'Boxes per example', affects: 'The fourth section and added boxes on individual C2 examples.', note: 'EXAMPLE_BOXES_SETUP.md'},
     {flag: 'bidirectional_layout', name: 'English and Dutch layout sync', affects: 'Structural edits from the Dutch editor and two-language approval.', note: 'BIDIRECTIONAL_LAYOUT_SETUP.md'},
   ];
@@ -92,7 +92,7 @@
       const areas = ['common/c1', 'common/c2', 'common/c3', 'common/map', ...io.registry().bachelors.flatMap(b => [b.id + '/c2', b.id + '/c3'])];
       const missing = areas.flatMap(area => ['en', 'nl'].map(locale => area + '/' + locale)).filter(key => !have.has(key));
       if (!missing.length) return ok('catalogs', title, areas.length * 2 + ' source catalogs found.');
-      return problem('catalogs.missing', title, 'No source text on the server for: ' + missing.join(', ') + '. Content Studio cannot open these.',
+      return problem('catalogs.missing', title, 'No source text on the server for: ' + missing.join(', ') + '. The editor cannot open these.',
         'A new bachelor needs its source rows added with the same setup that created its content area. ' + owner, note('WORKSPACE_READINESS_SETUP.md'));
     } catch (error) { return failed('catalogs', title, error, {action: 'Apply SHARED_STUDIO_SETUP.md.', link: note('SHARED_STUDIO_SETUP.md')}); }
   }
@@ -104,7 +104,7 @@
       if (!enabled) return problem('beta-sync.disabled', title, 'Automatic Beta sync is switched off, so approvals stay in the database and never reach the Beta site.', 'Follow the publishing setup note. ' + owner, note('GITHUB_PUBLISHING_SETUP.md'));
       const stuck = await io.rows('workspace_github_jobs', 'submission_id,status,error_code,deployment_status', {status: ['failed']});
       if (stuck.length) return problem('beta-sync.failed-jobs', title, stuck.length + (stuck.length === 1 ? ' approved copy has' : ' approved copies have') + ' not reached GitHub' + (stuck[0].error_code ? ' (' + stuck[0].error_code + ')' : '') + '.',
-        'Open the request in Control Tower and use Retry under Beta sync. If it fails again, check the GitHub-Publish function; its name is case-sensitive.', note('GITHUB_PUBLISHING_SETUP.md'));
+        'Open the request in Review history and use Retry under Beta sync. If it fails again, check the GitHub-Publish function; its name is case-sensitive.', note('GITHUB_PUBLISHING_SETUP.md'));
       return ok('beta-sync', title, 'Switched on; no failed copies.');
     } catch (error) { return failed('beta-sync', title, error, {action: 'Apply ENABLE_GITHUB_PUBLISHING.sql and deploy GitHub-Publish.', link: note('GITHUB_PUBLISHING_SETUP.md')}); }
   }

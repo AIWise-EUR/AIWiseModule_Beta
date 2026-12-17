@@ -3,8 +3,10 @@
 Open the editor to change text, navigation and examples. Save and star the
 variation, then use Final review as an administrator. Approve for preview
 updates team Beta. Review the site-wide checklist before Publish to students.
-Until [final review setup](../supabase/FINAL_REVIEW_SETUP.md), use Submit for
-review and Review history. Earlier browser drafts are listed under activity.
+[Final review setup](../supabase/FINAL_REVIEW_SETUP.md) is installed. If access
+cannot be verified, retry in the editor. Review history lists decisions and
+exports records. Opening an earlier browser draft from activity uses the same
+field editor. Saving converts a legacy draft and keeps its original backup.
 
 The dated implementation notes below describe earlier versions. The current
 routing and backup record is in [Workspace rebuild](../docs/workspace-rebuild.md).

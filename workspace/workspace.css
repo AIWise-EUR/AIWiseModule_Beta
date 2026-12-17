@@ -52,15 +52,9 @@ p { line-height: 1.62; }
 .profiler-manager { left: 2%; top: 2%; width: 23%; }
 .studio { left: 2%; top: 35%; width: 23%; }
 .common-studio { left: 2%; top: 68%; width: 23%; }
-.tower { left: 35%; top: calc(50% - 140px); width: 15%; }
-.tower svg { height: 189px; }
 .beta { left: 57%; top: calc(50% - 100px); width: 18%; }
 .published-group { position: absolute; left: 79%; top: calc(50% - 100px); width: 20%; z-index: 2; }
 .published-group .published { position: relative; width: 100%; }
-.approval-gate { position: absolute; left: 75%; top: calc(50% - 55px); width: 5%; text-decoration: none; z-index: 3; text-align: center; border-radius: 5px; }
-.approval-gate span { display: block; font: 11px/1.4 var(--font-mono); margin-bottom: 3px; background: #F5EDD8; color: #5C5334; border: 1px solid #E3D3A6; padding: 5px 0; border-radius: 3px; }
-.approval-gate svg { width: 100%; height: 50px; fill: #F5EDD8; stroke: #806226; stroke-width: 2; }
-.approval-gate:hover { background: #EAE0C5; }
 .gate-stripes { stroke-width: 3; }
 .map-caption { display: flex; justify-content: space-between; gap: 20px; color: var(--ink-3); font: 11px/1.6 var(--font-mono); margin: 16px 0 0; }
 .status-dot { display: inline-block; height: 6px; width: 6px; border-radius: 50%; background: var(--ok); margin-right: 7px; }
@@ -116,7 +110,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 22px; border: 1px
 .version-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); background: var(--card); padding: 20px 22px; margin-top: 22px; }
 .version-row strong { font: 600 16px var(--font-heading); color: var(--ink); }
 .version-row p { color: var(--ink-3); font-size: 13px; margin: 6px 0 0; }
-@media (min-width: 1450px) { .destination svg { height: 180px; } .tower svg { height: 215px; } }
+@media (min-width: 1450px) { .destination svg { height: 180px; } }
 @media (max-width: 900px) { .cards, .area-list { grid-template-columns: repeat(2,minmax(0,1fr)); } .map-caption { flex-direction: column; gap: 6px; } }
 @media (max-width: 700px) { .home-heading { align-items: start; flex-direction: column; gap: 18px; } }
 @media (max-width: 600px) {

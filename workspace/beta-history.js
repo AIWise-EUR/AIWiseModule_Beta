@@ -1,4 +1,4 @@
-/* Compare saved Studio content. Historical feedback keeps its original excerpt. */
+/* Compare saved content. Historical feedback keeps its original excerpt. */
 (() => {
  'use strict';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -74,7 +74,7 @@
      items.sort((a,b)=>Number(b.changed)-Number(a.changed));
      sections=window.AIWisePreviewSections.sections(doc);
      picker.innerHTML='<option value="">Choose a section…</option>'+sections.map(section=>{const count=items.filter(i=>i.changed&&window.AIWisePreviewSections.group(i.node,sections)===section).length;return `<option value="${section.id}">${esc(section.title)}${count?' · '+count+' updates':''}</option>`;}).join('');picker.disabled=!sections.length;
-     const count=items.filter(i=>i.changed).length;comparison.textContent=!items.length?'This page has no Studio content to compare.':versions[1]?`${count} changed ${count===1?'item':'items'} since V${versions[1].number}${versions[1].published_at?'':' (review snapshot)'}. Choose a section or select an update above.`:'No earlier comparison version. All included content needs review.';toggle.disabled=!count;mark();if(initialItem){const target=items.find(i=>i.key===initialItem&&(!initialScope||i.course===initialScope));if(target)choose(target,true,false);else {const row=(context.changes||[]).find(r=>r.key===initialItem&&(!initialScope||r.course===initialScope)&&r.locale===locale);if(row){selected={...row,title:row.key,path:'',id:'missing'};paintItem();onViewed(selected);}else message.textContent='This item is not available on this page.';}initialItem=null;}
+     const count=items.filter(i=>i.changed).length;comparison.textContent=!items.length?'This page has no saved content to compare.':versions[1]?`${count} changed ${count===1?'item':'items'} since V${versions[1].number}${versions[1].published_at?'':' (review snapshot)'}. Choose a section or select an update above.`:'No earlier comparison version. All included content needs review.';toggle.disabled=!count;mark();if(initialItem){const target=items.find(i=>i.key===initialItem&&(!initialScope||i.course===initialScope));if(target)choose(target,true,false);else {const row=(context.changes||[]).find(r=>r.key===initialItem&&(!initialScope||r.course===initialScope)&&r.locale===locale);if(row){selected={...row,title:row.key,path:'',id:'missing'};paintItem();onViewed(selected);}else message.textContent='This item is not available on this page.';}initialItem=null;}
     }
     older.hidden=true;if(!message.textContent.startsWith('This item'))message.textContent='';if(selected?.node)paintItem();
    }catch(e){if(valid()){message.textContent=e.message;older.hidden=false;older.textContent='Retry history';}}

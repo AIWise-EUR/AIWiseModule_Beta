@@ -50,22 +50,6 @@ test('editor preview maps database values by field key and preserves course slot
   for(const block of session.commonBlocks) assert.deepEqual(Array.from(block.nodes,n=>n.nodeValue),Object.values(block.fields));
   assert.deepEqual([...document.querySelectorAll('[data-slot]')].map(n=>n.outerHTML),before);
 });
-test('backend bridge preserves common scope and rejects stale or unsaved submissions',async()=>{
-  const storage=new Map(), calls=[];
-  const window={addEventListener(){},AIWiseAuth:{subscribe(){}},AIWiseSharedStudio:{submit:async input=>{calls.push(input);return {id:'shared-id'};}}};
-  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/control-tower.js'),'utf8'),{window,localStorage:{getItem:key=>storage.get(key)??null}});
-  const baseSlots={'c1.block-0':{'Heading 1':'Original'}}, slots={'c1.block-0':{'Heading 1':'Edited'}};
-  const raw=JSON.stringify({schema:1,scope:'common',chapter:'c1',savedAt:'2026-09-28T00:00:00Z',slots,baseSlots});
-  storage.set('aiwise_common_studio_c1_v1',raw);
-  const input={course:'common',chapter:'c1',raw,slots,baseSlots,baseRelease:null,summary:'Shared edit'};
-  assert.equal((await window.AIWiseControlTower.submitCommonDraft(input)).id,'shared-id');
-  assert.equal(calls[0].course,'common'); assert.equal(calls[0].baseRelease,null);
-  await assert.rejects(()=>window.AIWiseControlTower.submitCommonDraft({...input,slots:{}}),/cannot be submitted/);
-  storage.set('aiwise_common_studio_c1_v1','changed');
-  await assert.rejects(()=>window.AIWiseControlTower.submitCommonDraft(input),/another tab/);
-  assert.equal(calls.length,1);
-});
-
 test('small SAT diagrams open their shared symbol owner without changing saved fields',()=>{
   const document=source('c2'), blocks=api.catalog(document,'c2');
   const values=Object.fromEntries(blocks.map(b=>[b.path,{...b.fields}]));

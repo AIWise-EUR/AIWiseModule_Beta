@@ -28,12 +28,12 @@
     site.querySelector('[data-return]').onclick=back;
     site.oncancel=e=>{e.preventDefault();back();};
   }
-  const direct=()=>link.dataset.unified==='final';
   async function rpc(p) {
     const client=await window.AIWiseBackend.getClient();
     const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
     try {
-      const {data,error}=await client.rpc(direct()?'workspace_final_review':'workspace_editor_review',{p}).abortSignal(controller.signal);
+      const {data,error}=await client.rpc('workspace_final_review',{p}).abortSignal(controller.signal);
+      if(!error && (!data || (p.action==='stage' && !Array.isArray(data.ids)))) throw Error('Review could not be confirmed. Check Review history.');
       if(error) throw Error(['PGRST202','42883'].includes(error.code)?
         'Editor review needs setup. Open Workspace home → Setup status.':error.message);
       return data;
@@ -77,19 +77,17 @@
   dialog.addEventListener('close',()=>epoch++);
   q('[data-close]').onclick=()=>dialog.close();
   link.addEventListener('click',async event=>{
-    if(!link.dataset.unified || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if(link.dataset.archive) return;
+    if(link.dataset.unified!=='final'){ event.preventDefault();return; }
     event.preventDefault();
     const {state}=window.AIWiseLab, model=state.model, token=++epoch;
     list.replaceChildren();
     summary.value='';
     summary.parentElement.hidden=true;
     send.hidden=true;
-    q('[data-overview]').href=link.href;
-    q('h2').textContent=direct()?'Final review':'Submit for review';
-    send.textContent=direct()?'Approve for preview':'Submit for review';
-    q('[data-overview]').hidden=direct();
-    q('[data-overview]').textContent=direct()?'Review site without adding this page':'Review & publish ↗';
-    q('[data-overview]').onclick=direct()?e=>{e.preventDefault();if(!busy)openSite();}:null;
+    q('[data-overview]').href='./index.html#beta/current';
+    q('[data-overview]').hidden=true;
+    q('[data-overview]').onclick=e=>{e.preventDefault();if(!busy)openSite();};
     q('[data-context]').textContent=state.course+' · '+state.chapter.toUpperCase()+' · '+state.language.toUpperCase();
     status.textContent='Checking team selections…';
     dialog.showModal();
@@ -106,14 +104,11 @@
       const result=await rpc({...args,action:'preview'});
       if(token!==epoch) return;
       q('[data-overview]').hidden=false;
-      if(direct() && !result.requests.length){openSite();return;}
-      if(!result.requests.length) throw Error('No starred changes to submit. Use Show edits to choose a saved variation.');
+      if(!result.requests.length){openSite();return;}
       result.requests.forEach(show);
       status.textContent=(result.page?'★ '+result.page+' · ':'')+
-        (result.requests.length===1?'One request':'Separate requests for shared and bachelor content')+
-        ' for review. '+(result.requests.every(row=>row.first_dutch)?'The Dutch text is sent as it is.':
-        'Only saved, starred changes on this page are included.')+' Local edits stay in this browser.';
-      if(direct()) status.textContent='Approve these selections for the team preview. Shared layouts may affect both languages. Check all courses and languages before publishing. Local drafts stay private.';
+        (result.requests.some(row=>row.first_dutch)?'The first Dutch copy includes unchanged text. ':'')+
+        'Approve these selections for the team preview. Shared layouts may affect both languages. Check all courses and languages before publishing. Local drafts stay private.';
       summary.parentElement.hidden=false;
       send.hidden=false;
       send.disabled=true;
@@ -121,22 +116,12 @@
       send.onclick=async()=>{
         if(busy || !summary.value.trim())return;
         busy=send.disabled=summary.disabled=q('[data-close]').disabled=true;
-        status.textContent=direct()?'Updating team preview…':'Submitting for review…';
+        status.textContent='Updating team preview…';
         try {
           if(state.model!==model)throw Error('Page changed. Reopen review.');
-          const {ids}=await rpc({...args,action:direct()?'stage':'submit',fingerprint:result.fingerprint,summary:summary.value.trim()});
-          if(direct()){openSite();return;}
-          list.replaceChildren();
-          summary.parentElement.hidden=send.hidden=true;
-          q('h2').textContent='Awaiting approval';
-          status.textContent='Request saved in Review history. Students will see changes only after approval and publication.';
-          ids.forEach((id,i)=>{
-            const a=node('a','View request · '+result.requests[i].scope+' ↗');
-            a.href='./#tower/request/'+encodeURIComponent(id);
-            a.target='_blank';a.rel='noopener';
-            list.append(a);
-          });
-        } catch(error) {status.textContent=error.message+(direct()?' Refresh the team preview before retrying.':' Check Review history before retrying.');}
+          await rpc({...args,action:'stage',fingerprint:result.fingerprint,summary:summary.value.trim()});
+          openSite();
+        } catch(error) {status.textContent=error.message+' Refresh the team preview before retrying.';}
         finally {busy=summary.disabled=q('[data-close]').disabled=false;send.disabled=false;}
       };
     } catch(error) { if(token===epoch)status.textContent=error.message; }

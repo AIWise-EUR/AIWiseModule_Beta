@@ -41,7 +41,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(await page.evaluate(()=>document.querySelector('.dash-hero img').naturalWidth>0));
   assert.ok(await page.isHidden('#home .campus'));
   assert.equal(await page.locator('#home a:is([href="#beta"],[href="https://aiwise-eur.github.io/AI-Wise/"]):visible').count(),0);
-  assert.ok(await page.isVisible('.dash-tools a[href="#tower/all"]'));
+  assert.ok(await page.isVisible('.dash-tools a[href="#history/all"]'));
   assert.ok(await page.isVisible('.dash-tools a[href="#beta/current?publish=1"]'));
   for(const width of [1360,768,390,320]){
    await page.setViewportSize({width,height:970});
@@ -59,9 +59,22 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.getAttribute('#room .course-campus .studio','href'),href);
   await page.click('#course-list-view');
   assert.equal(await page.getByRole('link',{name:'Open editor',exact:true}).getAttribute('href'),href);
-  await page.evaluate(()=>location.hash='#tower/all');
+  await page.evaluate(()=>location.hash='#history/all');
   await page.waitForSelector('#ct-rows');
   assert.equal(await page.locator('#ct-map,.sidebar-area[data-area-row="tower"]').count(),0);
+  assert.equal(await page.locator('script[src*="chapter-form"],script[src*="approval-review"],script[src*="control-tower"]').count(),0);
+  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const record=JSON.stringify({schema:1,requests:[{id,route:'common',type:'submission',title:'Original draft',author:{name:'Tester'},rev:1,status:'draft',events:[],seenBy:{}}]});
+  await page.evaluate(([id,record])=>{
+    localStorage.setItem('aiwise_control_tower_v1',record);
+    location.hash='#tower/edit/'+id;
+  },[id,record]);
+  await page.waitForSelector('.ct-detail-grid');
+  assert.equal(await page.locator('.ct-detail-grid form').count(),0);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('aiwise_control_tower_v1')),record);
+  await page.goto(origin+'/workspace/?recover=1&lang=nl#common/map');
+  await page.waitForURL(/editor.html.*draftChapter=map/);
+  assert.equal(new URL(page.url()).searchParams.get('draftScope'),'common');
   await page.goto(origin+'/workspace/?lang=nl#studio/psychology/c3/c3.template_compare.xml');
   await page.waitForURL(/editor.html.*slot=c3.template_compare.xml/);
   const target=new URL(page.url());
