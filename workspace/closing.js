@@ -204,10 +204,7 @@
  run(async()=>{
   client=await AIWiseBackend.getClient();
   const status=await rpc({action:'status'});admin=status.admin;
-  if(admin){
-   try {unified=(await client.rpc('workspace_editor_review',{p:{action:'status'}})).data?.editor_review===1;}
-   catch { /* Older installations keep their existing review flow. */ }
-  }
+  unified=admin;
   overlay=status.overlay===true;
   registry=await (await fetch('../common/courses/registry.json')).json();
   for(const b of registry.bachelors)$('scope').add(new Option(b.name,b.id));

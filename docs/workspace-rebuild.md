@@ -827,3 +827,21 @@ Browser storage and Supabase have separate lifecycles.
   editor-operations, page-editing, arrangements and chapter-options. The
   arrangements test checks the actual approved temporary DB result in a
   simulated release. No live approvals or student publication.
+
+## Direct approval
+
+2026-12-17 (Codex). Steps 4 and 5 await the [owner migration](../supabase/DIRECT_REVIEW_SETUP.md).
+The local backup branch is `backup/pre-direct-review-38892ad`. The verified
+Git bundle and a separate snapshot of 17 live function definitions and access
+lists are in `../backups/` under the pre-direct-review and direct-review prefixes.
+These cover code and definitions only. Check the Supabase backup for row data.
+
+Final review validates the preview again and writes approved history and Beta
+content directly. The previous layout trigger is replaced by explicit writes.
+A database constraint blocks late pending requests. The preflight found 98
+history rows, zero pending requests and zero prepared wording releases.
+Release references need those rows. Capability checks and the older wording
+close path still reference legacy functions. Retain their definitions and
+revoke browser execution on the 15 obsolete entry points and helpers.
+The disposable database test exercises both paths and rollback. The release
+checklist, automated workflows and student publication remain separate.
