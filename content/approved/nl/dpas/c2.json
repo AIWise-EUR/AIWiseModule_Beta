@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "sequence": 82,
+  "sequence": 92,
   "course": "dpas",
   "chapter": "c2",
   "locale": "nl",
-  "submission_id": "0f6f492e-ca0a-4271-8b3f-3f60d4ee5719",
+  "submission_id": "0d1b8742-6786-461c-8bf2-7900da3ac1d6",
   "source_release": "6ca6eb09-c106-4a67-8443-5a9ecb902177",
-  "approved_at": "2026-11-09T12:54:04.364722+00:00",
+  "approved_at": "2026-12-17T04:18:53.434808+00:00",
   "slots": {
     "_studio": {
       "boxes": [
@@ -201,7 +201,7 @@
         "typing_note": ""
       },
       {
-        "title": "WAT JE EIGENLIJK DENKT ",
+        "title": " Een motivatiebrief schrijven ",
         "typing": "\"Help mee een motivatiebrief schrijven voor een beleidsstage.\" ",
         "thinking": "Ik solliciteer naar deze stage bij de beleidsafdeling van een gemeente en ik wil hem heel graag, omdat de begeleider heeft meegewerkt aan een reorganisatie waarover ik voor mijn scriptie heb gelezen. Ik heb wat relevante ervaring vanuit mijn vak onderzoeksmethoden en een klein beleidsevaluatieproject dat ik samen met een medestudent heb gedaan, maar ik weet niet zeker of dat meetelt. De deadline is morgen en ik zag dat ze \"zelfstandige denkers\" waarderen, maar ik wil niet arrogant overkomen. ",
         "processing": "Een motivatiebrief voor een beleidsstage. Geen specifieke afdeling, geen vakgebied, geen achtergrond van de sollicitant, geen deadlinedruk, geen voorkeur voor toon. → Genereer een gepolijste, algemeen toepasbare sjabloon voor een motivatiebrief. Gebruik breed toepasbare taal over “passie voor openbaar beleid” en “leergierigheid.” Structureer deze in een standaardformaat. Klink professioneel en enthousiast. ",
