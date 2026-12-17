@@ -62,7 +62,7 @@
   if(host)mount(host,id);
   // Existing short descriptions remain available without duplicating the guide's ⓘ action.
   document.querySelectorAll('.help-toggle').forEach(b=>{if(b.textContent==='i'){b.textContent='Details';b.setAttribute('aria-label','Page details');}});
-  if(a.status==='checking'||!host||session)return;
+  if(a.status==='checking'||!host||session||window.frameElement?.closest('#site-review'))return;
   const changed=lastContext!==id||lastOwner!==owner;
   if([...document.querySelectorAll('dialog[open]')].some(d=>d!==personal)||document.querySelector('.mod.on,.mod.open'))return;
   if(changed){lastContext=id;lastOwner=owner;}

@@ -741,3 +741,23 @@ No SQL, function or stored format changed. Checked: the repository tests; in hea
 Chrome, the file made from the live page, a load with real clicks, and all 45 blocks (155
 parts) changed and filled in. The answers from GitHub were simulated there. Not checked:
 a run by Codex, and a signed-in account with an editing key.
+
+## 2026-12-17 — Local review branch for Studio retirement
+
+Base 8ce9b21. Backup branch backup/pre-studio-retirement-8ce9b21.
+Do not deploy this draft alongside concurrent SQL work without reconciliation.
+
+- 7d40b4c removes Tower submission from the chapter form. Shared fields,
+  local recovery keys and per-bachelor storage survive. Legacy Studio URLs
+  still open the form. The map can save locally but no longer submits.
+- c1cf842 adds the draft FINAL_REVIEW_SETUP.sql, setup check, administrator
+  preview approval and site review. The old submit flow remains available
+  before installation. Approval can update team Beta before student release.
+- Compare editor_review, layout approval, beta_review_context, release
+  approval and triggers on workspace_beta_versions with Claude's changes.
+  Check linked EN/NL layouts, old pending requests and annotated feedback.
+  Preserve old draft and request access before retiring the dashboard map,
+  Studio routes and obsolete browser scenarios. Do not publish for testing.
+
+Local checks passed in the disposable database and mocked Chrome. No live
+request, installation, approval, deployment or student publication.
