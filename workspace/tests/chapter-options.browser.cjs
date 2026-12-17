@@ -169,7 +169,7 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
     return raw;
   },item);
   const compare=await open(one,'#chapter-fields');
-  assert.ok(await compare.f.locator('[data-cs-submit]').isDisabled());
+  assert.equal(await compare.f.locator('[data-cs-submit]').count(),0);
   await compare.team.click();
   await compare.dialog.locator('[data-compare] summary').click();
   assert.match(await compare.dialog.locator('[data-compare]').innerText(),/Earlier draft sentence/);

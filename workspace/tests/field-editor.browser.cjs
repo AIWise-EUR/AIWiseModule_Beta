@@ -119,15 +119,8 @@ const server=http.createServer((req,res)=>{
   await field.locator('.cs-status').first().filter({hasText:'Draft saved'}).waitFor();
   assert.ok((await stored('aiwise_common_studio_map_v1')).includes(label));
   assert.equal(await field.locator('body').evaluate(()=>window.submitted),undefined);
-  await field.locator('[data-cs-submit]').click();
-  await field.locator('[data-cs-submit-summary]').fill('Test map annotation');
-  await field.locator('.cs-submit-dialog [type=submit]').click();
-  await field.locator('#field-status a').waitFor();
-  const submission=await field.locator('body').evaluate(()=>window.submitted);
-  assert.equal(submission.p_chapter,'map');
-  assert.equal(submission.p_course,'common');
-  assert.equal(submission.p_locale,'en');
-  assert.ok(JSON.stringify(submission.p_slots).includes(label));
+  assert.equal(await field.locator('[data-cs-submit]').count(),0);
+  assert.equal(await field.locator('body').evaluate(()=>typeof window.AIWiseControlTower),'undefined');
   await back();await closed();
   await open('system-map');assert.equal(await input.inputValue(),label);
   await page.setViewportSize({width:390,height:790});
@@ -175,12 +168,11 @@ const server=http.createServer((req,res)=>{
   await input.fill('Member draft title');
   await field.locator('[data-cs-save]').first().click();
   await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('aiwise_content_studio_psychology_c2')&&localStorage.getItem(k).includes('Member draft title')));
-  const send=field.locator('[data-cs-submit]').first();
-  assert.equal(await send.isDisabled(),true);
-  assert.match(await send.getAttribute('title'),/Administrator/);
+  assert.equal(await field.locator('[data-cs-submit]').count(),0);
+  assert.equal(await field.locator('body').evaluate(()=>typeof window.AIWiseControlTower),'undefined');
   await back();await closed();
   assert.deepEqual(errors,[]);
-  console.log('PASS field editor: navigation, save, discard, map, shared copy, mobile preview, access changes, review submission, Dutch example, team member');
+  console.log('PASS field editor: navigation, save, discard, map, shared copy, mobile preview, access changes, isolated fields, Dutch example, team member');
  } catch(e){
   console.error((await field.locator('body').innerText({timeout:800}).catch(()=>'' )).slice(0,600));
   await shot('fields-error');

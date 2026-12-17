@@ -69,8 +69,8 @@ test('recovery popup retries same selected text after quota and export includes 
 function studio(f){
  const {window,document}=f;document.body.innerHTML='<main><div class="cs-toolbar"></div><p class="cs-status"></p><div class="cs-fields"></div><div class="cs-preview"></div><button data-cs-save></button><button data-cs-backup hidden></button><textarea data-cs-submit-summary></textarea></main>';
  window.AIWiseDraftStorage={...f.api,...f.service};
- const code=fs.readFileSync(path.join(root,'workspace/content-studio.js'),'utf8').replace('window.AIWiseContentStudio = {render, supports, betaURL,','window.AIWiseContentStudio = {render, supports, betaURL, test:{save,record,exportWork,archiveAndRetry,dirty,set:s=>{session=s;}},');
- vm.runInNewContext(code,{window,document,URL,crypto,localStorage:f.storage,setTimeout,confirm:()=>false});return window.AIWiseContentStudio.test;
+ const code=fs.readFileSync(path.join(root,'workspace/chapter-form.js'),'utf8').replace('window.AIWiseChapterForm = {render, supports, betaURL,','window.AIWiseChapterForm = {render, supports, betaURL, test:{save,record,exportWork,archiveAndRetry,dirty,set:s=>{session=s;}},');
+ vm.runInNewContext(code,{window,document,URL,crypto,localStorage:f.storage,setTimeout,confirm:()=>false});return window.AIWiseChapterForm.test;
 }
 test('actual Studio save/export across 20 Common and bachelor chapter-language combinations preserves drafts',async()=>{
  const f=fixture(),t=studio(f);let exported;f.window.AIWiseDraftStorage.download=raw=>{exported=JSON.parse(raw);};

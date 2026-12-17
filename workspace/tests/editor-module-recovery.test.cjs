@@ -26,9 +26,9 @@ test('studio-editing.js adds nothing when the target definitions are already pre
 
 test('the recovery script address matches the one the Workspace page loads',()=>{
  const page=read('workspace/index.html');
- for(const src of ['editor-targets.js?v=editor-targets-v1','studio-editing.js?v=editor-targets-v1']){
+ for(const src of ['editor-targets.js?v=editor-targets-v1','studio-editing.js?v=final-1']){
   assert.ok(page.includes('src="'+src+'"'),src+' is loaded by index.html');
-  assert.ok(read('workspace/content-studio.js').includes("'"+src+"'"),src+' is the recovery address in content-studio.js');
+  assert.ok(read('workspace/chapter-form.js').includes("'"+src+"'"),src+' is the recovery address in chapter-form.js');
  }
 });
 

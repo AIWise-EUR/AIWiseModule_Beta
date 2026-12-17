@@ -120,8 +120,8 @@
   function renderStudio(part) {
     const [courseId, chapter = 'c2', itemIndex = '0', extra] = part.split('/');
     const structured = {c2:['c2.examples','c2.sat_example'], c3:['c3.template_compare.md','c3.template_compare.xml','c3.amd_example','c3.full_example']};
-    if (window.AIWiseContentStudio.supports(courseId) && Object.hasOwn(structured,chapter) && structured[chapter].includes(itemIndex) && !extra) { window.AIWiseContentStudio.render(shell, courseId, chapter, itemIndex); return; }
-    if (window.AIWiseContentStudio.supports(courseId) && ['c2','c3'].includes(chapter) && /^\d+$/.test(itemIndex) && Number.isSafeInteger(Number(itemIndex)) && !extra) { window.AIWiseContentStudio.render(shell, courseId, chapter, Number(itemIndex)); return; }
+    if (window.AIWiseChapterForm.supports(courseId) && Object.hasOwn(structured,chapter) && structured[chapter].includes(itemIndex) && !extra) { window.AIWiseChapterForm.render(shell, courseId, chapter, itemIndex); return; }
+    if (window.AIWiseChapterForm.supports(courseId) && ['c2','c3'].includes(chapter) && /^\d+$/.test(itemIndex) && Number.isSafeInteger(Number(itemIndex)) && !extra) { window.AIWiseChapterForm.render(shell, courseId, chapter, Number(itemIndex)); return; }
     if (part) { renderNotFound(); return; }
     // One editor per bachelor: its examples are shown in every course of that bachelor.
     const registry = window.AIWiseCourseRegistry;
@@ -133,9 +133,9 @@
   function renderCommon(part) {
     if (part) {
       const heading = /^(c2)\/labels\/(thinking|typing|processing)$/.exec(part);
-      if (heading) { window.AIWiseContentStudio.render(shell, 'common', heading[1], 0, heading[2]); return; }
+      if (heading) { window.AIWiseChapterForm.render(shell, 'common', heading[1], 0, heading[2]); return; }
       const [chapter, index = '0', extra] = part.split('/');
-      if (['c1','c2','c3','map'].includes(chapter) && /^\d+$/.test(index) && Number.isSafeInteger(Number(index)) && !extra) { window.AIWiseContentStudio.render(shell, 'common', chapter, Number(index)); return; }
+      if (['c1','c2','c3','map'].includes(chapter) && /^\d+$/.test(index) && Number.isSafeInteger(Number(index)) && !extra) { window.AIWiseChapterForm.render(shell, 'common', chapter, Number(index)); return; }
       renderNotFound(); return;
     }
     shell('common','Common Studio',hint(areas.common.note,'Edit the shared C1–C3 content in the module preview. Course examples remain read-only. Save a chapter draft, then send a copy to Control Tower for review. Drafts stay in this browser. Submitted copies are shared with the team; administrator approval applies them to Beta.'),
@@ -156,12 +156,12 @@
   }
   function renderNotFound() {shell(null,'Area not found','',lead('That workspace address is not available.')+button('Back to workspace','#home'),false);}
   function route(focus=true, accessChanged=false) {
-    if (!accessChanged && (!window.AIWiseBetaSpace.canLeave() || !window.AIWiseTeam.canLeave() || !window.AIWiseControlTower.canLeave() || !window.AIWiseContentStudio.canLeave() || !window.AIWiseCourses.canLeave() || !window.AIWiseBetaReview.canLeave())) { history.replaceState(null, '', location.pathname + location.search + renderedHash); return; }
+    if (!accessChanged && (!window.AIWiseBetaSpace.canLeave() || !window.AIWiseTeam.canLeave() || !window.AIWiseControlTower.canLeave() || !window.AIWiseChapterForm.canLeave() || !window.AIWiseCourses.canLeave() || !window.AIWiseBetaReview.canLeave())) { history.replaceState(null, '', location.pathname + location.search + renderedHash); return; }
     window.AIWiseBetaSpace.dispose();
     window.AIWiseTeam.dispose();
     window.AIWiseSetupStatus?.dispose();
     window.AIWiseControlTower.dispose();
-    window.AIWiseContentStudio.dispose();
+    window.AIWiseChapterForm.dispose();
     window.AIWiseCourses.dispose();
     window.AIWiseBetaReview.dispose();
     room.classList.remove('workspace-access-page');

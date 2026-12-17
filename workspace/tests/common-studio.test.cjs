@@ -44,9 +44,9 @@ test('editor preview maps database values by field key and preserves course slot
   const before=[...document.querySelectorAll('[data-slot]')].map(n=>n.outerHTML);
   const values=Object.fromEntries(blocks.map(b=>[b.path,Object.fromEntries(Object.entries(b.fields).reverse())]));
   const window={AIWiseCommonContent:api,AIWiseCourseRenderer:{fillSlots(){},toggleRequired(){}}};
-  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/common-studio.js'),'utf8'),{window});
+  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/shared-fields.js'),'utf8'),{window});
   const session={frame:{contentDocument:document},items:blocks,chapter:'c3',source:{},values};
-  window.AIWiseCommonStudio.apply(session,()=>{});
+  window.AIWiseSharedFields.apply(session,()=>{});
   for(const block of session.commonBlocks) assert.deepEqual(Array.from(block.nodes,n=>n.nodeValue),Object.values(block.fields));
   assert.deepEqual([...document.querySelectorAll('[data-slot]')].map(n=>n.outerHTML),before);
 });
@@ -71,9 +71,9 @@ test('small SAT diagrams open their shared symbol owner without changing saved f
   const values=Object.fromEntries(blocks.map(b=>[b.path,{...b.fields}]));
   const original=JSON.stringify(values), opened=[];
   const window={AIWiseCommonContent:api,AIWiseCourseRenderer:{fillSlots(){},toggleRequired(){}}};
-  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/common-studio.js'),'utf8'),{window});
+  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/shared-fields.js'),'utf8'),{window});
   const session={frame:{contentDocument:document},items:blocks,chapter:'c2',source:{},values};
-  window.AIWiseCommonStudio.apply(session,(_,index)=>opened.push(index));
+  window.AIWiseSharedFields.apply(session,(_,index)=>opened.push(index));
   const cards=[...document.querySelectorAll('.framework-card')].filter(card=>card.querySelector('svg use'));
   assert.ok(cards.length>=2);
   for(const card of cards){
@@ -90,9 +90,9 @@ test('Common template examples link to course editing and preserve slot content'
   const values=Object.fromEntries(blocks.map(b=>[b.path,{...b.fields}]));
   const before=[...document.querySelectorAll('[data-slot]')].map(n=>n.outerHTML);
   const window={AIWiseCommonContent:api,AIWiseCourseRenderer:{fillSlots(){},toggleRequired(){}}};
-  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/common-studio.js'),'utf8'),{window});
+  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/shared-fields.js'),'utf8'),{window});
   const session={frame:{contentDocument:document},items:blocks,chapter:'c3',source:{},values,openCourseSlot:path=>opened.push(path)};
-  window.AIWiseCommonStudio.apply(session,()=>{});
+  window.AIWiseSharedFields.apply(session,()=>{});
   for(const node of document.querySelectorAll('[data-slot^="c3.template_compare."]')) node.previousElementSibling.click();
   assert.deepEqual(opened,['c3.template_compare.md','c3.template_compare.xml']);
   assert.deepEqual([...document.querySelectorAll('[data-slot]')].map(n=>n.outerHTML),before);
@@ -104,21 +104,21 @@ test('example heading shortcuts target the shared owner and survive repeated edi
   const window={AIWiseCommonContent:api};
   const context={window,document,URL};
   vm.runInNewContext(fs.readFileSync(path.join(root,'pipelines/course-loader.js'),'utf8'),context);
-  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/common-studio.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/shared-fields.js'),'utf8'),context);
   const blocks=api.catalog(document,'c2'), values=Object.fromEntries(blocks.map(b=>[b.path,{...b.fields}]));
   const owner=blocks.find(b=>b.node.hasAttribute('data-common-copy')), opened=[];
   const session={frame:{contentDocument:document},items:blocks,chapter:'c2',locale:'nl',values,
     source:{c2:{examples:[{title:'First',thinking:'First body'},{title:'Second',thinking:'Second body'}]}},
     openSharedHeading:key=>opened.push(key)};
   const original=JSON.stringify(values);
-  window.AIWiseCommonStudio.apply(session,()=>{});
+  window.AIWiseSharedFields.apply(session,()=>{});
   assert.equal(document.querySelectorAll('[data-cs-shared-heading]').length,6);
   document.querySelector('[data-cs-shared-heading="thinking"]').click();
   assert.deepEqual(opened,['thinking']);
   assert.equal(JSON.stringify(values),original,'opening a shortcut never changes content');
   values[owner.path]['thinking 1']='Wat je eigenlijk denkt';
-  window.AIWiseCommonStudio.apply(session,()=>{});
-  window.AIWiseCommonStudio.apply(session,()=>{});
+  window.AIWiseSharedFields.apply(session,()=>{});
+  window.AIWiseSharedFields.apply(session,()=>{});
   assert.equal(document.querySelectorAll('[data-cs-shared-heading]').length,6,'no duplicate buttons after rerender');
   assert.equal(document.querySelectorAll('[data-cs-shared-labels]').length,1);
   assert.deepEqual([...document.querySelectorAll('[data-copy-use="thinking"]')].map(n=>n.textContent),['Wat je eigenlijk denkt','Wat je eigenlijk denkt']);
@@ -130,9 +130,9 @@ for(const chapter of ['c1','c2','c3']) test(`${chapter}: shared labels entry is 
   const document=source(chapter), blocks=api.catalog(document,chapter), opened=[];
   const values=Object.fromEntries(blocks.map(b=>[b.path,{...b.fields}]));
   const window={AIWiseCommonContent:api,AIWiseCourseRenderer:{fillSlots(){},toggleRequired(){}}};
-  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/common-studio.js'),'utf8'),{window});
+  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/shared-fields.js'),'utf8'),{window});
   const session={frame:{contentDocument:document},items:blocks,chapter,source:{},values};
-  window.AIWiseCommonStudio.apply(session,(_,i)=>opened.push(i));
+  window.AIWiseSharedFields.apply(session,(_,i)=>opened.push(i));
   const button=document.querySelector('[data-cs-shared-labels]');
   assert.ok(button);assert.equal(button.closest('[hidden],nav,#coreNavDesktop,#mobileCoreNav'),null);
   button.click();assert.ok(session.commonBlocks[opened[0]].node.hasAttribute('data-common-copy'));
@@ -157,9 +157,9 @@ test('SAT sizing keeps long translated labels inside boxes without changing save
 test('Open in Beta pins the preview course and preserves the chosen language',()=>{
   const window={addEventListener(){}};const context={window,location:{href:'https://example.test/module/workspace/?lang=nl#common/c2/0'},URL};
   vm.runInNewContext(fs.readFileSync(path.join(root,'pipelines/content-language.js'),'utf8'),{...context,document:{currentScript:{hasAttribute:()=>true}}});
-  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/content-studio.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(path.join(root,'workspace/chapter-form.js'),'utf8'),context);
   for(const course of ['psychology.aws1','dpas.dpas-skills'])for(const locale of ['en','nl']){
-    const url=new URL(window.AIWiseContentStudio.betaURL('c2',course,locale));
+    const url=new URL(window.AIWiseChapterForm.betaURL('c2',course,locale));
     assert.equal(url.searchParams.get('course'),course);
     assert.equal(url.searchParams.get('fixed'),'1');
     assert.equal(url.searchParams.get('lang')||'en',locale);
