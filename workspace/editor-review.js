@@ -12,7 +12,8 @@
     return el;
   }
   const site=document.getElementById('site-review');
-  function openSite(){
+  // After an approval the page still holds the previous Beta copy, so load it again on return.
+  function openSite(approved=false){
     const frame=site.querySelector('iframe');
     dialog.close();
     frame.src='./index.html#beta/current';
@@ -23,6 +24,7 @@
          w?.document.querySelector('.release-main[aria-busy="true"],dialog:modal'))return;
       site.close();
       frame.removeAttribute('src');
+      if(approved)window.AIWiseLab.hub.reload();
       link.focus();
     }
     site.querySelector('[data-return]').onclick=back;
@@ -120,7 +122,7 @@
         try {
           if(state.model!==model)throw Error('Page changed. Reopen review.');
           await rpc({...args,action:'stage',fingerprint:result.fingerprint,summary:summary.value.trim()});
-          openSite();
+          openSite(true);
         } catch(error) {status.textContent=error.message+' Refresh the team preview before retrying.';}
         finally {busy=summary.disabled=q('[data-close]').disabled=false;send.disabled=false;}
       };

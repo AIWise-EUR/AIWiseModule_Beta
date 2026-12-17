@@ -273,7 +273,7 @@
           s.raw = raw; s.layoutBackupNeeded=false; s.translationBackupNeeded=false;s.saved = clone(s.values); s.blocked = false; s.needsUpgrade = false;
           s.host.querySelector('[data-cs-recover]').hidden = true;
           s.host.querySelector('[data-cs-backup]').hidden = false;
-          s.refreshLanguageStatus(); controls(s); message(s, 'Updated draft saved in this browser. Your original is backed up. Continue editing, then send to Review history when ready.');
+          s.refreshLanguageStatus(); controls(s); message(s, 'Updated draft saved in this browser. Your original is backed up. When ready, save a page variation, star it, then open Final review in the editor.');
         } catch (error) { Object.assign(s,previousLayout);s.values = previous; s.backupKey = previousBackup; s.reviewedSource = previousReviewed; s.sourceStale = previousStale;s.translationSync=previousSync;s.needsUpgrade=previousUpgrade;s.translationBackupNeeded=previousBackupNeeded; updatePreview(s); throw error; }
         } finally {storageBusy(s,false);}
       }
