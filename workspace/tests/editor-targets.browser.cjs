@@ -45,7 +45,31 @@ const server=require('node:http').createServer((req,res)=>{
 });
 // Dispatch the same events for collapsed, offscreen and visible parts. Pointer
 // hit testing is covered separately by the six interaction suites.
-function wording({phase,base}){
+// Use a route-specific sequence so the order of the two workers never
+// changes a reproduction. Shuffle without replacement to cover every item.
+const seed=Number(process.env.EDITOR_SEED||20261218);
+assert.ok(Number.isInteger(seed)&&seed>0&&seed<=0xffffffff);
+function plan(params,total,round){
+ let state=seed;
+ for(const c of JSON.stringify(params)+round)state=Math.imul(state^c.charCodeAt(0),16777619);
+ const pick=n=>{
+  state=(Math.imul(state,1664525)+1013904223)>>>0;
+  return Math.floor(state/4294967296*n);
+ };
+ const order=Array.from({length:total},(_,i)=>i);
+ // Forms use Previous/Next. Shuffle in short runs to bound the number
+ // of clicks while still revisiting items in both directions.
+ const width=params.page?total:6;
+ for(let start=0;start<total;start+=width){
+  for(let i=Math.min(start+width,total)-1;i>start;i--){
+   const j=start+pick(i-start+1);
+   [order[i],order[j]]=[order[j],order[i]];
+  }
+ }
+ assert.equal(new Set(order).size,total);
+ return {phase:'rewrite',order,tags:order.map(()=>round+pick(65536).toString(36))};
+}
+function wording({phase,base,order,tags}){
  const {state:s,hub:h}=window.AIWiseLab, items=h.items(), errors=[], rows=[];
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const read=i=>i.example?i.example.map(f=>i.node.querySelector('.ex-'+f.key)?.textContent||''):i.live?.map(n=>n.nodeValue);
@@ -61,10 +85,11 @@ function wording({phase,base}){
  }
  if(phase==='list')return {rows,errors};
  if(!same(base.map(x=>x.id),rows.map(x=>x.id)))throw Error('Target inventory changed');
- for(const [n,b] of base.entries()){
-  const item=items[b.index], markers=b.words.map((_,j)=>'QA'+n+'x'+j+'Z');
+ for(const n of order||base.keys()){
+  const b=base[n], item=items[b.index];
+  const markers=b.words.map((_,j)=>'QA'+n+'x'+j+'Z'+(tags?.[n]||''));
   try{
-   if(!same(read(item),phase==='restore'?b.changed:b.before))throw Error('unexpected content before '+phase);
+   if(!same(read(item),phase==='restore'||phase==='rewrite'?b.changed:b.before))throw Error('unexpected content before '+phase);
    if(phase==='check')continue;
    item.node.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
    if(!s.editing||h.picked()!==item)throw Error('double click did not select target');
@@ -110,8 +135,13 @@ async function runWords(page,params){
  await ready();
  const {rows,errors}=await page.evaluate(wording,{phase:'list'});
  assert.ok(rows.length,'No text');
- const edited=await page.evaluate(wording,{phase:'edit',base:rows});
+ let edited=await page.evaluate(wording,{phase:'edit',base:rows});
  errors.push(...edited.errors);
+ for(const round of [1,2]){
+  await page.reload();await ready();
+  edited=await page.evaluate(wording,{...plan(params,rows.length,round),base:edited.rows});
+  errors.push(...edited.errors.map(e=>['round '+round,...e]));
+ }
  await page.reload();await ready();
  const restored=await page.evaluate(wording,{phase:'restore',base:edited.rows});
  errors.push(...restored.errors);
@@ -122,30 +152,45 @@ async function runWords(page,params){
 }
 // Traverse the field form using its displayed item counter, including hidden
 // label groups, individual examples, and the map. Never submit a variation.
-async function formPass({phase,base}){
+async function formPass({phase,base,order,tags}){
  const q=sel=>document.querySelector(sel);
  const prev=q('[data-cs-prev]'), next=q('[data-cs-next]');
  for(let i=0;!prev.disabled&&i<500;i++)prev.click();
  const rows=[],errors=[];
  const total=Number(q('[data-cs-count]').textContent.split('/')[1]);
  if(!total||total>500)throw Error('bad form count');
- for(let n=0;n<total;n++){
+ const ids=Array.from({length:total},(_,i)=>i);
+ const groups=ids.map(()=>[]);
+ if(base)for(const row of base)groups[row.n].push(row);
+ if(order&&order.length!==total)throw Error('changed item count');
+ let pos=0;
+ for(const n of order||ids){
+  while(pos<n){next.click();pos++;}
+  while(pos>n){prev.click();pos--;}
   if(!q('[data-cs-count]').textContent.endsWith(' '+(n+1)+' / '+total))throw Error('navigation at '+n+' '+q('[data-cs-count]').textContent);
   const fields=[...document.querySelectorAll('.cs-fields :is(input,textarea,select)')].filter(f=>f.name||(!f.disabled&&f.hasAttribute('aria-label')));
   if(!fields.length)errors.push([n,'empty item']);
-  for(const f of fields){
-   const id=n+'/'+(f.name||f.getAttribute('aria-label')), i=rows.length;
-   const old=phase==='edit'?f.value:base[i]?.old;
-   const marker=phase==='edit'?(f.tagName==='SELECT'?[...f.options].find(o=>o.value&&o.value!==old)?.value:'QA'+i+'Z'):base[i]?.marker;
-   if(!marker||f.disabled||f.readOnly)errors.push([id,'no editable value']);
-   if(phase!=='edit'&&(id!==base[i]?.id||f.value!==(phase==='restore'?marker:old)))errors.push([id,'mismatch '+phase]);
-   rows.push({id,old,marker});
+  if(base&&fields.length!==groups[n].length)throw Error('changed field count at '+n);
+  for(const [j,f] of fields.entries()){
+   const id=n+'/'+(f.name||f.getAttribute('aria-label')), prior=groups[n][j];
+   const old=prior?prior.old:f.value;
+   if(base&&(id!==prior.id||f.value!==(phase==='check'?old:prior.marker)))errors.push([id,j,'mismatch '+phase]);
+   let marker=prior?.marker;
+   if(phase==='edit'||phase==='rewrite'){
+    if(f.tagName==='SELECT'){
+     const choices=[...f.options].filter(o=>!o.disabled&&o.value&&o.value!==f.value);
+     marker=choices[(tags?parseInt(tags[n],36):0)%choices.length]?.value;
+    }else marker='QA'+n+'x'+j+'Z'+(tags?.[n]||'');
+   }
+   if(!marker||f.disabled||f.readOnly)errors.push([id,j,'no editable value']);
+   rows.push({id,n,old,marker});
    if(phase!=='check'){
-    f.value=phase==='edit'?marker:old;
+    const expected=phase==='restore'?old:marker;
+    f.value=expected;
     f.dispatchEvent(new Event('input',{bubbles:true}));
+    if(f.value!==expected)errors.push([id,j,'input mismatch']);
    }
   }
-  if(n+1<total)next.click();
  }
  if(base&&base.length!==rows.length)errors.push(['form','changed field count']);
  if(phase!=='check'&&!await window.AIWiseFieldHost.save())errors.push(['form','failed to save']);
@@ -160,10 +205,14 @@ async function runFields(page,p){
  await ready();
  const {rows,errors,total}=await page.evaluate(formPass,{phase:'edit'});
  assert.ok(rows.length);
- for(const phase of ['restore','check']){
+ let base=rows;
+ for(const round of [1,2,'restore','check']){
   await page.reload();await ready();
-  const result=await page.evaluate(formPass,{phase,base:rows});
-  errors.push(...result.errors);
+  const pass=typeof round==='number'?plan(p,total,round):{phase:round};
+  const result=await page.evaluate(formPass,{...pass,base});
+  assert.equal(result.total,total);
+  errors.push(...result.errors.map(e=>[round,...e]));
+  base=result.rows;
  }
  return {targets:total,fields:rows.length,errors};
 }
@@ -184,6 +233,8 @@ if(require.main===module)(async()=>{
   for(const chapter of ['c2','c3'])queue.push({course,lang,chapter,scope:c.bachelor});
  }
  const count=queue.length;
+ let targets=0,fields=0;
+ console.log('Random sweep seed',seed);
  async function worker(){
   while(queue.length){
    const p=queue.shift(), label=[p.course,p.lang,p.page||p.chapter,p.scope||'words'].join('/');
@@ -198,6 +249,8 @@ if(require.main===module)(async()=>{
     page.on('dialog',d=>{errors.push(['dialog',d.type()]);d.dismiss();});
     const result=await (p.page?runWords:runFields)(page,p);
     errors.push(...result.errors);
+    targets+=result.targets;
+    fields+=result.fields;
     console.log('SWEEP',label,result.targets,result.fields,errors.length,JSON.stringify(errors.slice(0,12)));
    }catch(e){errors.push(['exception',e.message]);console.log('SWEEP',label,0,0,1,e.message.slice(0,160),e.stack.split('\n')[1]);}
    finally{await context.close();clearTimeout(timer);}
@@ -207,4 +260,5 @@ if(require.main===module)(async()=>{
  try{await Promise.all([worker(),worker()]);}finally{await browser.close();}
  console.log('Editor sweep:',count-failures.length,'of',count,'passed.');
  assert.equal(failures.length,0);
+ console.log('Random sweep passed:',count,'routes',targets,'items',fields,'fields',fields*2,'rewrites');
 })().catch(e=>{console.error(e);process.exit(1);}).finally(()=>server.close());
