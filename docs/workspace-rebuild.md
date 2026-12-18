@@ -14,7 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
-| Editor release checks | Concurrent PostgreSQL writes, two-browser handoff, per-target sweep and six interaction suites on the CI branch. See [Editor release checks](#editor-release-checks). |
+| Editor release checks | Concurrent PostgreSQL writes, two-browser handoff, seeded edit histories, per-target sweep and six interaction suites on the CI branch. See [Editor release checks](#editor-release-checks). |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -902,3 +902,13 @@ different blocks and languages, and a browser handoff after simulated expiry.
 Only wording requests reach this temporary database. No live users or team
 content are involved. The browser test delays an outbound save, reloads the
 losing browser and verifies both variations via a fresh database connection.
+
+### Random editing (2026-12-18)
+
+Run `node workspace/tests/editor-random.browser.cjs` with the browser setup
+above. Each course has a separate browser context and 80 shuffled steps on
+C2 comparison cards. The test checks text, order, visibility and undo/redo
+availability after each step, then reloads both languages. It uses local
+recovery with a simulated backend. Set EDITOR_SEED to change the base seed
+(default 20261218). Each course adds its zero-based registry index. Failures
+report the course seed, step and recent actions.

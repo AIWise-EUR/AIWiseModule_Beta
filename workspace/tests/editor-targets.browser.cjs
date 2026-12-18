@@ -167,9 +167,14 @@ async function runFields(page,p){
  }
  return {targets:total,fields:rows.length,errors};
 }
-(async()=>{
+async function start(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  origin='http://127.0.0.1:'+server.address().port;
+ return origin;
+}
+module.exports={start,route,server};
+if(require.main===module)(async()=>{
+ await start();
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  const queue=[], failures=[];
  for(const c of registry.courses)for(const lang of ['en','nl']){
