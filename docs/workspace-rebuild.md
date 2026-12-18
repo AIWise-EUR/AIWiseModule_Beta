@@ -885,3 +885,10 @@ reopens, restores and checks it. Dutch form seeds exercise the structure with
 fixture content. The counts describe visits, including repeated shared fields.
 This checks local persistence, not live team publication or physical pointer
 reachability. Each SWEEP line lists the route, items, fields and error count.
+
+Log 2026-12-18 — The initial sweep found that Reset on a bachelor text slot
+tried to render a Common style and failed before deleting the recovery operation.
+Skip style rendering for those slots. Bind configured empty text in the editor
+after fingerprinting, retaining the previous recovery identity. The placeholder
+is visible only in Edit mode. Block worker script requests at the network
+boundary instead of accessing navigator.serviceWorker inside sandboxed frames.

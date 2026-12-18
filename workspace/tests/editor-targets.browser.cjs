@@ -31,7 +31,7 @@ function seeds(scope){
 async function route(r){
  const u=new URL(r.request().url());
  if(u.pathname.startsWith('/rest/v1/'))return r.fulfill({json:u.pathname.endsWith('/workspace_content_sources')&&u.searchParams.get('locale')==='eq.nl'?seeds(u.searchParams.get('course')?.slice(3)):[]});
- if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
+ if(u.origin!==origin||r.request().method()!=='GET'||r.request().headers()['service-worker']==='script')return r.abort();
  return r.continue();
 }
 const server=require('node:http').createServer((req,res)=>{
@@ -69,6 +69,7 @@ function wording({phase,base}){
    item.node.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
    if(!s.editing||h.picked()!==item)throw Error('double click did not select target');
    const now=()=>s.box.querySelector('[data-current]');
+   if(item.node.hasAttribute('data-lab-blank') && phase==='edit' && item.node.ownerDocument.defaultView.getComputedStyle(item.node,'::before').content!=='"Add text"')throw Error('no empty text prompt');
    now()?.querySelector('[data-bachelor="'+s.course.split('.')[0]+'"]')?.click();
    if(phase==='restore'){
     const reset=s.box.querySelector('[data-reset]');
@@ -181,7 +182,7 @@ async function runFields(page,p){
  async function worker(){
   while(queue.length){
    const p=queue.shift(), label=[p.course,p.lang,p.page||p.chapter,p.scope||'words'].join('/');
-   const context=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce',viewport:{width:1440,height:960}});
+   const context=await browser.newContext({reducedMotion:'reduce',viewport:{width:1440,height:960}});
    const errors=[];
    const timer=setTimeout(()=>{console.error('Stalled',label);process.exit(1);},90000);
    try{
@@ -192,7 +193,7 @@ async function runFields(page,p){
     page.on('dialog',d=>{errors.push(['dialog',d.type()]);d.dismiss();});
     const result=await (p.page?runWords:runFields)(page,p);
     errors.push(...result.errors);
-    console.log('SWEEP',label,result.targets,result.fields,errors.length,JSON.stringify(errors.slice(0,6)));
+    console.log('SWEEP',label,result.targets,result.fields,errors.length,JSON.stringify(errors.slice(0,12)));
    }catch(e){errors.push(['exception',e.message]);console.log('SWEEP',label,0,0,1,e.message.slice(0,160),e.stack.split('\n')[1]);}
    finally{await context.close();clearTimeout(timer);}
    if(errors.length)failures.push(label);
