@@ -14,7 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
-| Editor release checks | Run the save and recovery checks and six browser suites on a ci/ branch before merging. See [Editor release checks](#editor-release-checks). |
+| Editor release checks | Per-target sweep and six interaction suites on the CI branch. See [Editor release checks](#editor-release-checks). |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -829,6 +829,23 @@ Browser storage and Supabase have separate lifecycles.
   arrangements test checks the actual approved temporary DB result in a
   simulated release. No live approvals or student publication.
 
+## Direct approval
+
+2026-12-17 (Codex). Steps 4 and 5 await the [owner migration](../supabase/DIRECT_REVIEW_SETUP.md).
+The local backup branch is `backup/pre-direct-review-38892ad`. The verified
+Git bundle and a separate snapshot of 17 live function definitions and access
+lists are in `../backups/` under the pre-direct-review and direct-review prefixes.
+These cover code and definitions only. Check the Supabase backup for row data.
+
+Final review validates the preview again and writes approved history and Beta
+content directly. The previous layout trigger is replaced by explicit writes.
+A database constraint blocks late pending requests. The preflight found 98
+history rows, zero pending requests and zero prepared wording releases.
+Release references need those rows. Capability checks and the older wording
+close path still reference legacy functions. Retain their definitions and
+revoke browser execution on the 15 obsolete entry points and helpers.
+The disposable database test exercises both paths and rollback. The release
+checklist, automated workflows and student publication remain separate.
 
 ## Editor release checks
 
@@ -859,3 +876,12 @@ cannot replace a newer revision. No schema changes.
 Log 2026-12-17 — Linux Chromium reported horizontal overflow in the Editor
 toolbar during mobile recovery at 390 px. Use the existing accessible Home
 icon treatment through 420 px. Collect failures from all six suites.
+
+Log 2026-12-18 — Run the per-target sweep with the Editor checks. Each course
+and language uses fresh browser storage and intercepted requests. The wording
+pass dispatches double-click and input events, saves browser recovery, reloads,
+resets and reloads. The separate form pass traverses every item, saves a draft,
+reopens, restores and checks it. Dutch form seeds exercise the structure with
+fixture content. The counts describe visits, including repeated shared fields.
+This checks local persistence, not live team publication or physical pointer
+reachability. Each SWEEP line lists the route, items, fields and error count.

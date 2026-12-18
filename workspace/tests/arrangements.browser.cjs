@@ -17,7 +17,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 
  await db.exec(fs.readFileSync(path.join(root,'supabase/ARRANGEMENTS_SETUP.sql'),'utf8'));
  await db.exec('reset role');
- for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS','EDITOR_REVIEW','FINAL_REVIEW'])
+ for(const file of ['ARRANGEMENTS','CHAPTER_OPTIONS','PAGE_VERSIONS','EDITOR_REVIEW','FINAL_REVIEW','DIRECT_REVIEW'])
   await db.exec(fs.readFileSync(path.join(root,'supabase',file+'_SETUP.sql'),'utf8'));
  const source=(await db.query("select slots from workspace_content_sources where course='common' and chapter='c2' and locale='en'")).rows[0].slots;
  const slots=structuredClone(source);

@@ -169,14 +169,14 @@
     } catch (error) { return failed('wording-options', title, error, {action: 'Apply WORDING_SETUP.sql.', link: file}); }
   }
 
-  async function editorReview(io) {
-    const title='Editor review', link=note('EDITOR_REVIEW_SETUP.md');
-    const action='Deploy aiwise-release, then apply EDITOR_REVIEW_SETUP.sql. '+owner;
+  async function directReview(io) {
+    const title='Direct approval', link=note('DIRECT_REVIEW_SETUP.md');
+    const action='Apply DIRECT_REVIEW_SETUP.sql after Final review. '+owner;
     try {
-      const r=await io.rpc('workspace_editor_review',{p:{action:'status'}});
-      return r?.editor_review===1 ? ok('editor-review',title,'Submission API installed.') :
-        problem('editor-review.outdated',title,'Editor submission is unavailable.',action,link);
-    } catch(error) {return failed('editor-review',title,error,{action,link});}
+      const r=await io.rpc('workspace_final_review',{p:{action:'status'}});
+      return r?.direct_approval===1 ? ok('direct-review',title,'Approval goes straight to preview. Legacy submissions are disabled.') :
+        problem('direct-review.outdated',title,'The earlier approval workflow is installed.',action,link);
+    } catch(error) {return failed('direct-review',title,error,{action,link});}
   }
   async function finalReview(io) {
     const title='Final review', link=note('FINAL_REVIEW_SETUP.md');
@@ -224,7 +224,7 @@
   }
   const groups = [
     ['Connection', [connection, pageVersion]],
-    ['Editing features', [capabilities, wording, closing, pageVersions, homePage, editorReview, finalReview]],
+    ['Editing features', [capabilities, wording, closing, pageVersions, homePage, finalReview, directReview]],
     ['Content areas', [scopes, catalogs]],
     ['Delivery', [betaSync, studentPublishing, betaSite]],
     ['Services', [courseRegistration]],
