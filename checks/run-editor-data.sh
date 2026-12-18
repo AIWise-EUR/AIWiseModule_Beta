@@ -12,3 +12,7 @@ fi
   workspace/tests/editor-save.test.cjs workspace/tests/recovery-session.test.cjs \
   workspace/tests/draft-storage.test.cjs workspace/tests/draft-recovery.test.cjs
 node supabase/tests/wording_options.cjs
+# The hosted Linux runner includes a full PostgreSQL server for independent sessions.
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  timeout 180 sh checks/run-editor-concurrency.sh
+fi
