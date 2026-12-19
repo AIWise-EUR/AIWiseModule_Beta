@@ -14,7 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
-| Editor release checks | Concurrent PostgreSQL writes, two-browser handoff, C2 card histories, two shuffled rewrites per field across all routes and six interaction suites on the CI branch. See [Editor release checks](#editor-release-checks). |
+| Editor release checks | Concurrent PostgreSQL writes, two-browser handoff, random structure checks across all routes, C2 card histories, two shuffled rewrites per field across all routes and six interaction suites on the CI branch. See [Editor release checks](#editor-release-checks). |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -920,3 +920,10 @@ again. Popup targets shuffle across each page. Form items shuffle in groups
 of six using Previous and Next. EDITOR_SEED controls both the order and the
 input markers. Counts include shared fields visited through multiple routes.
 The separate C2 test still exercises card structure and undo/redo.
+
+Log 2026-12-20 — Run `node workspace/tests/editor-structure.browser.cjs` with
+the same browser setup and EDITOR_SEED as the wording sweep. Probe visibility
+on every page part, shuffle repeated groups and check insertion, deletion,
+history and recovery. Walk all forms, exercise available box, example and
+phase controls, count fixed items separately and recheck after reloading.
+Only local drafts in disposable Chromium contexts are changed.

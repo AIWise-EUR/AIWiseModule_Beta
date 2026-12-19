@@ -221,17 +221,21 @@ async function start(){
  origin='http://127.0.0.1:'+server.address().port;
  return origin;
 }
-module.exports={start,route,server};
-if(require.main===module)(async()=>{
- await start();
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- const queue=[], failures=[];
+function routes(){
+ const queue=[];
  for(const c of registry.courses)for(const lang of ['en','nl']){
   const course=c.bachelor+'.'+c.id;
   for(const page of ['home','c1','c2','c3'])queue.push({course,lang,page});
   for(const chapter of ['c1','c2','c3','map'])queue.push({course,lang,chapter,scope:'common'});
   for(const chapter of ['c2','c3'])queue.push({course,lang,chapter,scope:c.bachelor});
  }
+ return queue;
+}
+module.exports={start,route,server,routes,plan,seed};
+if(require.main===module)(async()=>{
+ await start();
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const queue=routes(), failures=[];
  const count=queue.length;
  let targets=0,fields=0;
  console.log('Random sweep seed',seed);
