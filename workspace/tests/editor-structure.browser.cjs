@@ -44,10 +44,12 @@ async function mutatePage({order,tags}){
    if(seen.get(parent).has(key))continue;
    seen.get(parent).add(key);
    const row=[...parent.children].filter(el=>el.tagName+'.'+(el.classList[0]||'')===key);
-   if(row.length>1)groups.push({item,node,level,row,n});
+   if(row.length>1)groups.push({item,node,level,key,n});
   }
  }
- for(const {item,node,level,row,n} of groups){
+ for(const {item,node,level,key,n} of groups){
+  // A prior tab move also reordered its linked panes.
+  const row=[...node.parentElement.children].filter(el=>el.tagName+'.'+(el.classList[0]||'')===key);
   select(item);
   const i=row.indexOf(node),later=i===0||i<row.length-1&&parseInt(tags[n],36)%2===1;
   const other=row[i+(later?1:-1)];

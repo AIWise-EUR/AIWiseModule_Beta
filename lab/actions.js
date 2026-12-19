@@ -565,7 +565,10 @@
       const now = alike(node), i = now.indexOf(node), ref = refOf(node), last = state.ops.at(-1);
       // Several steps with the same thing, one after another, are one move.
       if (last?.type === 'move' && last.chapter === state.chapter && last.targets[0] === ref) state.ops.pop();
-      hub.record('move', who, [{id: ref, place: about('Moved')}], {before: refOf(now[i + 1]), after: refOf(now[i - 1])}, true);
+      // Replay prefers "before". A later move lands immediately after the
+      // chosen sibling, even if a different kind of block follows it.
+      const beforeRef = name === 'later' && node.nextElementSibling !== now[i + 1] ? null : refOf(now[i + 1]);
+      hub.record('move', who, [{id: ref, place: about('Moved')}], {before: beforeRef, after: refOf(now[i - 1])}, true);
       fits(node, before); node.scrollIntoView({block: 'nearest', behavior: 'instant'});
     } else if (name === 'copy' || name === 'part' || name === 'section') {
       /* One more of a part that was itself added in this visit (R14): it has no shape on

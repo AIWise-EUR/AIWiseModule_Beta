@@ -927,3 +927,9 @@ on every page part, shuffle repeated groups and check insertion, deletion,
 history and recovery. Walk all forms, exercise available box, example and
 phase controls, count fixed items separately and recheck after reloading.
 Only local drafts in disposable Chromium contexts are changed.
+
+Log 2026-12-20 — The structure sweep found two Editor defects. Parts outside
+sections now have a usable Actions panel without section commands. Moving a
+heading or label later now preserves its immediate position on replay when
+other types of content intervene. Check the current order for linked tabs
+and panes, and count phase legends only at the top level of each S.A.T. box.
