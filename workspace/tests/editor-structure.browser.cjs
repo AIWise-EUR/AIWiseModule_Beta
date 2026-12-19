@@ -65,7 +65,7 @@ async function mutatePage({order,tags}){
   if(state.editing)hub.close(false);
  };
  const unit=groups.find(g=>g.level==='unit');
- const section=items[order.find(n=>actions.levels(items[n]).section.matches('.section'))??order[0]];
+ const section=items[order.find(n=>actions.levels(items[n]).section?.matches('.section'))??order[0]];
  const inserts=[()=>add(section,'section','section')];
  if(unit)inserts.push(()=>add(unit.item,'unit','copy'));
  if(parseInt(tags[0],36)%2)inserts.reverse();
@@ -108,7 +108,12 @@ async function pageHistory(page,p){
    b.click();
   },key);
   await ready();
-  assert.deepEqual(await page.evaluate(layout),expected,key+' mismatch');
+  const actual=await page.evaluate(layout);
+  const diff=actual.findIndex((x,i)=>JSON.stringify(x)!==JSON.stringify(expected[i]));
+  if(diff!==-1||actual.length!==expected.length){
+   const brief=a=>a.slice(Math.max(0,diff-1),diff+3).map(x=>x.slice(0,3));
+   throw Error(key+' at '+diff+' '+JSON.stringify([brief(actual),brief(expected)])+' '+JSON.stringify([actual[diff],expected[diff]]).slice(0,300));
+  }
  }
  await page.evaluate(()=>AIWiseWorkspaceRecovery.flush());
  await page.reload();await ready();
@@ -123,7 +128,7 @@ async function formHistory({order,tags,saved}){
  let pos=Number(q('[data-cs-count]').textContent.split('/')[0].split('·').pop())-1;
  const boxes=()=>[...panel().querySelectorAll(':scope > fieldset')];
  const titles=()=>boxes().map(b=>b.querySelector('textarea').value);
- const phases=()=>[...document.querySelectorAll('.cs-sat-box legend')].map(n=>n.textContent);
+ const phases=()=>[...document.querySelectorAll('.cs-sat-box > legend')].map(n=>n.textContent);
  const snapshot=()=>({titles:titles(),phases:phases(),fields:[...document.querySelectorAll('.cs-fields [name]')].map(f=>[f.name,f.value])});
  for(const n of order){
   const check=(ok,msg)=>{if(!ok)throw Error('item '+n+' '+msg);};
@@ -223,7 +228,7 @@ async function fields(page,p){
     for(const [key,n] of Object.entries(result))totals[key]=(totals[key]||0)+n;
     console.log('STRUCT PASS',label,JSON.stringify(result));
    }catch(e){
-    console.error('STRUCT FAIL',label,seed,errors.slice(0,2),e.stack.slice(0,450));
+    console.error('STRUCT FAIL',label,seed,errors.slice(0,2),e.stack.slice(0,1200));
     failed.push(label);
    }finally{await context.close();}
   }
