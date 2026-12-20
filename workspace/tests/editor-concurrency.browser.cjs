@@ -11,7 +11,7 @@ const flags=['-XqAt','-v','ON_ERROR_STOP=1'];
 const sql=async query=>(await exec('psql',[...flags,'-c',query],{timeout:18000})).stdout.trim();
 const chapter='workspace_chapter_options';
 async function call(user,r,name='workspace_wording',sync=false){
- assert.ok(ids.includes(user)&&['workspace_wording',chapter].includes(name));
+ assert.ok(ids.includes(user)&&['workspace_wording',chapter,'workspace_page_versions','workspace_wording_closing'].includes(name));
  const json=Buffer.from(JSON.stringify(r)).toString('base64');
  try{
   const out=await sql(`begin;
@@ -201,6 +201,10 @@ async function handoff(){
   assert.equal(sent.length,3);
   assert.deepEqual(errors,[]);
   console.log('PASS after reload, A recovered as a separate variation; B unchanged and no auto-star');
+  await Promise.all([a.context().close(),b.context().close()]);
+  // This installer retires the chapter RPC used by the earlier map race.
+  await exec('psql',[...flags,'-f',path.join(root,'supabase/PAGE_VERSIONS_SETUP.sql')]);
+  await require('./layout-races.cjs')({browser,origin,ids,call,race,winner,sql});
  }finally{resume();await browser.close();server.close();}
 }
 (async()=>{

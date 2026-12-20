@@ -24,7 +24,7 @@ create function auth.uid() returns uuid language sql stable as $$select nullif(c
 grant usage on schema auth to authenticated,anon;
 grant execute on function auth.uid() to authenticated,anon;
 SQL
-for file in supabase/migrations/*.sql supabase/WORDING_SETUP.sql supabase/CHAPTER_OPTIONS_SETUP.sql; do
+for file in supabase/migrations/*.sql supabase/WORDING_SETUP.sql supabase/ARRANGEMENTS_SETUP.sql supabase/CHAPTER_OPTIONS_SETUP.sql; do
   psql -Xq -v ON_ERROR_STOP=1 -f "$file" >/dev/null
 done
 node workspace/tests/editor-concurrency.browser.cjs
