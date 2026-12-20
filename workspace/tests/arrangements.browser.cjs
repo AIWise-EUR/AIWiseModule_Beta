@@ -60,14 +60,27 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await frame(page).click('.fn-card-title');
  // Exercise actual controls before mutating the page. Keep the same selection for Add.
  const dock=page.locator('#lab-dock');
+ const settled=async()=>dock.evaluate(async el=>{
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished));
+ });
  const aligned=async vertical=>{
+   await settled();
    await page.waitForFunction(vertical=>{
      const pad=document.querySelector('#lab-dock');
      if(!pad.classList.contains('pad') || pad.classList.contains('is-upright')!==vertical)return false;
      const buttons=[...pad.querySelectorAll('.pad-strip button')].filter(b=>b.offsetWidth);
      const mid=buttons.map(b=>{const r=b.getBoundingClientRect();return vertical?r.x+r.width/2:r.y+r.height/2;});
      return mid.length>=10 && Math.max(...mid)-Math.min(...mid)<2;
-   },vertical,{timeout:4000});
+   },vertical,{timeout:4000}).catch(async error=>{
+     console.error('Pad orientation',vertical,await dock.evaluate(el=>({
+       position:el.className,rect:el.getBoundingClientRect().toJSON(),
+       controls:[...el.querySelectorAll('.pad-strip button')].filter(b=>b.offsetWidth).map(b=>{
+         const {x,y,width,height}=b.getBoundingClientRect();return [b.id||b.innerText,x,y,width,height];
+       })
+     })));
+     throw error;
+   });
  };
  await aligned(false);
  assert.equal(await dock.locator('[data-bookmark]').count(),0);
@@ -82,12 +95,15 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await aligned(false);
  await page.click('#pad-pin');
  await page.waitForSelector('#lab-dock:not(.attached)');
+ await settled();
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const x of [120, page.viewportSize().width-120]){
    const grip=await page.locator('#lab-grip').boundingBox();
    await page.mouse.move(grip.x+grip.width/2,grip.y+6);
    await page.mouse.down();await page.mouse.move(x,320,{steps:10});await page.mouse.up();
    await aligned(true);
+   const side=await dock.boundingBox();
+   assert.ok(x<200?side.x<=16:side.x+side.width>=page.viewportSize().width-16);
  }
  await page.click('#pad-pin');
  await aligned(false);
@@ -95,7 +111,8 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.setViewportSize({width:390,height:800});
  await aligned(false);
  assert.ok(await dock.evaluate(el=>el.offsetWidth<=innerWidth));
- await page.setViewportSize({width:1280,height:800});
+ await page.setViewportSize({width:1440,height:1000});
+ await settled();
  await page.emulateMedia({reducedMotion:'no-preference'});
  await frame(page).click('.fn-card-title');
  await act('copy');

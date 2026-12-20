@@ -21,7 +21,7 @@ body #lab-dock.pad{
   font:550 13px/1.2 system-ui,sans-serif;white-space:nowrap;min-width:var(--hit);height:var(--hit);padding:0 11px;
   color:var(--ink);background:#ffffffde;border:0;border-radius:999px;cursor:pointer;flex:none
 }
-#lab-dock.pad :is(.lab-bar,#edit-options) :is(#lab-map-open,#lab-side-open,#lab-undo,#lab-redo,#pad-more),
+#lab-dock.pad:not(.is-upright) :is(.lab-bar,#edit-options) :is(#lab-map-open,#lab-side-open,#lab-undo,#lab-redo,#pad-more),
 #lab-dock.pad #pad-pin{width:var(--hit);padding:0}
 #lab-dock.pad #lab-course-trigger{display:block;overflow:hidden;text-overflow:ellipsis;padding-inline:12px}
 #lab-dock.pad .lab-switch-track{width:30px;height:18px}
