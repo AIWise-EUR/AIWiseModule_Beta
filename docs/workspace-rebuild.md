@@ -14,7 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
-| Editor release checks | Concurrent PostgreSQL page saves and wording writes, two-browser handoff, random structure checks across all routes, C2 card histories, two shuffled rewrites per field across all routes and six interaction suites on the CI branch. See [Editor release checks](#editor-release-checks). |
+| Editor release checks | Two-member page saves across all Editor routes and concurrent wording writes, two-browser handoff, random structure checks across all routes, C2 card histories, two shuffled rewrites per field across all routes and six interaction suites on the CI branch. See [Editor release checks](#editor-release-checks). |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -941,3 +941,10 @@ columns and combined edits. Both save transactions wait at the database
 barrier. Verify the conflict message, local recovery, explicit resubmission,
 duplicate request, cross-loading and reloading both layouts, immutable
 operation history and a race to choose the team preview. No hosted writes.
+
+Log 2026-12-20 — Added two-member races across the same route inventory as
+the structure sweep. Test page layout operations and editable boxes. System
+map forms have fixed structure, so both users change map labels. Verify
+the rejected local draft after reload, explicit retry, deduplication,
+author and payload, cross-load, local save where required and another reload.
+The two language workers share one serialized start barrier per pair.

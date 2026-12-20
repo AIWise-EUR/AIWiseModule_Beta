@@ -8,7 +8,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(__dirname,'../..');
 const ids=[crypto.randomUUID(),crypto.randomUUID()];
 const flags=['-XqAt','-v','ON_ERROR_STOP=1'];
-const sql=async query=>(await exec('psql',[...flags,'-c',query],{timeout:18000})).stdout.trim();
+// Keep large field payloads out of the command-line arguments.
+const sql=async query=>{
+ const result=exec('psql',flags,{timeout:18000,maxBuffer:16*1024*1024});
+ result.child.stdin.end(query+'\n');
+ return (await result).stdout.trim();
+};
 const chapter='workspace_chapter_options';
 async function call(user,r,name='workspace_wording',sync=false){
  assert.ok(ids.includes(user)&&['workspace_wording',chapter,'workspace_page_versions','workspace_wording_closing'].includes(name));

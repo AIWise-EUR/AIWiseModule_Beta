@@ -10,7 +10,7 @@ function layout(){
   i.node.closest('[data-lab-off]')?.dataset.labOff||'',i.live?.map(n=>n.nodeValue)
  ]);
 }
-async function mutatePage({order,tags}){
+async function mutatePage({order,tags,team=false}){
  const {hub,actions,state}=AIWiseLab,q=s=>document.querySelector(s);
  const items=hub.items().slice(),counts={parts:0,groups:0};
  const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -28,13 +28,15 @@ async function mutatePage({order,tags}){
  const groups=[],seen=new Map();
  for(const n of order){
   const item=items[n];
-  select(item);
-  // Reversible probes leave the original inventory intact for the mixed history.
-  hit('part','hide');
-  check(item.node.dataset.labOff==='hidden','hide '+item.id);
-  hit('part','hide');
-  check(!item.node.hasAttribute('data-lab-off'),'show '+item.id);
-  counts.parts++;
+  if(!team){
+   select(item);
+   // Reversible probes leave the original inventory intact for the mixed history.
+   hit('part','hide');
+   check(item.node.dataset.labOff==='hidden','hide '+item.id);
+   hit('part','hide');
+   check(!item.node.hasAttribute('data-lab-off'),'show '+item.id);
+   counts.parts++;
+  }
   const {unit,section}=actions.levels(item);
   for(const [level,node] of [['unit',unit],['section',section]]){
    if(!node||level==='section'&&!node.matches('.section'))continue;
@@ -123,7 +125,7 @@ async function pageHistory(page,p){
  return {...counts,delete:1,undo:1,redo:1};
 }
 
-async function formHistory({order,tags,saved}){
+async function formHistory({order,tags,saved,mapLabel}){
  const q=s=>document.querySelector(s),panel=()=>q('.cs-block-actions');
  const button=(name,root=panel())=>[...root.querySelectorAll('button')].find(b=>b.textContent===name);
  const stats={forms:0,fixed:0},expected=[],count=()=>Number(q('[data-cs-count]').textContent.split('/')[1]);
@@ -145,6 +147,13 @@ async function formHistory({order,tags,saved}){
   check(q('[data-cs-count]').textContent.endsWith(' '+(n+1)+' / '+order.length),'navigation');
   check(panel(),'missing layout tools');
   if(saved){equal(snapshot(),saved[n],'recovery');continue;}
+  if(mapLabel){
+   const field=q('.cs-fields [name]');
+   field.value=mapLabel+' '+n;
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+   check(field.value===mapLabel+' '+n,'map input');
+   expected[n]=snapshot();stats.forms++;continue;
+  }
   const flip=parseInt(tags[n],36)%2;
   const initial=snapshot();
   let changed=false;
@@ -209,7 +218,8 @@ async function fields(page,p){
  await page.evaluate(formHistory,{...plan(p,size,5),saved:expected});
  return stats;
 }
-(async()=>{
+module.exports={layout,mutatePage,deleteOne,formHistory};
+if(require.main===module)(async()=>{
  const origin=await start(),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  const queue=routes(),total=queue.length,failed=[],totals={};
  console.log('Structure seed',seed);

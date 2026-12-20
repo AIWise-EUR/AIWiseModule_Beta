@@ -44,6 +44,52 @@ async function edit(p,steps){
  return expected;
 }
 module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,sql}){
+ const sources=JSON.parse(await sql('select json_agg(s) from workspace_content_sources s'));
+ function pairOfProfiles(url,wait){
+  const errors=[],requests=[],contexts=[];
+  let hold=true;
+  const replies=ids.map(()=>Promise.withResolvers());
+  const profile=async(user,i)=>{
+   const context=await browser.newContext({viewport:{width:1440,height:960}});
+   contexts.push(context);
+   await context.exposeFunction('testRPC',async(name,r)=>{
+    if(name==='workspace_studio_capabilities')return {data:{blocks:1,sat_phases:1,example_boxes:1,bidirectional_layout:1}};
+    if(![rpc,'workspace_wording','workspace_wording_closing'].includes(name))return {data:{}};
+    if(name===rpc&&r.action==='save'){
+     requests.push({i,r});
+     if(hold)return replies[i].promise;
+    }
+    try{return {data:await call(user,r,name)};}
+    catch(e){console.error('TEAM RPC',name,r?.action,e.message);return {error:{message:e.message}};}
+   });
+   await context.route('**/*',r=>{
+    const u=new URL(r.request().url());
+    if(u.pathname.startsWith('/rest/v1/')){
+     const match=(k,v)=>u.searchParams.get(k)==='eq.'+v;
+     const rows=sources.filter(s=>match('course',s.course)&&match('locale',s.locale));
+     return r.fulfill({json:u.pathname.endsWith('/workspace_content_sources')?rows:[]});
+    }
+    if(u.pathname==='/workspace/auth.js')return r.fulfill({contentType:'application/javascript',body:
+     `window.AIWiseAuth={snapshot:()=>({status:'member',role:'member',user:{id:'${user}',displayName:'Tester'}}),subscribe(f){f(this.snapshot())}};`});
+    if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
+    if(u.pathname==='/workspace/supabase-connection.js')return r.fulfill({contentType:'application/javascript',body:
+     'const chain=d=>new Proxy({then:f=>Promise.resolve({data:d,error:null}).then(f)},{get:(o,k)=>k==="then"?o.then:()=>chain(d)});window.AIWiseBackend={getClient:async()=>({from:()=>chain([]),rpc:(name,args)=>Object.assign(testRPC(name,args.p||args.p_request),{abortSignal(){return this}})})};'});
+    return r.continue();
+   });
+   const page=await context.newPage();
+   page.setDefaultTimeout(10000);
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(origin+url);await wait(page);
+   return page;
+  };
+  return {errors,requests,profile,release(results){
+   hold=false;
+   results.forEach((r,i)=>replies[i].resolve(r.status==='fulfilled'?{data:r.value}:{error:{message:r.reason.message}}));
+  },async close(){
+   for(const reply of replies)reply.resolve({error:{message:'test stopped'}});
+   await Promise.all(contexts.map(c=>c.close()));
+  }};
+ }
  const cases=[
   ['same insertion point',[['copy',0,'Alice card']],[['copy',0,'Bob card']]],
   ['delete versus move',[['delete',1]],[['later',1]]],
@@ -55,36 +101,7 @@ module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,s
  const history=[];
  for(const [label,...steps] of cases){
   console.log('STRUCTURE RACE',label);
-  const errors=[],requests=[],contexts=[];
-  let hold=true;
-  const replies=ids.map(()=>Promise.withResolvers());
-  const profile=async(user,i)=>{
-   const context=await browser.newContext({viewport:{width:1440,height:960}});
-   contexts.push(context);
-   await context.exposeFunction('testRPC',async(name,r)=>{
-    if(![rpc,'workspace_wording','workspace_wording_closing'].includes(name))return {data:{}};
-    if(name===rpc&&r.action==='save'){
-     requests.push({i,r});
-     if(hold)return replies[i].promise;
-    }
-    try{return {data:await call(user,r,name)};}
-    catch(e){return {error:{message:e.message}};}
-   });
-   await context.route('**/*',r=>{
-    const u=new URL(r.request().url());
-    if(u.pathname.startsWith('/rest/v1/'))return r.fulfill({json:[]});
-    if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
-    if(u.pathname==='/workspace/supabase-connection.js')return r.fulfill({contentType:'application/javascript',body:
-     'window.AIWiseBackend={getClient:async()=>({rpc:(name,args)=>Object.assign(testRPC(name,args.p||args.p_request),{abortSignal(){return this}})})};'});
-    return r.continue();
-   });
-   const page=await context.newPage();
-   page.setDefaultTimeout(10000);
-   page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(origin+'/workspace/editor.html?course=psychology.aws1&page=c2&lang=en&launch=1&mode=edit');
-   await ready(page);
-   return page;
-  };
+  const {errors,requests,profile,release,close}=pairOfProfiles('/workspace/editor.html?course=psychology.aws1&page=c2&lang=en&launch=1&mode=edit',ready);
   const submit=async(p,i)=>{
    await p.click('#layout-open');
    await p.fill('#layout-dialog [data-name]',label+' '+i);
@@ -100,8 +117,7 @@ module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,s
    for(const r of pair)assert.equal(r.version,history.length);
    const results=await race(pair.map((r,i)=>()=>call(ids[i],r,rpc,true)));
    const win=winner(results,/Another version was saved/),lose=1-win;
-   hold=false;
-   results.forEach((r,i)=>replies[i].resolve(r.status==='fulfilled'?{data:r.value}:{error:{message:r.reason.message}}));
+   release(results);
    const other=pages[lose];
    await pages[win].waitForSelector('#layout-dialog [data-star]');
    await other.waitForSelector('#layout-dialog [role="alert"]');
@@ -145,8 +161,7 @@ module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,s
    assert.deepEqual(errors,[]);
    console.log('PASS layout race',label,'conflict shown, reload, retry, duplicate and cross-load',final.version);
   }finally{
-   for(const reply of replies)reply.resolve({error:{message:'test stopped'}});
-   await Promise.all(contexts.map(c=>c.close()));
+   await close();
   }
  }
  const stored=JSON.parse(await sql("select json_agg(e.payload->'ops' order by v.revision) from aiwise_private.page_versions v join aiwise_private.arrangement_events e on e.id=v.layout_id where v.chapter='c2' and v.locale='en'"));
@@ -157,5 +172,7 @@ module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,s
  assert.equal(result.star,stars[chosen].option_id);
  assert.equal(result.star_version,1);
  assert.equal(result.options.length,history.length);
+ await call(ids[0],{...ctx,action:'star',star_version:result.star_version,option_id:null,request_id:crypto.randomUUID()},rpc);
  console.log('PASS layout history intact, one concurrent team preview choice, versions',history.length);
+ await require('./team-route-races.cjs')({ids,call,race,winner,pairOfProfiles});
 };

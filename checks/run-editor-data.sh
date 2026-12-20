@@ -14,5 +14,5 @@ fi
 node supabase/tests/wording_options.cjs
 # The hosted Linux runner includes a full PostgreSQL server for independent sessions.
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
-  timeout 180 sh checks/run-editor-concurrency.sh
+  timeout 610 sh checks/run-editor-concurrency.sh
 fi
