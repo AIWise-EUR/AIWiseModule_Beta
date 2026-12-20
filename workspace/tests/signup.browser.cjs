@@ -123,7 +123,6 @@ const session = {access_token:token,refresh_token:'test-refresh',expires_in:3600
       await page.waitForFunction(()=>document.querySelector('#aw-profile-status').textContent==='Name saved to your account.');
       const updates=f.calls.filter(c=>c.method==='PUT');assert.equal(updates.length,1);assert.deepEqual(updates[0].body.data,{display_name:'세윤 Chung'});assert.deepEqual(Object.keys(updates[0].body).sort(),['code_challenge','code_challenge_method','data']);
       assert.equal(await page.locator('#aw-account-label').textContent(),'세윤 Chung');
-      assert.equal(await page.locator('#home-greeting').textContent(),'Hello, 세윤 Chung');
       assert.equal(await page.evaluate(()=>AIWiseAuth.snapshot().status),'not-member');
       assert.ok(f.calls.filter(c=>c.path.includes('/rest/')).every(c=>c.method==='GET'));
       await page.reload();await page.waitForFunction(()=>AIWiseAuth.snapshot().user?.displayName==='세윤 Chung');
@@ -140,7 +139,6 @@ const session = {access_token:token,refresh_token:'test-refresh',expires_in:3600
       options.updateError=true;await page.locator('#aw-display-name').fill('Unsaved name');await page.locator('#aw-save-name').click();
       await page.waitForFunction(()=>document.querySelector('#aw-account-error').textContent.includes('could not be saved'));
       assert.equal(await page.locator('#aw-display-name').inputValue(),'Unsaved name');assert.equal(await page.locator('#aw-account-label').textContent(),'세윤 Chung');
-      assert.equal(await page.locator('#home-greeting').textContent(),'Hello, 세윤 Chung');
       assert.equal(await page.locator('#aw-profile-status').textContent(),'');
       options.updateError=false;
       await page.locator('#aw-display-name').fill('<img src=x onerror=alert(1)>');await page.locator('#aw-save-name').click();

@@ -101,7 +101,24 @@
     let draft=initial.searchParams.get('draftScope');
     const chapter=initial.searchParams.get('draftChapter');
     let pending=!draft && initial.searchParams.get('launch')==='1' && slot;
+    // A link from the home feed names one part: go to it once its page is read.
+    let spot=initial.searchParams.get('item');
     window.AIWiseLab?.on('page',state=>{
+      if(spot && state.model && state.chapter===initial.searchParams.get('page') && state.course===initial.searchParams.get('course') &&
+          state.language===(initial.searchParams.get('lang')==='nl'?'nl':'en')){
+        const item=spot;spot=null;
+        // A part on a step that is not showing: let the page's own step tab open it first.
+        const node=state.model.pieces.flatMap(piece=>piece.items).find(part=>part.id===item)?.node;
+        const slide=node?.closest('.critique-slide:not(.active)'), step=slide?.closest('.critique-stepper')?.querySelector('.critique-stepper-tab[data-step="'+slide.dataset.slide+'"]');
+        if(step){
+          // The steps slide sideways; without the glide the part is in place before the editor scrolls to it.
+          const rail=slide.parentElement, glide=rail.style.transition;
+          rail.style.transition='none';window.AIWiseLab.hub.quietly(()=>step.click());rail.getBoundingClientRect();rail.style.transition=glide;
+        }
+        const fold=node?.closest('details:not([open])');
+        if(fold) fold.open=true;
+        window.AIWiseLab.go({item});
+      }
       if(draft && state.chapter===initial.searchParams.get('page') && state.course===initial.searchParams.get('course') &&
           state.language===initial.searchParams.get('lang') && (chapter==='map'?'c1':chapter)===state.chapter &&
           (draft==='common'||draft===state.course.split('.')[0])){

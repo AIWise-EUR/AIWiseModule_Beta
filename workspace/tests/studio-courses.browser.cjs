@@ -36,7 +36,7 @@ const server=http.createServer((req,res)=>{
  await page.reload();await ready();assert.equal(await page.locator('[data-cs-title]').textContent(),'PED isolated draft');
  await page.frameLocator('iframe').locator('#cs-item-0').click();page.once('dialog',d=>d.accept());await page.locator('[data-cs-reset]').click();await page.locator('[data-cs-close]').first().click();assert.equal(await stored('ped'),null);assert.deepEqual(await stored('aws1'),awsDraft);
  await edit('PED retained draft');
- await page.evaluate(()=>location.hash='#home');await page.locator('#updates-open').click();
+ await page.evaluate(()=>location.hash='#updates');
  assert.equal(await page.locator('#updates-dialog a[href="#studio/ped"]').count(),1);
  assert.equal(await page.locator('#updates-dialog a[href="#studio/aws1"]').count(),1);
  await page.locator('#updates-close').click();

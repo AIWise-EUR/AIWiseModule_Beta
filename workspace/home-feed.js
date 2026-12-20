@@ -1,0 +1,282 @@
+/* Home feed: wording the team saved in the editor, newest first. Reads only; nothing is written.
+   Each entry shows the item as it stands after the save, inside the styles of its own module page. */
+(() => {
+ 'use strict';
+ const host=document.getElementById('home-feed');
+ const PAGE=8, CHAPTERS={home:'Home',c1:'C1',c2:'C2',c3:'C3'};
+ const edge=(was,value)=>was.match(/^\s*/)[0]+value+was.match(/\s*$/)[0];
+
+ // Word-level comparison. Tokens are words, runs of white space and single other characters,
+ // the split kpdecker/jsdiff uses for diffWords; the texts are short, so a plain table is enough.
+ const tokens=text=>String(text).match(/[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu)||[];
+ function compare(before,after){
+  const a=tokens(before), b=tokens(after);
+  if(!a.length || a.length*b.length>250000) return after?[[after,true]]:[];
+  const rows=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
+  for(let i=a.length-1;i>=0;i--) for(let j=b.length-1;j>=0;j--)
+   rows[i][j]=a[i]===b[j]?rows[i+1][j+1]+1:Math.max(rows[i+1][j],rows[i][j+1]);
+  const kept=new Array(b.length).fill(false);
+  for(let i=0,j=0;i<a.length && j<b.length;) {
+   if(a[i]===b[j]) {kept[j]=true;i++;j++;}
+   else if(rows[i+1][j]>=rows[i][j+1]) i++; else j++;
+  }
+  // White space between two changed words belongs to the change; at its edges it does not.
+  for(let j=1;j<b.length-1;j++) if(kept[j] && !b[j].trim() && !kept[j-1] && !kept[j+1]) kept[j]=false;
+  const out=[];
+  b.forEach((token,j)=>{
+   const changed=!kept[j], last=out[out.length-1];
+   if(last && last[1]===changed) last[0]+=token; else out.push([token,changed]);
+  });
+  return out;
+ }
+ // Fills a node with the new wording, the changed words marked.
+ function fill(doc,node,before,after){
+  node.replaceChildren();
+  for(const [text,changed] of compare(before,after)) {
+   const lines=text.split('\n');
+   lines.forEach((line,i)=>{
+    if(i) node.append(doc.createElement('br'));
+    if(!line) return;
+    if(changed && line.trim()) {const mark=doc.createElement('mark');mark.textContent=line;node.append(mark);}
+    else node.append(line);
+   });
+  }
+ }
+
+ const zone='Europe/Amsterdam';
+ const day=date=>new Intl.DateTimeFormat('en-CA',{timeZone:zone}).format(date);
+ function when(value,now=new Date()){
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime())) return '';
+  const time=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(date);
+  if(day(date)===day(now)) return 'Today '+time;
+  if(day(date)===day(new Date(now.getTime()-86400000))) return 'Yesterday '+time;
+  return new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',...(date.getFullYear()===now.getFullYear()?{}:{year:'numeric'})}).format(date)+' '+time;
+ }
+
+ // The pages to ask for. C1 and Home hold shared wording only; Home has no Dutch copy yet.
+ function requests(bachelors){
+  const out=[{chapter:'home',locale:'en',scope:'common'}];
+  for(const locale of ['en','nl']) {
+   out.push({chapter:'c1',locale,scope:'common'});
+   for(const chapter of ['c2','c3']) for(const scope of bachelors.length?bachelors:['common']) out.push({chapter,locale,scope});
+  }
+  return out;
+ }
+ // One entry per saved variation. Shared wording comes back with every bachelor's page and is kept once.
+ function entries(pages,people=[]){
+  const names=new Map(people.map(person=>[person.id,person.name])), seen=new Set(), out=[];
+  for(const {request,rows} of pages) for(const row of rows||[]) for(const option of row.options||[]) {
+   if(seen.has(option.id) || !Array.isArray(option.words)) continue;
+   seen.add(option.id);
+   out.push({id:option.id,chapter:request.chapter,locale:request.locale,scope:row.scope,key:row.item_key,words:option.words,
+    by:names.get(option.actor)||'Team member',at:option.saved_at,starred:row.star===option.id});
+  }
+  return out.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
+ }
+ const registry=()=>window.AIWiseCourseRegistry;
+ const courseOf=entry=>registry().previewCourse(entry.scope);
+ const place=entry=>[CHAPTERS[entry.chapter]||entry.chapter,entry.scope==='common'?'All bachelors':registry().scopeName(entry.scope),window.AIWiseLanguage.name(entry.locale)].join(' · ');
+ const link=entry=>'editor.html?'+new URLSearchParams({mode:'edit',launch:'1',page:entry.chapter,course:courseOf(entry),lang:entry.locale,item:entry.key});
+
+ /* A module page, read once: loaded out of sight, described by the editor's own model, then let go.
+    Two pages are read at a time; one that fails is forgotten, so the next visit tries again. */
+ const sources=new Map(), lanes=[Promise.resolve(),Promise.resolve()];
+ let turn=0;
+ function source(chapter,locale,course){
+  const key=[chapter,locale,course].join('|');
+  if(!sources.has(key)) {
+   const lane=turn++%lanes.length, page=lanes[lane].then(()=>read(chapter,locale,course));
+   lanes[lane]=page.catch(()=>{sources.delete(key);});
+   sources.set(key,page);
+  }
+  return sources.get(key);
+ }
+ async function read(chapter,locale,course){
+  const G=window.AIWiseLabGroups, frame=document.createElement('iframe');
+  frame.className='feed-source';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.inert=true;
+  try {
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('timeout')),20000);
+    frame.onload=()=>{clearTimeout(timer);resolve();};
+    frame.src='../common/'+G.PAGES[chapter].file+'?'+new URLSearchParams({course,fixed:'1',lang:locale});
+    document.body.append(frame);
+   });
+   const win=frame.contentWindow, live=frame.contentDocument;
+   if(!win.AIWiseCommonContent) throw Error('no catalogue');
+   await Promise.race([Promise.allSettled([win.AIWiseCommonReady,win.AIWiseCourseReady]),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),20000))]);
+   if(live.getElementById('aiwise-course-unavailable')) throw Error('course unavailable');
+   await new Promise(resolve=>setTimeout(resolve,150));
+   // The catalogue tidies text nodes, so it reads a copy, as the editor does.
+   const copy=live.cloneNode(true), model=G.page(copy,win.AIWiseCommonContent.catalog(copy,chapter),chapter), items=new Map();
+   const blocks=model.pieces.filter(piece=>piece.role==='Block');
+   for(const piece of model.pieces) for(const item of piece.items) {
+    const whole=piece.role==='Block'?piece.node:blocks.find(block=>block.node.contains(item.node))?.node||item.node;
+    const entry={scope:piece.scope,node:item.node,whole};
+    if(piece.renderer==='prompt-example') {
+     const data=item.slot.split('.').reduce((value,part)=>value?.[part],win.AIWISE_COURSE);
+     entry.example=['bad','good'].map(name=>String(data?.[name]??''));
+    } else {
+     const texts=piece.renderer==='text'?words(item.node):item.texts||[];
+     if(piece.renderer==='text' && texts.length!==1) continue;
+     entry.texts=texts;
+    }
+    items.set(piece.scope+'|'+(item.slot||item.path+'#'+item.keys[0]),entry);
+   }
+   const body=win.getComputedStyle(live.body);
+   for(const sheet of live.querySelectorAll('link[rel~="stylesheet"][href]'))
+    if(![...document.styleSheets].some(known=>known.href===sheet.href)) {
+     const font=document.createElement('link');font.rel='stylesheet';font.href=sheet.href;document.head.append(font);
+    }
+   return {items,base:live.baseURI,css:[...live.querySelectorAll('style')].map(style=>style.textContent).join('\n').replace(/:root\b/g,':host'),
+    font:['font-family','font-size','line-height','color','background-color'].map(name=>name+':'+body.getPropertyValue(name)).join(';')};
+  } finally {frame.remove();}
+ }
+ const words=node=>{const out=[], walker=node.ownerDocument.createTreeWalker(node,4);while(walker.nextNode())if(walker.currentNode.nodeValue.trim())out.push(walker.currentNode);return out;};
+ const pathTo=(root,node)=>{const path=[];for(let at=node;at!==root;at=at.parentNode)path.unshift([...at.parentNode.childNodes].indexOf(at));return path;};
+ const follow=(root,path)=>path.reduce((node,index)=>node.childNodes[index],root);
+ // An ancestor keeps its background, so light text on a dark section stays readable.
+ const SHELL='margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:relative!important;inset:auto!important;'+
+  'min-height:0!important;max-height:none!important;height:auto!important;width:auto!important;max-width:none!important;transform:none!important;opacity:1!important;overflow:visible!important;';
+
+ // The item's whole block with the saved wording in place. Returns the wording it replaced, or null when the page no longer has the item.
+ function draw(box,page,entry){
+  const item=page.items.get((entry.scope==='common'?'common':'bachelor')+'|'+entry.key);
+  if(!item) return null;
+  const before=item.example||item.texts.map(text=>text.nodeValue.trim());
+  if(before.length!==entry.words.length) return null;
+  const block=document.importNode(item.whole,true), doc=document;
+  if(item.example) {
+   const target=follow(block,pathTo(item.whole,item.node));
+   const rows=['bad','good'].map(name=>target.querySelector('.ex-'+name));
+   target.replaceChildren();
+   ['bad','good'].forEach((name,i)=>{
+    const wording=entry.words[i];
+    if(wording===before[i] && rows[i]) {target.append(rows[i]);return;}
+    if(!wording) return;
+    const line=doc.createElement('div'), text=doc.createElement('span');
+    line.className='ex-'+name;line.append(name==='bad'?'✗ ':'✓ ');
+    fill(doc,text,before[i],wording);line.append(text);target.append(line);
+   });
+  } else {
+   const targets=item.texts.map(text=>follow(block,pathTo(item.whole,text)));
+   targets.forEach((text,i)=>{
+    if(before[i]===entry.words[i]) return;
+    const span=doc.createElement('span');
+    fill(doc,span,edge(text.nodeValue,before[i]),edge(text.nodeValue,entry.words[i]));
+    text.replaceWith(span);
+   });
+  }
+  block.querySelectorAll('script').forEach(node=>node.remove());
+  for(const name of ['src','href','poster']) block.querySelectorAll('['+name+']').forEach(node=>{
+   const value=node.getAttribute(name);
+   if(value && !/^(#|data:|[a-z]+:)/i.test(value)) node.setAttribute(name,new URL(value,page.base).href);
+  });
+  block.querySelectorAll('video,audio').forEach(node=>{node.removeAttribute('autoplay');node.preload='none';});
+  if(block.matches('.technique-pane,.critique-slide')) block.classList.add('active');
+  block.style.cssText+=';margin:0!important;opacity:1!important;transform:none!important';
+  // Empty copies of the block's ancestors keep the page's own selectors matching.
+  let inner=block, nearest=null;
+  for(let up=item.whole.parentElement;up && up.tagName!=='BODY' && up.tagName!=='HTML';up=up.parentElement) {
+   const shell=document.importNode(up,false);
+   shell.removeAttribute('id');shell.removeAttribute('hidden');
+   shell.style.cssText=SHELL+(/^(TABLE|TBODY|THEAD|TR|UL|OL|DL)$/.test(up.tagName)?'':'display:block!important;');
+   shell.append(inner);inner=shell;nearest=nearest||shell;
+  }
+  const root=box.shadowRoot||box.attachShadow({mode:'open'}), style=doc.createElement('style'), wrap=doc.createElement('div');
+  style.textContent=page.css+'\n:host{all:initial;display:block}\n.feed-page{background-color:#fff;'+page.font+';position:relative;overflow:hidden;overflow-wrap:break-word}'+
+   '\n.feed-page *{animation:none!important;transition:none!important}\n.feed-page mark{background:#f6e7b8;color:#221f33;border-radius:3px;padding:1px 2px}';
+  wrap.className='feed-page';wrap.inert=true;wrap.append(inner);
+  (nearest||wrap).style.setProperty('padding','18px 20px','important');
+  root.replaceChildren(style,wrap);
+  if(wrap.getBoundingClientRect().height<8) {root.replaceChildren();return null;}
+  // A block that cannot get as narrow as the card is shown smaller, never clipped at the side.
+  if(wrap.scrollWidth>wrap.clientWidth+1) wrap.style.zoom=Math.max(.6,wrap.clientWidth/wrap.scrollWidth);
+  // A long block is cut; the changed words stay in view.
+  const frame=box.parentElement, mark=wrap.querySelector('mark');
+  const over=box.offsetHeight-frame.clientHeight;
+  const lift=mark && over>1?Math.min(over,Math.max(0,mark.getBoundingClientRect().top-box.getBoundingClientRect().top-120)):0;
+  box.style.marginTop=-lift+'px';
+  frame.classList.toggle('cut',over-lift>1);frame.classList.toggle('lifted',lift>0);
+  return before;
+ }
+
+ const api={compare,when,requests,entries};
+ if(!host) {window.AIWiseHomeFeed=Object.freeze(api);return;}
+
+ let owner=null, list=[], shown=0, epoch=0;
+ const watch='IntersectionObserver' in window ? new IntersectionObserver(seen=>{
+  for(const hit of seen) if(hit.isIntersecting) {
+   watch.unobserve(hit.target);
+   if(hit.target.hasAttribute('data-feed-more')) more(); else picture(hit.target);
+  }
+ },{rootMargin:'600px 0px'}) : null;
+ function say(text,retry=false){
+  host.replaceChildren();
+  const note=document.createElement('p');note.className='feed-note';note.setAttribute('role','status');note.textContent=text;host.append(note);
+  if(retry) {const again=document.createElement('button');again.type='button';again.className='button';again.textContent='Retry';again.onclick=load;note.append(' ',again);}
+ }
+ async function picture(card){
+  const entry=card.feedEntry, mine=epoch;
+  try {
+   const page=await source(entry.chapter,entry.locale,courseOf(entry));
+   if(mine!==epoch || !card.isConnected) return;
+   const before=draw(card.querySelector('.feed-box'),page,entry);
+   if(!before) return;
+   card.querySelector('.feed-plain').remove();
+   const was=before.filter((text,i)=>text!==entry.words[i]).join(' ').replace(/\s+/g,' ').trim();
+   if(was) {const line=document.createElement('p'), old=document.createElement('s');line.className='feed-was';old.textContent=was;line.append(old);card.append(line);}
+  } catch {/* The plain wording already shown stays. */}
+ }
+ function more(){
+  host.querySelector('[data-feed-more]')?.remove();
+  for(const entry of list.slice(shown,shown+PAGE)) {
+   const card=document.createElement('a'), meta=document.createElement('div'), who=document.createElement('strong'), where=document.createElement('span'),
+    time=document.createElement('time'), frame=document.createElement('div'), box=document.createElement('div'), plain=document.createElement('p');
+   card.className='feed-entry';card.href=link(entry);card.feedEntry=entry;
+   meta.className='feed-meta';who.textContent=entry.by;where.textContent=place(entry);
+   time.dateTime=entry.at;time.textContent=when(entry.at);meta.append(who,where,time);
+   frame.className='feed-frame';box.className='feed-box';plain.className='feed-plain';
+   plain.textContent=entry.words.filter(Boolean).join('\n');
+   frame.append(box,plain);card.append(meta,frame);host.append(card);
+   if(watch) watch.observe(card); else picture(card);
+  }
+  shown=Math.min(list.length,shown+PAGE);
+  if(shown<list.length) {
+   const next=document.createElement('div');next.setAttribute('data-feed-more','');host.append(next);
+   if(watch) watch.observe(next); else more();
+  }
+ }
+ async function load(){
+  const mine=++epoch;
+  if(!owner) {host.replaceChildren();return;}
+  say('Loading…');
+  try {
+   await registry().ready;
+   const client=await window.AIWiseBackend.getClient();
+   const call=(name,args)=>client.rpc(name,args).then(({data,error})=>{if(error)throw error;return data;});
+   const asked=requests(registry().bachelors().map(bachelor=>bachelor.id));
+   const [people,...pages]=await Promise.allSettled([call('workspace_beta_people'),...asked.map(request=>call('workspace_wording',{p_request:{...request,action:'page'}}))]);
+   if(mine!==epoch) return;
+   if(pages.every(page=>page.status==='rejected')) throw Error();
+   list=entries(pages.map((page,i)=>({request:asked[i],rows:page.status==='fulfilled'?page.value:[]})),people.status==='fulfilled'?people.value:[]);
+   shown=0;host.replaceChildren();
+   if(!list.length) {say('No saved changes yet.');return;}
+   more();
+  } catch {if(mine===epoch) say('Team changes could not be loaded.',true);}
+ }
+ // Read when the home screen is showing: on arrival, for another account, and again after a minute away.
+ // Reviewers (role "member") have no home screen, so nothing is read for them.
+ const home=document.getElementById('home');
+ let loadedAt=0;
+ function ensure(){
+  const auth=window.AIWiseAuth.snapshot(), next=auth.status==='member' && auth.role!=='member'?auth.user?.id:null;
+  if(next!==owner) {owner=next;loadedAt=0;epoch++;host.replaceChildren();}
+  const area=(location.hash.slice(1)||'home').split('/')[0];
+  if(!owner || home.hidden || !['home','updates'].includes(area) || Date.now()-loadedAt<60000) return;
+  loadedAt=Date.now();load();
+ }
+ window.AIWiseAuth.subscribe(()=>setTimeout(ensure));
+ new MutationObserver(ensure).observe(home,{attributes:true,attributeFilter:['hidden']});
+ window.AIWiseHomeFeed=Object.freeze({...api,reload:load});
+})();

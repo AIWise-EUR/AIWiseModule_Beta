@@ -95,7 +95,7 @@ const server=http.createServer((req,res)=>{
  await page.reload();await ready();assert.match(await page.locator('.cs-status').first().textContent(),/could not be restored/);assert.deepEqual(await stored('ped','c3'),external);
  await page.setViewportSize({width:390,height:844});await choose(10);await page.screenshot({path:'/tmp/aiwise-c3-editor-mobile.png'});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await page.locator('[data-cs-close]').first().click();await page.evaluate(()=>location.hash='#home');await page.locator('#updates-open').click();
+ await page.locator('[data-cs-close]').first().click();await page.evaluate(()=>location.hash='#updates');
  assert.equal(await page.locator('#updates-dialog a[href="#studio/aws1/c3"]').count(),1);
  assert.deepEqual(errors,[]);
  console.log('PASS all C3 slots for AWS1/PED, nested fields, S.A.T, legacy restore, safe text, hidden panes, unsaved navigation, cross-tab saves/reset, chapter isolation, stale source, mobile and activity links');

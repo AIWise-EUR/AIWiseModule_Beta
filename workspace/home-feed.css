@@ -1,0 +1,19 @@
+/* Home: the editor link, share links and the feed of saved wording. */
+#home {max-width:760px}
+#home .home-open {display:inline-flex;align-items:center;padding:12px 22px;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;font-weight:550}
+#home .aw-guide-trigger {display:none}
+#home .dash-share {margin:0 0 26px}
+.feed-entry {display:block;background:var(--glass);box-shadow:var(--lift);border-radius:23px;padding:18px 18px 16px;margin-bottom:16px;color:inherit}
+.feed-entry:hover,.feed-entry:focus-visible {box-shadow:0 14px 40px #44346220,inset 0 0 0 1px #fff}
+.feed-meta {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 2px 12px;font-size:13px;color:var(--ink-3)}
+.feed-meta strong {font-size:14.5px;color:var(--ink);font-weight:650}
+.feed-meta time {margin-left:auto}
+.feed-frame {position:relative;max-height:360px;overflow:hidden;border:1px solid #d8dfde;border-radius:12px;background:#fff}
+.feed-frame.cut::after,.feed-frame.lifted::before {content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:44px;background:linear-gradient(transparent,#fff);pointer-events:none}
+.feed-frame.lifted::before {top:0;bottom:auto;height:28px;background:linear-gradient(#fff,transparent)}
+.feed-plain {margin:0;padding:18px 20px;font-size:14px;line-height:1.65;color:#0f2f33;white-space:pre-line;overflow-wrap:anywhere}
+.feed-was {margin:11px 2px 0;font-size:13px;line-height:1.5;color:var(--ink-3);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.feed-note {margin:0 2px;font-size:14px;color:var(--ink-3)}
+.feed-source {position:fixed;left:-9999px;top:0;width:1200px;height:800px;border:0;visibility:hidden;pointer-events:none}
+@media(max-width:560px) {.feed-meta time {margin-left:0;width:100%}}
+@media(prefers-reduced-motion:no-preference) {.feed-entry {transition:box-shadow .15s}}

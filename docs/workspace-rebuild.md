@@ -764,6 +764,41 @@ Checked: the repository tests, with the new case failing on the previous SQL and
 a new and on an updated database; and submit, compare and approve for C2 and C3 with real
 clicks in headless Chrome against a disposable database. Not checked: the live project.
 
+### 2026-12-20 · Workspace home is a feed of saved wording (Claude)
+
+The owner asked for the first screen to show what the team changed, newest first, with
+nothing else beside the editor link and the share links.
+
+- The home screen now has the title, Open editor, Share course links and the feed
+  (`workspace/home-feed.js`, `home-feed.css`). The illustration, the tool list, the tips
+  row and the greeting are gone. Review history and Publication history moved to the
+  sidebar, under Setup status. The tips and activity dialog, which also lists drafts kept
+  in the browser, is still at `#updates` but has no link on the home screen.
+- An entry is one saved text variation that is still open: who saved it, where, when, the
+  item's whole block as it looks with that wording, the changed words marked, and the
+  wording it replaced struck through below. Approved and closed variations leave the feed,
+  because the page then carries them.
+- No SQL. The feed reads `workspace_wording` (action `page`) once per chapter, language
+  and bachelor, 19 calls with four bachelors, and `workspace_beta_people` for names. One
+  call that lists saves across pages, with earlier revisions, would need owner SQL and is
+  not made.
+- The block is drawn from the module page itself: the page is loaded out of sight,
+  described with `lab/group-model.js` as the editor does, and the block is copied into a
+  shadow root with the page's own styles. A block the page no longer has, or whose number
+  of text fields differs, is shown as plain text.
+- An entry links to `editor.html?…&item=<id>`. `workspace/editor-tools.js` reads `item`
+  and calls `AIWiseLab.go({item})` once the page is read; a part on a step of the four-step
+  slides has its step opened first. `lab/group-view.js` is unchanged.
+- The word comparison is our own, about twenty lines. It splits text the way
+  `kpdecker/jsdiff` does for `diffWords`; no library was added.
+
+Checked: the repository tests, with new cases in `workspace/tests/home-feed.test.cjs`; the
+feed with sample saves against the real module pages in a browser, at desktop and phone
+widths; and the editor link for a shared paragraph, a bachelor title in Dutch, a hidden
+technique pane and a hidden step. Not checked: the feed signed in against the live
+project, and the browser tests, four of which were edited to match the new home screen
+without being run.
+
 ## 2026-12-17 — Local review branch for Studio retirement
 
 Base 8ce9b21. Backup branch backup/pre-studio-retirement-8ce9b21.

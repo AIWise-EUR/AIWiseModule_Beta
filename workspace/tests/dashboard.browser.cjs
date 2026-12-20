@@ -35,14 +35,15 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getAttribute('.beta-welcome a','href'),'#beta');
    await page.close();continue;
   }
-  await page.waitForSelector('#home:not([hidden]) .dash-hero');
-  assert.equal(await page.getAttribute('.dash-actions a','href'),'editor.html?mode=edit');
+  await page.waitForSelector('#home:not([hidden]) .home-open');
+  assert.equal(await page.getAttribute('#home .home-open','href'),'editor.html?mode=edit');
+  assert.equal(await page.locator('#home-feed').count(),1);
   assert.equal(await page.locator('#home a:is([href="#studio"],[href="#common"],[href="#manager"],[href="#profiler"]),.sidebar-area:is([data-area-row="manager"],[data-area-row="profiler"],[data-area-row="common"],[data-area-row="studio"])').count(),0);
-  assert.ok(await page.evaluate(()=>document.querySelector('.dash-hero img').naturalWidth>0));
   assert.ok(await page.isHidden('#home .campus'));
   assert.equal(await page.locator('#home a:is([href="#beta"],[href="https://aiwise-eur.github.io/AI-Wise/"]):visible').count(),0);
-  assert.ok(await page.isVisible('.dash-tools a[href="#history/all"]'));
-  assert.ok(await page.isVisible('.dash-tools a[href="#beta/current?publish=1"]'));
+  // The history pages moved from the home screen to the sidebar.
+  assert.equal(await page.locator('#workspace-sidebar a[href$="#history/all"]').count(),1);
+  assert.equal(await page.locator('#workspace-sidebar a[href$="#beta/current?publish=1"]').count(),1);
   for(const width of [1360,768,390,320]){
    await page.setViewportSize({width,height:970});
    if(process.env.HOME_SHOTS)await page.screenshot({path:process.env.HOME_SHOTS+'/dashboard-'+width+'.png',fullPage:width===1360});
@@ -51,7 +52,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#home').count(),1);
   await page.click('.dash-share summary');
   await page.waitForSelector('.dash-share [hreflang="nl"]');
-  await page.click('#updates-open');
+  await page.evaluate(()=>location.hash='#updates');
   await page.click('#updates-close');
   await page.evaluate(()=>location.hash='#courses/psychology.aws1');
   await page.waitForSelector('#room .course-campus .studio',{state:'attached'});

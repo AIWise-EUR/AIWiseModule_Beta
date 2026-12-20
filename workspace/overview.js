@@ -1,4 +1,5 @@
-/* Rotating workspace tips and read-only local activity. Opening the list never marks requests read. */
+/* Workspace tips and read-only local activity, opened at #updates. Opening the list never marks requests read.
+   The home screen no longer carries the rotating tip row; its wiring runs only where that row exists. */
 (() => {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const row = document.querySelector('.home-update-row');
@@ -60,6 +61,7 @@
     return {summary, entries: [...notices, ...updates]};
   }
   function paint() {
+    if (!row) return;
     link.textContent = tips[index];
     link.href = '#updates';
     link.title = 'View all workspace tips';
@@ -74,20 +76,23 @@
   }
   function schedule() {
     clearTimeout(timer);
-    if (!home || dialog.open || paused || document.hidden || tips.length < 2 || row.matches(':hover') || row.contains(document.activeElement)) return;
+    if (!row || !home || dialog.open || paused || document.hidden || tips.length < 2 || row.matches(':hover') || row.contains(document.activeElement)) return;
     timer = setTimeout(() => { index = (index + 1) % tips.length; paint(); schedule(); }, 8000);
   }
   function refresh() {
     const data = collect();
-    document.getElementById('workspace-status-summary').textContent = data.summary;
+    const summary = document.getElementById('workspace-status-summary');
+    if (summary) summary.textContent = data.summary;
     paint(); schedule();
   }
   function step(amount) { index = (index + amount + tips.length) % tips.length; paint(); schedule(); }
-  document.getElementById('update-prev').onclick = () => step(-1);
-  document.getElementById('update-next').onclick = () => step(1);
-  pause.onclick = () => { paused = !paused; paint(); schedule(); };
-  row.addEventListener('mouseenter', schedule); row.addEventListener('mouseleave', schedule);
-  row.addEventListener('focusin', schedule); row.addEventListener('focusout', () => queueMicrotask(schedule));
+  if (row) {
+    document.getElementById('update-prev').onclick = () => step(-1);
+    document.getElementById('update-next').onclick = () => step(1);
+    pause.onclick = () => { paused = !paused; paint(); schedule(); };
+    row.addEventListener('mouseenter', schedule); row.addEventListener('mouseleave', schedule);
+    row.addEventListener('focusin', schedule); row.addEventListener('focusout', () => queueMicrotask(schedule));
+  }
   document.addEventListener('visibilitychange', schedule);
   reduced.addEventListener('change', () => { paused = reduced.matches; paint(); schedule(); });
   window.addEventListener('aiwise:shared-studio', () => { if(home) refresh(); });
@@ -96,7 +101,7 @@
     cancelClose?.(); cancelClose = null;
     window.AIWiseMotion.cancel(dialog); dialog.classList.remove('updates-closing');
     if (dialog.open) dialog.close();
-    if (restore && home) trigger.focus({preventScroll:true});
+    if (restore && home) trigger?.focus({preventScroll:true});
     schedule();
   }
   function close() {
@@ -118,7 +123,7 @@
     document.getElementById('updates-close').focus({preventScroll:true});
     schedule();
   }
-  trigger.addEventListener('click', open);
+  trigger?.addEventListener('click', open);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   const outside = event => {
     const rect = dialog.getBoundingClientRect();

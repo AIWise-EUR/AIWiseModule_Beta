@@ -34,9 +34,6 @@
   let currentPrompt = '';
   let renderedHash = location.hash;
 
-  // The home greeting names the signed-in person once accounts carry a display name; until then it stays a plain Hello.
-  const greeting = document.getElementById('home-greeting');
-  window.AIWiseAuth?.subscribe(auth => { const name = auth.user?.name?.trim(); greeting.textContent = name ? `Hello, ${name}` : 'Hello'; });
 
   // Explanations sit behind the ⓘ button beside the title; the page itself shows only what can be acted on.
   const hint = (...texts) => texts.filter(Boolean).map(text => `<p>${escape(text)}</p>`).join('');
