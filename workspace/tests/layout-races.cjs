@@ -107,7 +107,7 @@ module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,s
   console.log('STRUCTURE RACE',label);
   const {errors,requests,profile,release,close}=pairOfProfiles('/workspace/editor.html?course=psychology.aws1&page=c2&lang=en&launch=1&mode=edit',ready);
   const submit=async(p,i)=>{
-   await p.click('#layout-open');
+   await p.click('#pad-versions');await p.click('#layout-open');
    await p.fill('#layout-dialog [data-name]',label+' '+i);
    await p.click('#layout-dialog [data-save]:enabled');
   };
@@ -154,7 +154,7 @@ module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,s
     assert.equal(final.options.find(o=>o.id===r.request_id).mine,i===win);
     // Each user must be able to open the other user's saved page.
     await p.click('#layout-dialog [data-close]');
-    await p.click('#layout-open');
+    await p.click('#pad-versions');await p.click('#layout-open');
     const loadOther='#layout-dialog [data-load="'+(i===win?retry:pair[win]).request_id+'"]';
     await p.click(loadOther);await p.click(loadOther+'[data-confirm]');
     await p.waitForSelector('#layout-dialog',{state:'hidden'});await ready(p);

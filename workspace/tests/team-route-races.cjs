@@ -44,6 +44,7 @@ function adapter(route){
   }
  }
  async function submit(p,i){
+  if(page)await p.click('#pad-versions');
   await p.click(open);
   const name=dialog+(page?' [data-name]':' form:not([inert]) input');
   const save=dialog+(page?' [data-save]:enabled':' form:not([inert]) [data-share]:enabled');
@@ -59,6 +60,7 @@ function adapter(route){
  }
  async function crossLoad(p,id,expected){
   await p.click(dialog+' [data-close]');
+  if(page)await p.click('#pad-versions');
   await p.click(open);
   const selector=dialog+(page?' [data-load="'+id+'"]':' [data-action=load][data-id="'+id+'"]');
   await p.click(selector);
