@@ -116,7 +116,7 @@
     async preview(option,model) {
       const hash=await fingerprint(model);
       if (state.model!==model) return false;
-      if (option?.stale) warning='Team version uses an older source. Review Page variations.';
+      if (option?.stale) warning='Team version uses an older source. Review Versions · Page layout.';
       const current=marker();
       const follow=!restoring && !pending && !localLayout() && (current?.automatic || (!current && !encode().length));
       visible={model,hash,id:option?.id,encoded:JSON.stringify(option?.ops||[])};
@@ -206,7 +206,7 @@
     copies=drafts();
     const parent=result.options.find(o=>o.id===(marker()?.id || visible.id));
     const options = [...result.options].sort((a,b) => Number(b.id === result.star) - Number(a.id === result.star));
-    dialog.innerHTML = '<h2>Page variations · '+page.chapter.toUpperCase()+' · '+page.locale.toUpperCase()+'</h2>'
+    dialog.innerHTML = '<h2>Versions · Page layout · '+page.chapter.toUpperCase()+' · '+page.locale.toUpperCase()+'</h2>'
       + '<p>One star selects the layout and chapter fields for team preview. Layout and labels apply across courses. Examples stay with their bachelor.</p>'
       + '<p role="status">'+esc(message)+'</p><button data-close>Close</button>'
       + '<section><strong>Save this page</strong><p>Starting from '+esc(parent?.name || 'the original page')+'. Select saved drafts to include. Existing text and formatting stay separate.</p>'

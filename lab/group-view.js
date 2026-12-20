@@ -11,6 +11,7 @@
    the side menu (side-area.js) listen to it. See docs/lab-build-plan.md. */
 (() => {
   'use strict';
+  const pad = window.AIWisePad;
   const G = window.AIWiseLabGroups, $ = selector => document.querySelector(selector);
   const frame = $('#lab-frame'), tools = $('.lab-tools'), status = $('.lab-status'), courseSelect = $('#lab-course'), modeSwitch = $('#lab-mode');
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -756,7 +757,7 @@
     // While reading, the page is left alone: its tabs, cards and links work as they do for a student.
     doc.addEventListener('click', event => {
       // The names and counts together.js draws over a block are its own controls, not parts of the page.
-      if (event.target.closest('[data-lab-team]')) return;
+      if (event.target.closest('[data-lab-team],[data-lab-bookmark]')) return;
       if (scope.contains(event.target)) {
         const level=event.target.dataset.level, item=items()[Number(remove.dataset.index)];
         if (!level || !item || state.mode!=='edit' || state.editing) return;
@@ -817,7 +818,7 @@
       if (state.model?.node.ownerDocument !== doc) return;
       // Crossing from the item onto its corner control must keep the target alive.
       // Clicking a scope locks the highlighted target while crossing its children to the corner.
-      if (state.container?.pinned || event.target.closest('[data-lab-delete],[data-lab-scope]')) return;
+      if (state.container?.pinned || event.target.closest('[data-lab-delete],[data-lab-scope],[data-lab-bookmark]')) return;
       const at = state.mode === 'edit' && !host.contains(event.target) ? itemAt(event.target) : null;
       const container=at===null && state.mode==='edit' && !state.editing && !host.contains(event.target)
         && !event.target.closest('button,summary,input,video,select,textarea,a:not(.card)') ? more()?.background?.(event.target) : null;
@@ -898,12 +899,13 @@
             button.hidden=selected ? level!=='part' && !parents[level] : level!==container.level;
             button.setAttribute('aria-pressed',String(level===remove.dataset.level));
           }
-          scope.style.left=Math.max(2,remove.offsetLeft-scope.offsetWidth-3)+'px';
+          scope.style.left=Math.max(2,remove.offsetLeft-scope.offsetWidth-3-(pad?size+4:0))+'px';
           // Straddle the edge, leaving the centres of both this row and its neighbour clickable.
           const overlap=Math.min(scope.offsetHeight/2, Math.max(0,(rect.bottom-rect.top)/2-6));
           scope.style.top=(win.scrollY+Math.max(2,top+size/2-scope.offsetHeight+overlap))+'px';
         }
       }
+      pad?.bookmarks(win,items(),remove.hidden?null:target,remove,visible);
     }
     // Others draw over the page too (together.js) and follow the same moments.
     emit('paint');
@@ -1113,9 +1115,10 @@
     tools.innerHTML = (item ? '<span class="lab-acts' + (variations ? ' has-variations' : '') + '"><button type="button" data-edit>Edit<span class="lab-long"> selected part</span></button>'
       // Adding, moving and taking out are in a panel of their own (actions.js), opened from here.
       + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Actions</button>' : '')
-      + (variations ? '<button type="button" data-variations' + (why ? ' disabled' : '') + ' title="' + escape(why || 'Compare and save wording for this text') + '">Text variations</button>' : '')
-      + '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button></span>'
+      + (variations && !pad ? '<button type="button" data-variations' + (why ? ' disabled' : '') + ' title="' + escape(why || 'Compare and save wording for this text') + '">Text variations</button>' : '')
+      + (pad ? '</span>' : '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button></span>')
       : '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>');
+    pad?.controls(tools,item,why);
     fitCourse();
   }
   tools.addEventListener('click', event => {
@@ -1153,7 +1156,7 @@
      slides to where it now belongs, and the glass changes size under them, all over
      the same time and with the same easing. Nothing moves where the system asks for
      less motion. */
-  const TURN = {duration: 380, easing: 'cubic-bezier(.3,.7,.1,1)'}, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TURN = pad ? {duration: 210, easing: 'cubic-bezier(.25,0,.2,1)'} : {duration: 380, easing: 'cubic-bezier(.3,.7,.1,1)'}, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sideways = (x, y) => {
     x = Math.max(0, Math.min(x, innerWidth)); y = Math.max(0, Math.min(y, innerHeight));
     return Math.min(x, innerWidth - x) < Math.min(y, innerHeight - y) + (upright ? 24 : -24);
@@ -1163,6 +1166,24 @@
     if (!floating() || away) return null;
     const pane = size?.at || dock.getBoundingClientRect(), page = frame.getBoundingClientRect();
     return {left: pane.left - page.left, right: pane.right - page.left, top: pane.top - page.top, bottom: pane.bottom - page.top, upright};
+  }
+  let pinned=false, previous=null;
+  function attach(on) {
+    if (!pad || pinned===on) return;
+    if (on && !upright) previous=docking;
+    pinned=on;
+    pad.joined(on);
+    docking=on?null:previous;
+  }
+  function togglePin(){
+    const from=dock.getBoundingClientRect();
+    const stand=upright;
+    turn(false,()=>{ attach(!pinned); moor(); });
+    if(!calm() && !stand){
+      slide?.cancel();
+      slide=dock.animate([{transform:'translate('+(from.left-size.at.left)+'px,'+(from.top-size.at.top)+'px)'},{transform:'none'}],
+        {duration:260,easing:pinned?TURN.easing:'cubic-bezier(0,0,.3,1)'});
+    }
   }
   function moor() {
     if (!dock) return;
@@ -1177,10 +1198,15 @@
       glassWas = now ? [parseFloat(now.width), parseFloat(now.height)] : [size.width, size.height];
       slide?.cancel(); glass?.cancel();
     }
-    const top = docking?.top ?? innerHeight - (docking?.bottom ?? GAP) - height;
-    const across = !docking ? (innerWidth - width) / 2 : docking.left ?? innerWidth - docking.right - width;
+    if(pad){
+      pad.header.classList.toggle('pad-inline',pinned && width+505<=innerWidth);
+      pad.header.style.setProperty('--inline-space',width+'px');
+    }
+    const anchor=pinned?pad.anchor(width,height):null;
+    const top = anchor?.top ?? docking?.top ?? innerHeight - (docking?.bottom ?? GAP) - height;
+    const across = anchor ? anchor.left : !docking ? (innerWidth - width) / 2 : docking.left ?? innerWidth - docking.right - width;
     // Held upright, it can be pushed out over a side until only a strip of it is left on the screen.
-    const left = loose() ? Math.max(40 - width, Math.min(across, innerWidth - 40)) : within(across, innerWidth - width), down = within(top, innerHeight - height);
+    const left = loose() ? Math.max(40 - width, Math.min(across, innerWidth - 40)) : within(across, innerWidth - width), down = pinned ? Math.max(0,top) : within(top, innerHeight - height);
     dock.style.left = left + 'px'; dock.style.top = down + 'px'; dock.style.bottom = 'auto';
     // Where it belongs, not where it is drawn on the way there: the window and the panel are placed by this.
     size = {width, height, at: {left, top: down, right: left + width, bottom: down + height, upright}};
@@ -1228,11 +1254,12 @@
   function rest(atOnce) {
     if (!floating() || !size || away) return;
     const was = dock.getBoundingClientRect(), [dx, dy] = handle(), x = size.at.left + dx, y = size.at.top + dy, top = roof();
-    if (upright) settle(x > innerWidth / 2 ? innerWidth - size.width - GAP : GAP, size.at.top);
+    if (pad && !upright && y-top<=innerHeight-y) { attach(true); moor(); }
+    else if (upright) settle(x > innerWidth / 2 ? innerWidth - size.width - GAP : GAP, size.at.top);
     else settle(size.at.left, y - top > innerHeight - y ? innerHeight - size.height - GAP : top + GAP);
     if (atOnce || calm() || (Math.abs(was.left - size.at.left) < 1 && Math.abs(was.top - size.at.top) < 1)) return;
     slide?.cancel();
-    slide = dock.animate([{transform: 'translate(' + (was.left - size.at.left) + 'px,' + (was.top - size.at.top) + 'px)'}, {transform: 'none'}], {duration: 320, easing: TURN.easing});
+    slide = dock.animate([{transform: 'translate(' + (was.left - size.at.left) + 'px,' + (was.top - size.at.top) + 'px)'}, {transform: 'none'}], {duration: pad?190:320, easing: TURN.easing});
   }
   // The pane lies flat or stands upright. Each control is measured before and after, against the pane, and slides the difference.
   function turn(stand, put) {
@@ -1255,25 +1282,34 @@
   let aim = null;
   function carry(x, y) { aim = [Math.max(0, Math.min(x, innerWidth)), Math.max(0, Math.min(y, innerHeight))]; turn(sideways(x, y), () => { const [dx, dy] = handle(); settle(x - dx, y - dy); }); }
   if (dock) {
+    pad?.mount(togglePin);
     dock.addEventListener('pointerdown', event => {
+      if (pad && event.target!==grip) return;
       if (!floating() || !event.isPrimary || event.button !== 0) return;
       if (event.target !== grip && event.target.closest('button, select, label, input, a, #block-key')) return;
       const [dx, dy] = handle();
-      hold = {id: event.pointerId, dx: event.clientX - size.at.left - dx, dy: event.clientY - size.at.top - dy};
+      hold = {id: event.pointerId, x:event.clientX,y:event.clientY, dx: event.clientX - size.at.left - dx, dy: event.clientY - size.at.top - dy};
       dock.setPointerCapture(event.pointerId); dock.classList.add('is-moving');
     });
-    dock.addEventListener('pointermove', event => { if (hold?.id === event.pointerId) carry(event.clientX - hold.dx, event.clientY - hold.dy); });
+    dock.addEventListener('pointermove', event => { if (hold?.id !== event.pointerId) return;
+      if(pad && !hold.moved && Math.hypot(event.clientX-hold.x,event.clientY-hold.y)<4)return;
+      hold.moved=true;
+      if(pinned)attach(false);
+      carry(event.clientX - hold.dx, event.clientY - hold.dy); });
     dock.addEventListener('lostpointercapture', event => {
       if (hold?.id !== event.pointerId) return;
-      const pushed = loose() && size.at; hold = null; aim = null; dock.classList.remove('is-moving');
+      const moved=hold.moved, pushed = loose() && size.at; hold = null; aim = null; dock.classList.remove('is-moving');
+      if(pad && !moved)return;
       // Let go over a side: away if more than a third of it is off the screen, back inside if less.
       const out = pushed ? Math.max(8 - pushed.left, pushed.right - innerWidth + 8) : 0;
       if (out > size.width / 3) tuck(pushed.left < 8 ? 'left' : 'right', pushed.left);
       else rest();
     });
     // While the pane holds the pointer the double-click is reported on the pane, so the grip is found by where the pointer is.
-    dock.addEventListener('dblclick', event => { if (document.elementFromPoint(event.clientX, event.clientY) === grip) { aim = null; turn(false, () => { docking = null; moor(); }); } });
+    dock.addEventListener('dblclick', event => { if (document.elementFromPoint(event.clientX, event.clientY) === grip) { if(pad)return togglePin(); aim = null; turn(false, () => { docking = null; moor(); }); } });
     grip.addEventListener('keydown', event => {
+      if(pad && ['Enter',' '].includes(event.key)){event.preventDefault();togglePin();return}
+      if(pad && event.key.startsWith('Arrow') && pinned)attach(false);
       const step = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key];
       if (!step || !floating()) return;
       event.preventDefault();
@@ -1316,7 +1352,7 @@
     new ResizeObserver(moor).observe(dock);
     const banner = $('.lab-banner');
     if (banner) new ResizeObserver(() => {
-      if (docking?.top !== undefined && !upright && !hold) docking.top = roof() + GAP;
+      if (!pad && docking?.top !== undefined && !upright && !hold) docking.top = roof() + GAP;
       moor();
     }).observe(banner);
     addEventListener('resize', () => { aim = null; moor(); });

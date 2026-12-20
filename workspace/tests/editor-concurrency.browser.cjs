@@ -195,7 +195,7 @@ async function handoff(){
   assert.equal(await title(a).textContent(),'A local draft');
   await title(a).dblclick();
   await a.waitForFunction(()=>document.querySelector('#block-key span').textContent.includes('Recovered wording'));
-  await a.click('.lab-tools [data-variations]');
+  await a.click('#pad-versions');await a.click('#pad-text');
   await a.waitForSelector(newButton+':enabled');
   assert.equal(await a.locator('#wording-dialog [data-overwrite]:visible').count(),0);
   assert.match(await a.locator('#wording-dialog [data-options]').innerText(),/B team revision/);

@@ -60,7 +60,7 @@
    if(pending && ok){
     panel.removeAttribute('data-small');
     q('span').hidden=false;
-    q('span').textContent='Recovered wording · select each changed part and open Text variations.';
+    q('span').textContent='Recovered wording · select each changed part and open Versions · Selected text.';
    }
   }
   window.AIWiseWording?.syncAccess?.();

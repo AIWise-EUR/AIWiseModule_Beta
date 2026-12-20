@@ -23,7 +23,7 @@
   document.body.append(layer);
   let enabled=false, generation=0, tick, opened, boxes=[], comparing=false, waiting=false, saving=false;
   const original={id:null,name:'Original'};
-  const controls='.lab-banner, #lab-dock > :not(#edit-options), #layout-open, #ai-fill, .lab-side, .lab-actions';
+  const controls='.lab-banner, #lab-dock > :not(#edit-options,.pad-strip), .pad-strip > :not(#edit-options), #pad-versions, #pad-more, #layout-open, #ai-fill, .lab-side, .lab-actions';
   let locked=[];
   function lockPage(lock) {
     if (lock) {
@@ -102,7 +102,7 @@
       if (epoch!==generation) return;
       const options=(row.options||[]).filter(layouts.matches);
       if (!options.length) {
-        note.textContent=row.options?.length?'Earlier source · see Page variations':boxes.length?'':'No page variations yet';
+        note.textContent=row.options?.length?'Earlier source · see Versions · Page layout':boxes.length?'':'No page variations yet';
         return;
       }
       const anchor=button('version-badge version-page','Page layout · '+options.length+'  ›','Compare layouts for this whole page',
@@ -151,7 +151,7 @@
     const {anchor,entry,options,row}=card;
     anchor.hidden=true;
     const panel=card.panel=element('section','version-card'+(entry?'':' whole-page'));
-    panel.setAttribute('aria-label',entry?'Text variations':'Page variations');
+    panel.setAttribute('aria-label',entry?'Versions · Selected text':'Versions · Page layout');
     if (entry) panel.style.width=Math.max(310,card.mark.offsetWidth)+'px';
     const bar=element('div','version-bar'), title=element('strong',''), body=element('div','version-copy');
     const hint=element('div','version-hint');

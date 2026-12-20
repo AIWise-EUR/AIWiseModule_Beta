@@ -24,8 +24,8 @@ const server=http.createServer((req,res)=>{
   const gone=selector=>page.waitForSelector(selector,{state:'hidden',timeout:3000}).then(()=>true,()=>false);
   const ready=chapter=>page.waitForFunction(c=>window.AIWiseLab?.state.model?.chapter===c,chapter).catch(async error=>{console.error('Not ready:',await page.evaluate(()=>({status:document.querySelector('.lab-status').textContent,chapter:window.AIWiseLab?.state.chapter,frame:document.querySelector('#lab-frame').src})));throw error;});
   const shot=async name=>{if(shots){await page.waitForTimeout(500);await page.screenshot({path:path.join(shots,name+'.png')});}};
-  const openPanel=async()=>{if(await page.getAttribute('.lab-tools [data-actions]','aria-expanded')!=='true')await page.click('.lab-tools [data-actions]');};
-  const act=async(name,level='unit')=>{await openPanel();await page.click('.lab-actions [data-act="'+name+'"][data-level="'+level+'"]');};
+  const openPanel=async name=>{const opener=name==='copy'?'#pad-add':'.lab-tools [data-actions]';if(await page.getAttribute(opener,'aria-expanded')!=='true')await page.click(opener);};
+  const act=async(name,level='unit')=>{await openPanel(name);await page.click('.lab-actions [data-act="'+name+'"][data-level="'+level+'"]');};
   // The comparison as it is drawn: one array per column, top to bottom, an empty row as ''.
   const table=()=>page.evaluate(()=>{
    const grid=document.querySelector('#lab-options .lab-opt-grid'),n=Number(grid.style.getPropertyValue('--columns')),heads=[...grid.querySelectorAll('.lab-opt-head')],cells=[...grid.querySelectorAll('.lab-opt-cell')];

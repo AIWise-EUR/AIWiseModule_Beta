@@ -457,12 +457,13 @@
       + (lab.options?.available(item) ? '<div class="lab-actions-row">' + button('options', 'unit', 'Compare arrangements') + '</div>' : '') + '</section>';
     else html += '<section><h3>One more of the same</h3><p class="lab-actions-why">Not offered here. Either nothing of this shape repeats at this place, or it belongs to a drawing, a table or a stepper that the page counts when it loads.</p></section>';
     // Its section.
-    if (!section) { panel.innerHTML = html; return; }
+    if (!section) { panel.innerHTML = html; window.AIWisePad?.panel(panel,at); return; }
     const isSection = section.matches('.section');
     html += '<section><h3>This section <span>' + escape(clip(sectionOf(section)?.title || 'Opening', 48)) + '</span></h3>'
       + '<div class="lab-actions-row">' + button('section', 'section', 'Add a section after it') + '</div>'
       + (isSection ? '<div class="lab-actions-row">' + moving('section', section) + taking('section', section) + '</div>' : '<p class="lab-actions-why">The opening stays first. Use its corner control to delete it.</p>') + '</section>';
     panel.innerHTML = html;
+    window.AIWisePad?.panel(panel,at);
   }
   /* The panel hangs below the floating controls, or above them where they sit low on
      the screen, or beside them where they stand upright, and moves with them. On a narrow screen, where the controls are bars,
@@ -491,6 +492,7 @@
     panel.hidden = !open; api.open = open; hint(null);
     tools.querySelector('[data-actions]')?.setAttribute('aria-expanded', String(open));
     render(); place();
+    if (!open) window.AIWisePad?.panel(panel,null);
     if (open) panel.querySelector('button:not([data-close]):not(:disabled), select')?.focus();
   }
   /* Where something new will go is shown before the click: a label at the place, on

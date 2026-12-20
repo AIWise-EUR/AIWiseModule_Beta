@@ -9,6 +9,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 
 | Step | State |
 | --- | --- |
+| Control pad | One row at the top or bottom, one column at either side. Versions opens wording or layout. |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
@@ -1029,3 +1030,5 @@ pagination. The filter combines the active directory and saved contributors.
 All selects or clears members and assistants. AI preferences remain local.
 My page no longer mounts on Workspace or Course Profiler. Stored notes are
 untouched. Run the dashboard browser check as part of the Editor suite.
+
+Log 2026-12-20 — The editor keeps one row, turns into a column on side edges and tucks away when pushed farther. Add and target controls reuse the structural commands. Versions preserves both save paths. No schema changes.

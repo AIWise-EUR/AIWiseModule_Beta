@@ -10,7 +10,7 @@
   const lab = window.AIWiseLab, {state, escape} = lab;
   const side = document.querySelector('#lab-side'), opener = document.querySelector('#lab-side-open');
   // Team (stage 3) is drawn by together.js: who is here, my draft, proposals, and the role being tried.
-  const TABS = [['priority', 'Priority'], ['comments', 'Comments'], ['tools', 'Tools'], ...(!window.AIWiseWorkspaceRecovery ? [['team', 'Team']] : [])];
+  const TABS = window.AIWisePad ? [['priority','Bookmarks'],['tools','Tools']] : [['priority', 'Priority'], ['comments', 'Comments'], ['tools', 'Tools'], ...(!window.AIWiseWorkspaceRecovery ? [['team', 'Team']] : [])];
   let tab = 'priority';
   const place = (item, index, extra = '') => '<li><button type="button" class="lab-place" data-go="' + index + '"><strong>' + escape(item.label) + '</strong><span>' + escape(item.where) + extra + '</span></button>';
   const hereLabel = () => {
@@ -19,11 +19,11 @@
   };
   const hiddenNow = () => lab.actions?.hidden() || [];
   function body() {
-    if (tab === 'priority') return '<p class="lab-side-note">The places you marked to come back to. Places where comments are waiting will be listed here too, in a later stage.</p>'
+    if (tab === 'priority') return '<p class="lab-side-note">Return to a saved item or section.</p>'
       + '<button type="button" class="lab-side-action" data-here' + (lab.here() ? '' : ' disabled') + '>' + escape(hereLabel()) + '</button>'
       + (state.bookmarks.length ? '<ol class="lab-places">' + state.bookmarks.map((mark, index) => place(mark, index, mark.scope === 'bachelor' ? ' · differs by bachelor' : '')
         + '<button type="button" class="lab-remove" data-remove="' + index + '" aria-label="Remove bookmark: ' + escape(mark.label) + '">×</button></li>').join('') + '</ol>'
-        : '<p class="lab-side-empty">No bookmarks yet. To bookmark one part, switch Edit mode on, select the part and press Bookmark.</p>');
+        : '<p class="lab-side-empty">No bookmarks yet. To bookmark one part, switch Edit mode on, select the part and use its bookmark icon.</p>');
     if (tab === 'team') return lab.together ? lab.together.side() : '<p class="lab-side-empty">Working together is not loaded.</p>';
     if (tab === 'comments') return '<p class="lab-side-empty">Comments on a part are not built yet. They come in a later stage of this prototype.</p>';
     const edits = lab.changes();

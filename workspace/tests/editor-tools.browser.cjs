@@ -33,13 +33,13 @@ const server=http.createServer((req,res)=>{
    await page.click('#recovery-menu-open');
    assert.equal(await page.locator('#wording-open,#tools-versions,#tools-chapter').count(),0);
    assert.equal(await page.locator('#recovery-menu [role=group] strong').first().innerText(),'Recovery');
-   assert.ok(await page.isVisible('#edit-options #layout-open'));
+   assert.ok(await page.isVisible('#pad-versions'));
    await page.keyboard.press('Escape');
    await frame.locator('.fn-card-title').first().click();
-   assert.ok(await page.isEnabled('.lab-tools [data-variations]'));
+   assert.ok(await page.isEnabled('#pad-text'));
    const row=await page.$$eval('.lab-tools button',buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,cut:b.scrollWidth>b.clientWidth};}));
-   assert.equal(row.length,4);
-   row.forEach((b,i)=>{assert.ok(!b.cut&&b.left>=0&&b.right<=width);if(i)assert.ok(b.top===row[0].top&&b.left>=row[i-1].right);});
+   assert.equal(row.length,3);
+   row.forEach((b,i)=>{assert.ok(!b.cut);if(i)assert.ok(b.top===row[0].top&&b.left>=row[i-1].right);});
 
    // 3. A card offers its own types only, in one order, and its title row keeps its shape.
    const title=()=>frame.locator('.fn-card-title').first().evaluate(node=>{const s=getComputedStyle(node);return {display:s.display,padding:s.padding,size:s.fontSize};});

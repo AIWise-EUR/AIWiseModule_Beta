@@ -54,9 +54,49 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  const cards=p=>frame(p).evaluate(()=>[...document.querySelectorAll('.fn-card')].map(n=>[n.querySelector('.fn-card-title').textContent,n.dataset.labOff||'']));
  const initial=await cards(page);
  const act=async name=>{
-  if(await page.getAttribute('.lab-tools [data-actions]','aria-expanded')!=='true')await page.click('.lab-tools [data-actions]');
+  const opener=name==='copy'?'#pad-add':'.lab-tools [data-actions]';if(await page.getAttribute(opener,'aria-expanded')!=='true')await page.click(opener);
   await page.click('.lab-actions [data-act="'+name+'"][data-level="unit"]');
  };
+ await frame(page).click('.fn-card-title');
+ // Exercise actual controls before mutating the page. Keep the same selection for Add.
+ const dock=page.locator('#lab-dock');
+ const aligned=async vertical=>{
+   await page.waitForFunction(vertical=>{
+     const pad=document.querySelector('#lab-dock');
+     if(!pad.classList.contains('pad') || pad.classList.contains('is-upright')!==vertical)return false;
+     const buttons=[...pad.querySelectorAll('.pad-strip button')].filter(b=>b.offsetWidth);
+     const mid=buttons.map(b=>{const r=b.getBoundingClientRect();return vertical?r.x+r.width/2:r.y+r.height/2;});
+     return mid.length>=10 && Math.max(...mid)-Math.min(...mid)<2;
+   },vertical,{timeout:4000});
+ };
+ await aligned(false);
+ assert.equal(await dock.locator('[data-bookmark]').count(),0);
+ const item=frame(page).locator('[data-lab-bookmark]').first();
+ await item.click();
+ assert.equal(await page.evaluate(()=>AIWiseLab.state.bookmarks.length),1);
+ await page.click('#lab-side-open');
+ assert.equal(await page.locator('#lab-side [data-tab="priority"]').innerText(),'Bookmarks');
+ await page.click('#lab-side-open');
+ await page.click('#pad-pin');
+ await page.waitForSelector('#lab-dock.attached');
+ await aligned(false);
+ await page.click('#pad-pin');
+ await page.waitForSelector('#lab-dock:not(.attached)');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ for(const x of [120, page.viewportSize().width-120]){
+   const grip=await page.locator('#lab-grip').boundingBox();
+   await page.mouse.move(grip.x+grip.width/2,grip.y+6);
+   await page.mouse.down();await page.mouse.move(x,320,{steps:10});await page.mouse.up();
+   await aligned(true);
+ }
+ await page.click('#pad-pin');
+ await aligned(false);
+ await page.click('#pad-pin');
+ await page.setViewportSize({width:390,height:800});
+ await aligned(false);
+ assert.ok(await dock.evaluate(el=>el.offsetWidth<=innerWidth));
+ await page.setViewportSize({width:1280,height:800});
+ await page.emulateMedia({reducedMotion:'no-preference'});
  await frame(page).click('.fn-card-title');
  await act('copy');
  await frame(page).evaluate(()=>{
@@ -80,11 +120,11 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  assert.equal(expected[0][1],'deleted');assert.equal(expected[2][0],'Team example');
  await page.evaluate(({source,slots})=>localStorage.setItem('aiwise_common_studio_c2_v1',JSON.stringify({
     schema:2,scope:'common',chapter:'c2',locale:'en',baseSlots:source,slots})),{source,slots});
- await page.click('#layout-open');
+ await page.click('#pad-versions');await page.click('#layout-open');
  await page.check('#layout-dialog [data-draft]');
  await page.waitForSelector('#layout-dialog [data-save]:enabled');
  // The editor's open list survives a teammate moving the star.
- await other.click('#layout-open');await other.click('#layout-dialog [data-star]');
+ await other.click('#pad-versions');await other.click('#layout-open');await other.click('#layout-dialog [data-star]');
  await other.waitForSelector('#layout-dialog :text("Remove star")');
  const first=await other.locator('[data-star]').first().getAttribute('data-star');
  await other.click('#layout-dialog [data-close]');
@@ -107,7 +147,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await other.click('.whole-page [title="Close comparison"]');
  await other.waitForSelector('#layout-open:enabled',{state:'attached'});
  await other.click('#show-edits');
- await other.click('#layout-open');
+ await other.click('#pad-versions');await other.click('#layout-open');
  await other.waitForSelector('#layout-dialog :text("Remove star")');
  assert.deepEqual(await cards(other),initial);
  await other.click('#layout-dialog [data-load]');await other.click('#layout-dialog [data-confirm]');
@@ -132,7 +172,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await other.waitForSelector('#layout-open:enabled',{state:'attached'});
  await other.waitForSelector('.version-page');
  assert.deepEqual(await cards(other),expected);
- await other.click('#layout-open');
+ await other.click('#pad-versions');await other.click('#layout-open');
  await other.waitForSelector('#layout-dialog :text("Remove star")');
  assert.equal(await other.locator('#layout-dialog [data-star]').first().getAttribute('data-star'),first);
  // Verify the second variation through the actual approval flow after testing pre-approval comparisons.
