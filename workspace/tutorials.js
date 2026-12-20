@@ -66,6 +66,8 @@
   const changed=lastContext!==id||lastOwner!==owner;
   if([...document.querySelectorAll('dialog[open]')].some(d=>d!==personal)||document.querySelector('.mod.on,.mod.open'))return;
   if(changed){lastContext=id;lastOwner=owner;}
+  // The home screen is the feed alone: no guide opens there by itself. A first welcome waits for the next area.
+  if(host.matches('#home .home-heading'))return;
   const welcome=a.role==='member'?'welcome-member':'welcome';
   if(a.status==='member'&&!visited(a,welcome)){show(welcome,host.querySelector('[data-guide-trigger]'));return;}
   if(changed&&!visited(a,id))show(id,host.querySelector('[data-guide-trigger]'));

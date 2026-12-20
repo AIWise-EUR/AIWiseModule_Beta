@@ -794,6 +794,13 @@ nothing else beside the editor link and the share links.
 
 - Share course links opens a popup over the page instead of unfolding below (owner's
   request, same day). Close, Escape or a click beside it closes it.
+- No guide opens by itself on the home screen (owner's request, same day). A first
+  welcome waits for the next area the person opens; the other areas' guides are unchanged.
+- Above the feed, a row of choices: Team, each member with a save in the feed, Claude and
+  Codex (owner's request, same day). Claude and Codex show what each changed in the
+  Workspace, read from the Log in `docs/course-structure.md` the first time one is chosen:
+  the date, and the first one or two sentences of the line. These are text only, with no
+  link. Team stays the default, so the assistants' notes do not push the team's saves down.
 
 Checked: the repository tests, with new cases in `workspace/tests/home-feed.test.cjs`; the
 feed with sample saves against the real module pages in a browser, at desktop and phone

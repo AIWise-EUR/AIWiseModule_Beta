@@ -15,8 +15,13 @@
 .share-dialog .share-links h2 {display:none}
 .share-dialog .share-link-status,.share-dialog .share-link-manual {grid-column:1/-1}
 .share-dialog .share-link-status {margin-top:8px}
+.feed-who {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.feed-who[hidden] {display:none}
+.feed-who-choice {min-height:36px;padding:7px 15px;border:0;border-radius:99px;background:var(--glass);box-shadow:var(--lift);color:var(--ink-3);font:500 13px/1.4 var(--font-body);cursor:pointer}
+.feed-who-choice:hover {background:#efebfa}
+.feed-who-choice[aria-pressed="true"] {background:var(--ink);color:#fff;box-shadow:none}
 .feed-entry {display:block;background:var(--glass);box-shadow:var(--lift);border-radius:23px;padding:18px 18px 16px;margin-bottom:16px;color:inherit}
-.feed-entry:hover,.feed-entry:focus-visible {box-shadow:0 14px 40px #44346220,inset 0 0 0 1px #fff}
+a.feed-entry:hover,a.feed-entry:focus-visible {box-shadow:0 14px 40px #44346220,inset 0 0 0 1px #fff}
 .feed-meta {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 2px 12px;font-size:13px;color:var(--ink-3)}
 .feed-meta strong {font-size:14.5px;color:var(--ink);font-weight:650}
 .feed-meta time {margin-left:auto}

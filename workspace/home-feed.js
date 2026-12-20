@@ -70,9 +70,42 @@
    if(seen.has(option.id) || !Array.isArray(option.words)) continue;
    seen.add(option.id);
    out.push({id:option.id,chapter:request.chapter,locale:request.locale,scope:row.scope,key:row.item_key,words:option.words,
-    by:names.get(option.actor)||'Team member',at:option.saved_at,starred:row.star===option.id});
+    actor:option.actor||'',by:names.get(option.actor)||'Team member',at:option.saved_at,starred:row.star===option.id});
   }
   return out.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
+ }
+ /* What Claude and Codex changed in this Workspace, from the Log both keep in docs/course-structure.md:
+    "- **2026-12-17** (Codex) One or two sentences." Links and pointers to other records are dropped. */
+ const AGENTS=['Claude','Codex'];
+ function notes(markdown){
+  const out=[];let open=null;
+  for(const line of String(markdown).split('\n')) {
+   const head=line.match(/^- \*{0,2}(\d{4}-\d{2}-\d{2})\*{0,2} \((Claude|Codex)[^)]*\)\s*(.*)$/);
+   if(head) out.push(open={by:head[2],day:head[1],text:head[3],order:out.length});
+   else if(open && /^\s+\S/.test(line)) open.text+=' '+line.trim();
+   else open=null;
+  }
+  for(const note of out) note.text=note.text.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/`/g,'').replace(/\s+/g,' ')
+   .replace(/(^|\s)\(?See [^.]*\.\)?(?=\s|$)/g,'$1').replace(/\s+/g,' ').trim();
+  // Kept brief: the first sentence, and the second while the two stay short.
+  for(const note of out) {
+   const [first='',second='']=note.text.match(/.+?[.!?](?=\s|$)/g)||[note.text];
+   note.text=(first+(second && (first+second).length<=220?second:'')).trim();
+  }
+  return out.filter(note=>note.text).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:b.order-a.order);
+ }
+ function dayLabel(value,now=new Date()){
+  if(value===day(now)) return 'Today';
+  if(value===day(new Date(now.getTime()-86400000))) return 'Yesterday';
+  const date=new Date(value+'T12:00:00Z');
+  return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'short',...(value.slice(0,4)===day(now).slice(0,4)?{}:{year:'numeric'})}).format(date);
+ }
+ // The choices above the feed: the whole team, each member with a save in it, then the two assistants.
+ function choices(list){
+  const members=new Map();
+  for(const entry of list) if(entry.actor && !members.has(entry.actor)) members.set(entry.actor,entry.by);
+  return [{id:'team',name:'Team'},...[...members].map(([id,name])=>({id:'member:'+id,name})).sort((a,b)=>a.name.localeCompare(b.name)),
+   ...AGENTS.map(name=>({id:'agent:'+name,name}))];
  }
  const registry=()=>window.AIWiseCourseRegistry;
  const courseOf=entry=>registry().previewCourse(entry.scope);
@@ -201,20 +234,21 @@
   return before;
  }
 
- const api={compare,when,requests,entries};
+ const api={compare,when,requests,entries,notes,dayLabel,choices};
  if(!host) {window.AIWiseHomeFeed=Object.freeze(api);return;}
 
- let owner=null, list=[], shown=0, epoch=0;
+ const bar=document.getElementById('home-feed-who');
+ let owner=null, list=[], view=[], shown=0, epoch=0, who='team', log=null;
  const watch='IntersectionObserver' in window ? new IntersectionObserver(seen=>{
   for(const hit of seen) if(hit.isIntersecting) {
    watch.unobserve(hit.target);
    if(hit.target.hasAttribute('data-feed-more')) more(); else picture(hit.target);
   }
  },{rootMargin:'600px 0px'}) : null;
- function say(text,retry=false){
+ function say(text,again=null){
   host.replaceChildren();
   const note=document.createElement('p');note.className='feed-note';note.setAttribute('role','status');note.textContent=text;host.append(note);
-  if(retry) {const again=document.createElement('button');again.type='button';again.className='button';again.textContent='Retry';again.onclick=load;note.append(' ',again);}
+  if(again) {const retry=document.createElement('button');retry.type='button';retry.className='button';retry.textContent='Retry';retry.onclick=again;note.append(' ',retry);}
  }
  async function picture(card){
   const entry=card.feedEntry, mine=epoch;
@@ -230,27 +264,58 @@
  }
  function more(){
   host.querySelector('[data-feed-more]')?.remove();
-  for(const entry of list.slice(shown,shown+PAGE)) {
-   const card=document.createElement('a'), meta=document.createElement('div'), who=document.createElement('strong'), where=document.createElement('span'),
-    time=document.createElement('time'), frame=document.createElement('div'), box=document.createElement('div'), plain=document.createElement('p');
-   card.className='feed-entry';card.href=link(entry);card.feedEntry=entry;
-   meta.className='feed-meta';who.textContent=entry.by;where.textContent=place(entry);
-   time.dateTime=entry.at;time.textContent=when(entry.at);meta.append(who,where,time);
-   frame.className='feed-frame';box.className='feed-box';plain.className='feed-plain';
-   plain.textContent=entry.words.filter(Boolean).join('\n');
-   frame.append(box,plain);card.append(meta,frame);host.append(card);
-   if(watch) watch.observe(card); else picture(card);
+  for(const entry of view.slice(shown,shown+PAGE)) {
+   // A save links to its item in the editor; an assistant's note is text only.
+   const saved=!entry.day, card=document.createElement(saved?'a':'div'), meta=document.createElement('div'), by=document.createElement('strong'), where=document.createElement('span'),
+    time=document.createElement('time'), frame=document.createElement('div'), plain=document.createElement('p');
+   card.className='feed-entry';meta.className='feed-meta';frame.className='feed-frame';plain.className='feed-plain';
+   by.textContent=entry.by;where.textContent=saved?place(entry):'Workspace';
+   time.dateTime=saved?entry.at:entry.day;time.textContent=saved?when(entry.at):dayLabel(entry.day);meta.append(by,where,time);
+   plain.textContent=saved?entry.words.filter(Boolean).join('\n'):entry.text;
+   if(saved) {const box=document.createElement('div');box.className='feed-box';frame.append(box);card.href=link(entry);card.feedEntry=entry;}
+   frame.append(plain);card.append(meta,frame);host.append(card);
+   if(saved) {if(watch) watch.observe(card); else picture(card);}
   }
-  shown=Math.min(list.length,shown+PAGE);
-  if(shown<list.length) {
+  shown=Math.min(view.length,shown+PAGE);
+  if(shown<view.length) {
    const next=document.createElement('div');next.setAttribute('data-feed-more','');host.append(next);
    if(watch) watch.observe(next); else more();
   }
  }
+ // The Log is read the first time an assistant is chosen, and again on each later visit to the home screen.
+ const readLog=()=>log||(log=fetch(new URL('../docs/course-structure.md',document.baseURI),{cache:'no-cache'})
+  .then(response=>{if(!response.ok)throw Error();return response.text();}).then(notes).catch(error=>{log=null;throw error;}));
+ async function show(){
+  const mine=epoch, options=choices(list);
+  if(!options.some(option=>option.id===who)) who='team';
+  if(bar) {
+   bar.hidden=false;bar.replaceChildren();
+   for(const option of options) {
+    const button=document.createElement('button');
+    button.type='button';button.className='feed-who-choice';button.textContent=option.name;button.setAttribute('aria-pressed',String(option.id===who));
+    button.onclick=()=>{if(who!==option.id){who=option.id;show();}};
+    bar.append(button);
+   }
+  }
+  shown=0;host.replaceChildren();
+  const cut=who.indexOf(':'), kind=cut<0?who:who.slice(0,cut), id=who.slice(cut+1), chosen=who;
+  if(kind==='agent') {
+   say('Loading…');
+   try {
+    const all=await readLog();
+    if(mine!==epoch || chosen!==who) return;
+    view=all.filter(note=>note.by===id);
+   } catch {if(mine===epoch && chosen===who) say('Updates could not be loaded.',show);return;}
+  } else view=kind==='member'?list.filter(entry=>entry.actor===id):list;
+  host.replaceChildren();
+  if(!view.length) {say(kind==='agent'?'No recorded updates yet.':'No saved changes yet.');return;}
+  more();
+ }
  async function load(){
   const mine=++epoch;
-  if(!owner) {host.replaceChildren();return;}
-  say('Loading…');
+  if(!owner) {host.replaceChildren();if(bar)bar.hidden=true;return;}
+  log=null;
+  if(!list.length) say('Loading…');
   try {
    await registry().ready;
    const client=await window.AIWiseBackend.getClient();
@@ -260,10 +325,13 @@
    if(mine!==epoch) return;
    if(pages.every(page=>page.status==='rejected')) throw Error();
    list=entries(pages.map((page,i)=>({request:asked[i],rows:page.status==='fulfilled'?page.value:[]})),people.status==='fulfilled'?people.value:[]);
-   shown=0;host.replaceChildren();
-   if(!list.length) {say('No saved changes yet.');return;}
-   more();
-  } catch {if(mine===epoch) say('Team changes could not be loaded.',true);}
+  } catch {
+   // The team's saves could not be read; the assistants' notes do not depend on them.
+   if(mine!==epoch) return;
+   list=[];
+   if(!who.startsWith('agent:')) {await show();if(mine===epoch) say('Team changes could not be loaded.',load);return;}
+  }
+  show();
  }
  // Read when the home screen is showing: on arrival, for another account, and again after a minute away.
  // Reviewers (role "member") have no home screen, so nothing is read for them.
@@ -271,7 +339,7 @@
  let loadedAt=0;
  function ensure(){
   const auth=window.AIWiseAuth.snapshot(), next=auth.status==='member' && auth.role!=='member'?auth.user?.id:null;
-  if(next!==owner) {owner=next;loadedAt=0;epoch++;host.replaceChildren();}
+  if(next!==owner) {owner=next;loadedAt=0;epoch++;list=[];who='team';host.replaceChildren();if(bar)bar.hidden=true;}
   const area=(location.hash.slice(1)||'home').split('/')[0];
   if(!owner || home.hidden || !['home','updates'].includes(area) || Date.now()-loadedAt<60000) return;
   loadedAt=Date.now();load();

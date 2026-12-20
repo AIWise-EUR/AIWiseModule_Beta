@@ -46,7 +46,7 @@ test('times are shown in Netherlands time',()=>{
 
 test('the home screen carries the editor link, share links and the feed, and the history pages stay reachable',()=>{
  const html=read('index.html'), home=html.slice(html.indexOf('<section id="home"'),html.indexOf('<section id="room"'));
- for(const part of ['class="home-open" href="editor.html?mode=edit"','data-share-open','<dialog id="share-dialog"','class="share-links"','id="home-feed"']) assert.ok(home.includes(part),part);
+ for(const part of ['class="home-open" href="editor.html?mode=edit"','id="home-feed-who"','data-share-open','<dialog id="share-dialog"','class="share-links"','id="home-feed"']) assert.ok(home.includes(part),part);
  for(const gone of ['dash-hero','dash-tools','dash-activity','dash-share','home-greeting','editor-art.svg']) assert.ok(!home.includes(gone),gone);
  assert.ok(html.indexOf('lab/group-model.js')<html.indexOf('home-feed.js'),'the page model loads before the feed');
  const sidebar=read('sidebar.js');
@@ -73,4 +73,52 @@ test('the share links open in a popup that Close, or a click beside it, closes',
  heard['dialog.click']({target:{}});assert.equal(dialog.open,true,'a click inside keeps it open');
  heard['dialog.click']({target:dialog});assert.equal(dialog.open,false);
  heard['opener.click']();heard['close.click']();assert.equal(dialog.open,false);
+});
+
+test('no guide opens by itself on the home screen; the first welcome waits for the next area',async()=>{
+ const {parseHTML}=require(process.env.LINKEDOM_MODULE||'linkedom'), settle=()=>new Promise(r=>setTimeout(r,0));
+ const dom=parseHTML('<html><body><section id="home"><header class="home-heading"><h1>AI-Wise Workspace</h1></header></section><main id="room" hidden><div class="room-heading"><h1>Courses</h1></div></main></body></html>'),{document}=dom;
+ dom.HTMLElement.prototype.showModal=function(){this.setAttribute('open','');};dom.HTMLElement.prototype.close=function(){this.removeAttribute('open');};
+ const state={status:'member',role:'admin',user:{id:'one'}}, store=new Map(), events={}, location={pathname:'/workspace/',hash:'#home'};
+ const window={AIWiseAuth:{snapshot:()=>state,subscribe:fn=>fn(state)},addEventListener:(name,fn)=>events[name]=fn};
+ require('./registry.cjs')(window);
+ const sandbox={window,document,location,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},MutationObserver:class{observe(){}},queueMicrotask,matchMedia:()=>({matches:true})};
+ for(const file of ['tutorial-content.js','tutorials.js']) vm.runInNewContext(read(file),sandbox);
+ await settle();
+ assert.equal(document.querySelector('.aw-guide'),null,'nothing opens on the home screen');
+ assert.equal(store.size,0,'and nothing is marked as seen');
+ document.getElementById('home').setAttribute('hidden','');document.getElementById('room').removeAttribute('hidden');
+ location.hash='#courses';events.hashchange();await settle();
+ assert.match(document.querySelector('.aw-guide-count').textContent,/Welcome to your workspace/);
+ assert.doesNotMatch(document.querySelector('.aw-guide').textContent,/dashboard/i);
+ document.querySelector('.aw-guide-skip').click();
+ document.getElementById('room').setAttribute('hidden','');document.getElementById('home').removeAttribute('hidden');
+ location.hash='#home';events.hashchange();await settle();
+ assert.equal(document.querySelector('.aw-guide'),null,'coming back to the home screen opens nothing');
+});
+
+test('the assistants\' notes come from the Log, newest first, as plain sentences',()=>{
+ const sample=['## Log','','- **2026-12-17** (Codex) Prepared [direct approval](workspace-rebuild.md#direct-approval) and restricted `old` calls. Owner SQL pending.','',
+  '- 2026-12-16 (Claude) Add a section on the home page makes a title and a paragraph','  instead of copying the section chosen. See [Workspace rebuild](workspace-rebuild.md).','',
+  '- **2026-12-11** (Codex, owner-authorised rebuild) Preserved the old page. '+'A second sentence'+' that goes on and on'.repeat(12)+'.','- 2026-10-06 — Added fixed-course share links.','- A line with no date','','Not part of an entry.',
+  '- **2026-12-17** (Claude) Later the same day.'].join('\n');
+ assert.deepEqual(plain(feed.notes(sample)).map(note=>[note.day,note.by,note.text]),[
+  ['2026-12-17','Claude','Later the same day.'],
+  ['2026-12-17','Codex','Prepared direct approval and restricted old calls. Owner SQL pending.'],
+  ['2026-12-16','Claude','Add a section on the home page makes a title and a paragraph instead of copying the section chosen.'],
+  ['2026-12-11','Codex','Preserved the old page.']]);
+ // The record the page reads: both assistants are there and nothing is left of the Markdown.
+ const real=plain(feed.notes(fs.readFileSync(path.join(__dirname,'../../docs/course-structure.md'),'utf8')));
+ assert.ok(real.length>100);
+ for(const name of ['Claude','Codex']) assert.ok(real.filter(note=>note.by===name).length>30,name);
+ for(const note of real) {assert.doesNotMatch(note.text,/\]\(|`/,note.text);assert.ok(note.text.length<=400,note.text);}
+ assert.ok(real.every((note,i)=>!i || real[i-1].day>=note.day));
+});
+
+test('the choices are the team, each member with a save, then Claude and Codex; days read plainly',()=>{
+ const list=[{actor:'b',by:'Ben'},{actor:'a',by:'Ann'},{actor:'b',by:'Ben'},{actor:'',by:'Team member'}];
+ assert.deepEqual(plain(feed.choices(list)).map(choice=>choice.id+'='+choice.name),['team=Team','member:a=Ann','member:b=Ben','agent:Claude=Claude','agent:Codex=Codex']);
+ assert.deepEqual(plain(feed.choices([])).map(choice=>choice.name),['Team','Claude','Codex']);
+ const now=new Date('2026-12-20T13:00:00Z');
+ assert.deepEqual(['2026-12-20','2026-12-19','2026-12-17','2025-11-04'].map(value=>feed.dayLabel(value,now)),['Today','Yesterday','17 Dec','4 Nov 2025']);
 });
