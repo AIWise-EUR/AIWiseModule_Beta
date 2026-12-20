@@ -812,6 +812,24 @@ technique pane and a hidden step. Not checked: the feed signed in against the li
 project, and the browser tests, four of which were edited to match the new home screen
 without being run.
 
+### 2026-12-20 · Module home page: course name under the title (Claude)
+
+Owner's request, for every course. On `common/lobby.html` the course name now sits under
+"AI-Wise Module" in plain text (no dot, capitals or letter spacing), and the sentence
+"Use GenAI in a course-aligned…" is no longer shown.
+
+- The sentence is hidden with CSS and its paragraph stays in the page. Saved wording and
+  approved versions address its two texts (`home.block-0` · Text 1 and Text 2), and
+  publication compares an approved version's texts with `pipelines/orientation-schema.json`,
+  so taking the paragraph out would need the content rows and approvals changed with it.
+- The course name is a course field (`course.full_name`), not an item, so moving it changes
+  no item key and not the fingerprint a saved Home layout carries (checked before and after).
+- `pipelines/orientation-schema.json` was rebuilt for the page's new fingerprint; publication
+  refuses with `source_schema_outdated` otherwise. No SQL and no Edge Function change.
+- General shows no hero text and is unchanged. The student site changes at the next publication.
+- Checked: repository tests, and by eye the page for AWS I, Skills in Dutch, Inleiding and
+  General, and the Editor on Home. Not run: the browser tests.
+
 ## 2026-12-17 — Local review branch for Studio retirement
 
 Base 8ce9b21. Backup branch backup/pre-studio-retirement-8ce9b21.

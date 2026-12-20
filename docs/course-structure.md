@@ -851,3 +851,6 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - **2026-12-20** (Codex) Fixed problems with resetting text, moving content and saving Home layouts.
   Automated checks now cover editing and simultaneous team saves in both languages. See [Workspace rebuild](workspace-rebuild.md#editor-release-checks).
+
+- **2026-12-20** (Claude) On the module home page the course name sits under the title in plain
+  text, and the sentence under it is no longer shown, for every course. No SQL. See [Workspace rebuild](workspace-rebuild.md).

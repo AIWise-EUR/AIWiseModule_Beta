@@ -138,7 +138,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
    if(name==='lobby'){
     assert.equal(await page.locator('.card:visible').count(),1);
     assert.match(await text('.general-summary'),lang==='nl'?/Ontdek/:/Learn/);
-    assert.equal(await page.locator('.hero-title:visible,.hero-eyebrow:visible,.card-tag:visible,.video-cta-section:visible,#guide-video:visible').count(),0);
+    assert.equal(await page.locator('.hero-title:visible,.hero-course:visible,.card-tag:visible,.video-cta-section:visible,#guide-video:visible').count(),0);
     assert.equal(await text('.general-start'),lang==='nl'?'Start de AI-oriëntatie':'Start AI Orientation');
     const english=lang==='en';
     assert.equal(await page.locator('.general-summary:visible,.general-info summary:visible').count(),0);

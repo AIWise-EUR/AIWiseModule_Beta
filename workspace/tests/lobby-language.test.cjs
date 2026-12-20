@@ -25,3 +25,15 @@ test('English/default lobby stays unchanged and translation precedes course load
   assert.equal(document.documentElement.outerHTML,before);
  }
 });
+test('the course name sits under the title, and the description is kept but not shown',()=>{
+ const html=read('common/lobby.html'),{document}=parseHTML(html);
+ const body=document.querySelector('.hero-body');
+ assert.deepEqual([...body.children].map(node=>node.className),['hero-title','hero-course','hero-desc']);
+ assert.ok(body.querySelector('.hero-course [data-slot="course.full_name"]'));
+ assert.match(html,/\n\.hero-desc \{ display: none; \}\n/);
+ assert.doesNotMatch(html,/hero-eyebrow|eyebrow-dot/);
+ // The page's fingerprint in the content schema is the one publication compares.
+ const schema=JSON.parse(read('pipelines/orientation-schema.json')).home;
+ assert.equal(schema.html_sha256,require('node:crypto').createHash('sha256').update(html).digest('hex'));
+ assert.deepEqual(Object.keys(schema.slots['home.block-0']),['Heading 1','Text 1','Text 2']);
+});

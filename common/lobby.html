@@ -100,18 +100,6 @@ html, body {
   max-width: 600px;
 }
 
-.hero-eyebrow {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 10px; font-weight: 600; letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--signal);
-  opacity: 0.8;
-}
-.eyebrow-dot {
-  width: 4px; height: 4px; border-radius: 50%;
-  background: var(--signal); flex-shrink: 0;
-}
-
 .hero-title {
   font-size: clamp(2.6rem, 6vw, 3.8rem);
   font-weight: 700;
@@ -120,12 +108,16 @@ html, body {
   letter-spacing: -0.03em;
 }
 
-.hero-desc {
-  font-size: 13.5px;
-  color: rgba(255,255,255,0.48);
-  line-height: 1.75;
-  max-width: 440px;
+.hero-course {
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.78);
+  line-height: 1.5;
 }
+
+/* Not shown. The paragraph stays in the page because saved wording and approved
+   versions address its two texts (home.block-0 · Text 1, Text 2). */
+.hero-desc { display: none; }
 
 /* ── CONTENT ────────────────────────────────────────────────── */
 .content-wrap {
@@ -355,9 +347,8 @@ html, body {
   from { opacity: 0; transform: translateY(11px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.hero-eyebrow      { animation: fadeUp 0.42s ease 0.04s both; }
-.hero-title        { animation: fadeUp 0.42s ease 0.10s both; }
-.hero-desc         { animation: fadeUp 0.42s ease 0.16s both; }
+.hero-title        { animation: fadeUp 0.42s ease 0.04s both; }
+.hero-course       { animation: fadeUp 0.42s ease 0.10s both; }
 .video-cta-section { animation: fadeUp 0.42s ease 0.22s both; }
 .section-label     { animation: fadeUp 0.42s ease 0.28s both; }
 .cards             { animation: fadeUp 0.42s ease 0.33s both; }
@@ -508,11 +499,10 @@ html[lang=nl] :is(.general-info,.general-credit)[lang=en],html:not([lang=nl]) :i
   <section class="hero">
     <img src="assets/erasmus-logo-dark.png" alt="Erasmus University Rotterdam" class="hero-logo">
     <div class="hero-body">
-      <div class="hero-eyebrow">
-        <span class="eyebrow-dot"></span>
+      <h1 class="hero-title">AI-Wise Module</h1>
+      <div class="hero-course">
         <span data-slot="course.full_name">Academic Writing Skills I</span>
       </div>
-      <h1 class="hero-title">AI-Wise Module</h1>
       <p class="hero-desc">
         Use GenAI in a course-aligned and academically responsible way —
         supporting your thinking and writing process through <span data-slot="course.short_name">AWS&nbsp;I</span>.
