@@ -14,6 +14,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
 | Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
+| Editor release checks | Two-member page saves across all Editor routes and concurrent wording writes, two-browser handoff, random structure checks across all routes, C2 card histories, two shuffled rewrites per field across all routes and six interaction suites on CI branches and development. See [Editor release checks](#editor-release-checks). |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
 | Editor integration | Chapter drafts open in Editor. Chapter options and star previews installed for team members. Page wording stays separate (decision 45). |
 | Home page | The module's first page (`common/lobby.html`) is a page of the Editor: wording options, stars and team layouts in English. Awaits two Edge Function deployments and owner SQL ([setup note](../supabase/HOME_PAGE_SETUP.md)). Dutch wording closed. |
@@ -892,3 +893,115 @@ close path still reference legacy functions. Retain their definitions and
 revoke browser execution on the 15 obsolete entry points and helpers.
 The disposable database test exercises both paths and rollback. The release
 checklist, automated workflows and student publication remain separate.
+
+## Editor release checks
+
+The first Workspace release prioritises reliable editing. Run the **Workspace
+Editor** workflow on a ci/ branch or a pull request targeting development.
+A direct development push deploys independently. These checks cannot stop it.
+Treat a failed or skipped check as unresolved before merging.
+
+- Run `sh checks/run-editor-data.sh` with Deno, Node and the dependencies
+  installed by `sh checks/run-tests.sh`. This tests the save dialog, recovery
+  and SQL against a temporary database.
+- Run `sh checks/run-editor-browser.sh` with Node, Playwright Chromium and
+  PGlite. The exact setup is in `.github/workflows/editor.yml`. Set
+  PLAYWRIGHT_MODULE and PGLITE_MODULE to the installed package directories
+  when outside the repository. CHROMIUM_PATH may select an installed Chrome.
+- Verify wording, reload and cancellation, local recovery and cross-tab locks,
+  example fields, home content, chapter options and arrangements. Saving a
+  team variation preserves the star. Reopen Text variations to verify the
+  saved words even if the displayed source stays unchanged.
+- The browser suites use local fixtures. Before release, confirm access with
+  a team account in a test environment and reopen the saved variation from
+  another session. Never publish a test variation to students.
+
+Log 2026-12-17 — Added the Editor workflow, partial save and retry checks,
+late responses across languages, and a database check that an old request
+cannot replace a newer revision. No schema changes.
+
+Log 2026-12-17 — Linux Chromium reported horizontal overflow in the Editor
+toolbar during mobile recovery at 390 px. Use the existing accessible Home
+icon treatment through 420 px. Collect failures from all six suites.
+
+Log 2026-12-18 — Run the per-target sweep with the Editor checks. Each course
+and language uses fresh browser storage and intercepted requests. The wording
+pass dispatches double-click and input events, saves browser recovery, reloads,
+resets and reloads. The separate form pass traverses every item, saves a draft,
+reopens, restores and checks it. Dutch form seeds exercise the structure with
+fixture content. The counts describe visits, including repeated shared fields.
+This checks local persistence, not live team publication or physical pointer
+reachability. Each SWEEP line lists the route, items, fields and error count.
+
+Log 2026-12-18 — The initial sweep found that Reset on a bachelor text slot
+tried to render a Common style and failed before deleting the recovery operation.
+Skip style rendering for those slots. Bind configured empty text in the editor
+after fingerprinting, retaining the previous recovery identity. The placeholder
+is visible only in Edit mode. Block worker script requests at the network
+boundary instead of accessing navigator.serviceWorker inside sandboxed frames.
+
+Log 2026-12-18 — Added concurrent Editor checks to Workspace Editor CI.
+Use `sh checks/run-editor-concurrency.sh` with the Chromium setup above and
+PostgreSQL server tools as a non-root user. It creates a disposable server
+on a private Unix socket. Two independent member sessions wait at a shared
+start barrier. Tests cover leases, edit revisions, preferences, map drafts,
+different blocks and languages, and a browser handoff after simulated expiry.
+Wording and page version requests reach this temporary database. No live users or team
+content are involved. The browser test delays an outbound save, reloads the
+losing browser and verifies both variations via a fresh database connection.
+
+### Random editing (2026-12-18)
+
+Run `node workspace/tests/editor-random.browser.cjs` with the browser setup
+above. Each course has a separate browser context and 80 shuffled steps on
+C2 comparison cards. The test checks text, order, visibility and undo/redo
+availability after each step, then reloads both languages. It uses local
+recovery with a simulated backend. Set EDITOR_SEED to change the base seed
+(default 20261218). Each course adds its zero-based registry index. Failures
+report the course seed, step and recent actions.
+
+Log 2026-12-18 — Extended `node workspace/tests/editor-targets.browser.cjs`
+to rewrite every field twice after the initial marker pass. Reload between
+passes, compare against the last saved values, restore originals and reload
+again. Popup targets shuffle across each page. Form items shuffle in groups
+of six using Previous and Next. EDITOR_SEED controls both the order and the
+input markers. Counts include shared fields visited through multiple routes.
+The separate C2 test still exercises card structure and undo/redo.
+
+Log 2026-12-20 — Run `node workspace/tests/editor-structure.browser.cjs` with
+the same browser setup and EDITOR_SEED as the wording sweep. Probe visibility
+on every page part, shuffle repeated groups and check insertion, deletion,
+history and recovery. Walk all forms, exercise available box, example and
+phase controls, count fixed items separately and recheck after reloading.
+Only local drafts in disposable Chromium contexts are changed.
+
+Log 2026-12-20 — The structure sweep found two Editor defects. Parts outside
+sections now have a usable Actions panel without section commands. Moving a
+heading or label later now preserves its immediate position on replay when
+other types of content intervene. Check the current order for linked tabs
+and panes, and count phase legends only at the top level of each S.A.T. box.
+
+Log 2026-12-20 — Extended the Editor concurrency suite with two member
+profiles submitting page variations against a disposable PostgreSQL cluster.
+Four C2 EN races cover competing additions, deletion versus movement, separate
+columns and combined edits. Both save transactions wait at the database
+barrier. Verify the conflict message, local recovery, explicit resubmission,
+duplicate request, cross-loading and reloading both layouts, immutable
+operation history and a race to choose the team preview. No hosted writes.
+
+Log 2026-12-20 — Added two-member races across the same route inventory as
+the structure sweep. Test page layout operations and editable boxes. System
+map forms have fixed structure, so both users change map labels. Verify
+the rejected local draft after reload, explicit retry, deduplication,
+author and payload, cross-load, local save where required and another reload.
+The two language workers share one serialized start barrier per pair.
+
+Log 2026-12-20 — Home generated invalid team moves between the editable
+card description and a fixed course summary. Distinguish those two shapes
+so a move cannot use the unaddressable course slot as its destination.
+The field form test waits for the team list to finish loading before typing.
+
+Log 2026-12-20 — Integrated the Editor checks and fixes with the latest
+Workspace home feed and sharing changes. The release candidate includes
+both changes to the Editor entry point. Run the repository and Editor
+workflows on the candidate before advancing development. No SQL changes.

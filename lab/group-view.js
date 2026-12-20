@@ -207,6 +207,17 @@
         state.model = null; frame.removeAttribute('data-loading'); modeSwitch.disabled = true;
         say('Recovery paused: the source page changed. Select Resume editing to reopen this chapter.', true); return;
       }
+      // Keep existing recovery fingerprints stable. A configured empty string
+      // needs a text node too, but only after the source has been fingerprinted.
+      for (const item of every) {
+        if (item.piece.renderer !== 'text' || item.live?.length || item.node.hasChildNodes()) continue;
+        const value = item.slot.split('.').reduce((v, k) => v?.[k], win.AIWISE_COURSE);
+        if (value !== '') continue;
+        item.live = [item.node.appendChild(live.createTextNode(''))];
+        item.keys = ['Text']; item.values = ['']; item.places = [0];
+        item.base = {kind: item.kind, keys: ['Text'], values: ['']};
+        item.node.setAttribute('data-lab-blank', '');
+      }
       state.model = model; more()?.begin(live.body); decorate(live);
       // What was done earlier in this visit is shown again by replaying the list. It is held in memory only.
       // Stage 3: what an administrator applied in this visit (state.settled, kept by together.js) stands as the page's own
@@ -503,6 +514,7 @@
       + '[data-lab-edit] [data-lab-off=hidden]{opacity:.35}'
       + '[data-lab-frame=hover][data-lab-tone=bachelor],[data-lab-frame=audience][data-lab-tone=bachelor]{background:rgba(9,105,218,.11)}'
       + '[data-lab-edit] [data-slot-type="prompt-example"]:empty::before{content:"Add an example";display:block;padding:8px 12px;color:#59636e}'
+      + '[data-lab-edit] [data-lab-blank]:empty::before{content:"Add text";display:inline-block;padding:4px 8px;color:#59636e;background:#efedf8}'
       // While editing, a double-click opens the window; it should not also select a word on the page.
       + '[data-lab-edit] [data-lab-item]{cursor:pointer;user-select:none;-webkit-user-select:none}'
       // A section reached from the map or a bookmark stops below the page's own sticky header.
@@ -702,7 +714,8 @@
         item.live?.forEach((text, i) => { text.nodeValue = item.values[i]; });
         item.words = undefined; item.look = undefined; item.all = false; state.scopes.delete(editKey(item));
         if (item.example) previewExample(item);
-        else preview(item);
+        // Bachelor slots have no style controls or common style baseline.
+        else if (!item.slot) preview(item);
         record('style', '', [{id: item.id}], null); remember(item); popup(); focusWindow(); paint(); later(); return;
       }
       // Emphasis or a link on the words selected in a wording box.

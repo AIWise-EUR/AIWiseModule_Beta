@@ -45,13 +45,15 @@
   let snapshot = null, origin = new WeakMap(), panel = null, chip = null;
 
   const doc = () => state.model.node.ownerDocument;
-  const shape = node => node.tagName.toLowerCase() + (node.classList[0] ? '.' + node.classList[0] : '');
+  // The course summary shares card styling but has no layout reference.
+  // It is a fixed course slot, not a movable sibling of the description.
+  const shape = node => node.matches('[data-slot="course.summary"]') ? 'course.summary' : node.tagName.toLowerCase() + (node.classList[0] ? '.' + node.classList[0] : '');
   // The neighbours of the same shape, the node itself among them, without what was deleted.
   const alike = node => [...node.parentElement.children].filter(other => shape(other) === shape(node) && other.getAttribute('data-lab-off') !== 'deleted');
   // The repeated thing a part belongs to: the nearest element at or above it with a neighbour of its shape. A card among cards, a paragraph among paragraphs.
   function unitOf(node) {
     const section = node.closest('section');
-    for (let up = node; up && up !== section; up = up.parentElement) if (alike(up).length > 1 || up.hasAttribute('data-lab-added')) return up.matches(FIXED) ? null : up;
+    for (let up = node; up?.parentElement && up !== section && up !== node.ownerDocument.body; up = up.parentElement) if (alike(up).length > 1 || up.hasAttribute('data-lab-added')) return up.matches(FIXED) ? null : up;
     return null;
   }
   // A tab and its panel are one thing in two places: what is done to one is done to the other.
@@ -455,6 +457,7 @@
       + (lab.options?.available(item) ? '<div class="lab-actions-row">' + button('options', 'unit', 'Compare arrangements') + '</div>' : '') + '</section>';
     else html += '<section><h3>One more of the same</h3><p class="lab-actions-why">Not offered here. Either nothing of this shape repeats at this place, or it belongs to a drawing, a table or a stepper that the page counts when it loads.</p></section>';
     // Its section.
+    if (!section) { panel.innerHTML = html; return; }
     const isSection = section.matches('.section');
     html += '<section><h3>This section <span>' + escape(clip(sectionOf(section)?.title || 'Opening', 48)) + '</span></h3>'
       + '<div class="lab-actions-row">' + button('section', 'section', 'Add a section after it') + '</div>'
@@ -564,7 +567,10 @@
       const now = alike(node), i = now.indexOf(node), ref = refOf(node), last = state.ops.at(-1);
       // Several steps with the same thing, one after another, are one move.
       if (last?.type === 'move' && last.chapter === state.chapter && last.targets[0] === ref) state.ops.pop();
-      hub.record('move', who, [{id: ref, place: about('Moved')}], {before: refOf(now[i + 1]), after: refOf(now[i - 1])}, true);
+      // Replay prefers "before". A later move lands immediately after the
+      // chosen sibling, even if a different kind of block follows it.
+      const beforeRef = name === 'later' && node.nextElementSibling !== now[i + 1] ? null : refOf(now[i + 1]);
+      hub.record('move', who, [{id: ref, place: about('Moved')}], {before: beforeRef, after: refOf(now[i - 1])}, true);
       fits(node, before); node.scrollIntoView({block: 'nearest', behavior: 'instant'});
     } else if (name === 'copy' || name === 'part' || name === 'section') {
       /* One more of a part that was itself added in this visit (R14): it has no shape on
