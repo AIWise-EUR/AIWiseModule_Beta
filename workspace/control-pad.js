@@ -60,8 +60,12 @@
     strip.addEventListener('scroll',position);
     addEventListener('resize',position);
   }
-  function mount(toggle){
+  function mount(toggle,reflow){
     dock.classList.add('pad');
+    // Save messages and role-dependent review links can resize without a window resize.
+    const headerSize=new ResizeObserver(reflow);
+    for(const node of q('#editor-tools').children)headerSize.observe(node);
+    q('#editor-tools').addEventListener('scroll',reflow);
     q('#lab-mode').title='Switch between reading and editing';
     strip.className='pad-strip';
     strip.append(q('.lab-bar'),q('.lab-tools'),q('#edit-options'),q('#block-key'));
@@ -178,10 +182,32 @@
     pin.setAttribute('aria-label',pin.title);
     for(const pop of document.querySelectorAll('.pad-menu:popover-open'))pop.hidePopover();
   }
-  function anchor(width,height){
+  // Reserve the origin of a full editing row even while reading. Only the
+  // right edge grows. Never ask the header's flex items to make room.
+  function anchor(pinned,upright,docking){
+    const start=Math.ceil(q('#recovery-menu-open').getBoundingClientRect().right)+10;
+    const end=Math.floor(q('#status-open').getBoundingClientRect().left)-10;
+    const inline=pinned && !header.classList.contains('folded') && end-start>=360;
+    header.classList.toggle('pad-inline',inline);
+    dock.classList.toggle('in-gap',inline);
+    if(upright){
+      dock.style.removeProperty('max-width');
+      // Keep the top of a short reading rail stationary as edit tools appear.
+      const top=Math.min(docking?.top ?? 8,Math.max(8,innerHeight-280));
+      dock.style.maxHeight=Math.max(0,innerHeight-top-8)+'px';
+      return null;
+    }
+    dock.style.removeProperty('max-height');
+    const right=inline?end:innerWidth-8;
+    const base=inline?start:8;
+    const preferred=1000;
+    const origin=base+Math.max(0,Math.round((right-base-preferred)/2));
+    const left=!pinned && docking?.left!==undefined
+      ? Math.max(8,Math.min(docking.left,Math.max(8,right-360))) : origin;
+    dock.style.maxWidth=Math.max(0,right-left)+'px';
+    if(!pinned)return {left};
     const r=header.getBoundingClientRect();
-    const inline=header.classList.contains('pad-inline')&&!header.classList.contains('folded');
-    return {left:inline?innerWidth-width-48:(innerWidth-width)/2,top:inline?(r.height-height)/2:r.bottom};
+    return {left,top:inline?r.top+(r.height-dock.offsetHeight)/2:r.bottom};
   }
   // Overlay controls stay out of the course DOM used for text matching.
   const marks=new WeakMap();

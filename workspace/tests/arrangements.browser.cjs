@@ -64,6 +64,28 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished));
  });
+ const geometry=async()=>{
+   await settled();
+   return page.evaluate(()=>{
+     const rect=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
+     return {mode:rect('#lab-mode'),pad:rect('#lab-dock'),tools:rect('#recovery-menu-open'),
+       status:rect('#status-open'),refresh:rect('#wording-reload'),review:rect('#review-link'),header:rect('header')};
+   });
+ };
+ const fixedMode=async()=>{
+   await page.click('#lab-mode');
+   const read=await geometry();
+   assert.equal(await page.getAttribute('#lab-mode','aria-checked'),'false');
+   await page.click('#lab-mode');
+   const edit=await geometry();
+   assert.equal(await page.getAttribute('#lab-mode','aria-checked'),'true');
+   assert.equal(await dock.locator('.lab-hint').count(),0);
+   assert.ok(edit.pad.width>read.pad.width,'Edit controls expand to the right');
+   for(const axis of ['x','y'])assert.ok(Math.abs(read.mode[axis]-edit.mode[axis])<=1,JSON.stringify({read,edit}));
+   await frame(page).click('.fn-card-title');
+   const selected=await geometry();
+   assert.ok(Math.abs(read.mode.x-selected.mode.x)<=1,'Selection must preserve Edit mode');
+ };
  const aligned=async vertical=>{
    await settled();
    await page.waitForFunction(vertical=>{
@@ -90,8 +112,17 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.click('#lab-side-open');
  assert.match(await page.locator('#lab-side [data-tab="priority"]').innerText(),/^Bookmarks\s+1$/);
  await page.click('#lab-side-open');
+ await fixedMode();
+ const beforePin=await geometry();
  await page.click('#pad-pin');
  await page.waitForSelector('#lab-dock.attached');
+ await fixedMode();
+ const pinned=await geometry();
+ for(const name of ['tools','status','refresh','review']){
+   for(const axis of ['x','y'])assert.ok(Math.abs(beforePin[name][axis]-pinned[name][axis])<=1,name+' moved on docking');
+ }
+ assert.ok(pinned.pad.left>pinned.tools.right && pinned.pad.right<pinned.status.left,JSON.stringify(pinned));
+ assert.ok(pinned.pad.top>=pinned.header.top && pinned.pad.bottom<=pinned.header.bottom+1,'Fits header height');
  await aligned(false);
  await page.click('#pad-pin');
  await page.waitForSelector('#lab-dock:not(.attached)');

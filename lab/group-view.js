@@ -1106,7 +1106,7 @@
   function bar() {
     historyControls();
     const item = picked();
-    tools.hidden = state.mode !== 'edit';
+    tools.hidden = state.mode !== 'edit' || (!!pad && !item);
     // One short row: what can be done with the chosen part. What it is and who sees it ("Title · Common") and where it is
     // ("in C2 › …") stood above it until the owner took both out on 2026-12-10: the page marks the part, and the window says who sees it.
     // They are still said to someone who cannot see the marks, as the name of the tools.
@@ -1117,7 +1117,7 @@
       + (more() ? '<button type="button" data-actions aria-expanded="' + !!more().open + '" aria-controls="lab-actions">Actions</button>' : '')
       + (variations && !pad ? '<button type="button" data-variations' + (why ? ' disabled' : '') + ' title="' + escape(why || 'Compare and save wording for this text') + '">Text variations</button>' : '')
       + (pad ? '</span>' : '<button type="button" data-bookmark aria-pressed="' + bookmarked(placeOf(item)) + '">Bookmark</button></span>')
-      : '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>');
+      : pad ? '' : '<span class="lab-hint">' + (state.model ? 'Click a part to select it. Double-click to edit.' : 'Waiting for the page.') + '</span>');
     pad?.controls(tools,item,why);
     fitCourse();
   }
@@ -1188,6 +1188,7 @@
   function moor() {
     if (!dock) return;
     if (!floating()) { dock.style.left = dock.style.top = dock.style.bottom = ''; size = null; if (away) { away = null; dock.classList.remove('is-away'); dock.inert = false; tab.hidden = true; } return; }
+    const anchor=pad?.anchor(pinned,upright,docking);
     const width = dock.offsetWidth, height = dock.offsetHeight, edge = 8, within = (value, most) => Math.max(edge, Math.min(value, most - edge));
     // Has the pane changed size (it turned, or the tools came or went)? Then it and its glass are drawn from where they are now to where they belong.
     const grew = size && !away && (Math.abs(width - size.width) > 1 || Math.abs(height - size.height) > 1) && !calm();
@@ -1198,11 +1199,6 @@
       glassWas = now ? [parseFloat(now.width), parseFloat(now.height)] : [size.width, size.height];
       slide?.cancel(); glass?.cancel();
     }
-    if(pad){
-      pad.header.classList.toggle('pad-inline',pinned && width+505<=innerWidth);
-      pad.header.style.setProperty('--inline-space',width+'px');
-    }
-    const anchor=pinned?pad.anchor(width,height):null;
     const top = anchor?.top ?? docking?.top ?? innerHeight - (docking?.bottom ?? GAP) - height;
     const across = anchor ? anchor.left : !docking ? (innerWidth - width) / 2 : docking.left ?? innerWidth - docking.right - width;
     // Held upright, it can be pushed out over a side until only a strip of it is left on the screen.
@@ -1247,7 +1243,10 @@
   function settle(left, top) {
     const width = dock.offsetWidth, height = dock.offsetHeight;
     left = loose() ? Math.max(40 - width, Math.min(left, innerWidth - 40)) : Math.max(8, Math.min(left, innerWidth - width - 8)); top = Math.max(8, Math.min(top, innerHeight - height - 8));
-    docking = {...(left + width / 2 > innerWidth / 2 ? {right: innerWidth - left - width} : {left}), ...(top + height / 2 > innerHeight / 2 ? {bottom: innerHeight - top - height} : {top})};
+    const fromRight = (!pad || upright) && left + width / 2 > innerWidth / 2;
+    const fromBottom = (!pad || !upright) && top + height / 2 > innerHeight / 2;
+    docking = {...(fromRight ? {right: innerWidth - left - width} : {left}),
+      ...(fromBottom ? {bottom: innerHeight - top - height} : {top})};
     moor();
   }
   // To its edge. Drawn from where it is now to where it rests, unless it is to be there at once.
@@ -1282,7 +1281,7 @@
   let aim = null;
   function carry(x, y) { aim = [Math.max(0, Math.min(x, innerWidth)), Math.max(0, Math.min(y, innerHeight))]; turn(sideways(x, y), () => { const [dx, dy] = handle(); settle(x - dx, y - dy); }); }
   if (dock) {
-    pad?.mount(togglePin);
+    pad?.mount(togglePin,moor);
     dock.addEventListener('pointerdown', event => {
       if (pad && event.target!==grip) return;
       if (!floating() || !event.isPrimary || event.button !== 0) return;
