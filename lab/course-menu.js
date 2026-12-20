@@ -46,6 +46,12 @@
   function open() {
     if (!select.options.length) return;
     sync(); menu.showPopover(); trigger.setAttribute('aria-expanded', 'true');
+    position();
+    menu.scrollTop = 0;
+    const current = choices().find(option => option.dataset.value === select.value) || choices()[0];
+    current?.focus({preventScroll: true}); current?.scrollIntoView({block: 'nearest'});
+  }
+  function position() {
     const anchor = trigger.getBoundingClientRect(), dock = document.querySelector('#lab-dock');
     const gap = 8, margin = 12, width = Math.min(320, innerWidth - margin * 2);
     menu.style.width = width + 'px'; menu.style.maxHeight = Math.min(440, innerHeight - margin * 2) + 'px';
@@ -63,9 +69,6 @@
     }
     menu.style.left = Math.max(margin, Math.min(x, innerWidth - width - margin)) + 'px';
     menu.style.top = Math.max(margin, Math.min(y, innerHeight - menu.getBoundingClientRect().height - margin)) + 'px';
-    menu.scrollTop = 0;
-    const current = choices().find(option => option.dataset.value === select.value) || choices()[0];
-    current?.focus({preventScroll: true}); current?.scrollIntoView({block: 'nearest'});
   }
   trigger.addEventListener('click', event => { event.preventDefault(); opened() ? close(true) : open(); });
   trigger.addEventListener('keydown', event => {
@@ -99,7 +102,14 @@
   select.addEventListener('change', sync);
   new MutationObserver(build).observe(select, {childList: true, subtree: true});
   for (const type of ['page', 'loading', 'select']) lab.on(type, sync);
-  lab.on('loading', () => close()); lab.on('dock', () => close());
+  lab.on('loading', () => close());
+  lab.on('dock', () => {
+    if (!opened()) return;
+    // Reflow after recovery or a save must not cancel an in-progress choice.
+    const dock = trigger.closest('.lab-dock');
+    if (!dock?.classList.contains('pad') || dock.matches('.is-moving,.is-away')) close();
+    else position();
+  });
   addEventListener('resize', () => close()); addEventListener('blur', () => close());
   document.addEventListener('scroll', () => close(), {passive: true});
   build();

@@ -63,9 +63,10 @@
   function mount(toggle,reflow){
     dock.classList.add('pad');
     // Save messages and role-dependent review links can resize without a window resize.
-    const headerSize=new ResizeObserver(reflow);
+    const refreshGap=()=>{if(dock.classList.contains('attached'))reflow()};
+    const headerSize=new ResizeObserver(refreshGap);
     for(const node of q('#editor-tools').children)headerSize.observe(node);
-    q('#editor-tools').addEventListener('scroll',reflow);
+    q('#editor-tools').addEventListener('scroll',refreshGap);
     q('#lab-mode').title='Switch between reading and editing';
     strip.className='pad-strip';
     strip.append(q('.lab-bar'),q('.lab-tools'),q('#edit-options'),q('#block-key'));

@@ -276,9 +276,13 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  // The static fixture does not serve directory indexes. The signed-in form
  // at this route is tested separately in shared-courses.browser.cjs.
  await context.route(origin+'/workspace/',route=>route.fulfill({contentType:'text/html',body:'<main>Workspace</main>'}));
- const opened=context.waitForEvent('page');
- await page.click('#lab-course-menu [data-new-bachelor]');
- const tab=await opened;
+ // A background status refresh may reposition the pad while the list is open.
+ await page.evaluate(()=>AIWiseLab.hub.emit('dock'));
+ await page.waitForSelector('#lab-course-menu:popover-open');
+ const [tab]=await Promise.all([
+  context.waitForEvent('page'),
+  page.click('#lab-course-menu [data-new-bachelor]')
+ ]);
  await tab.waitForLoadState();
  assert.equal(tab.url(),origin+'/workspace/#courses/new/bachelor');
  assert.equal(await page.inputValue('#lab-course'),'general.orientation');
