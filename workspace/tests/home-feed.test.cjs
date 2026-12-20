@@ -115,7 +115,7 @@ test('the assistants\' notes come from the Log, newest first, as plain sentences
  assert.ok(real.every((note,i)=>!i || real[i-1].day>=note.day));
 });
 
-test('the filter offers each member with a save, then Claude and Codex; days read plainly',()=>{
+test('the filter includes the member directory, past contributors and both assistants',()=>{
  const list=[{actor:'b',by:'Ben'},{actor:'a',by:'Ann'},{actor:'b',by:'Ben'},{actor:'',by:'Team member'}];
  assert.deepEqual(plain(feed.choices(list)),{members:[{id:'a',name:'Ann'},{id:'b',name:'Ben'}],agents:['Claude','Codex']});
  assert.deepEqual(plain(feed.choices([])),{members:[],agents:['Claude','Codex']});
@@ -131,8 +131,27 @@ test('AI updates mixed into the feed go by day, after that day\'s saves',()=>{
  assert.deepEqual(plain(feed.mix([],notes)).map(row=>row.id),['n1','n2','n3','n4']);
 });
 
-test('the assistants are left out until ticked, and the choice is kept in the browser',()=>{
- const script=read('home-feed.js');
- assert.match(script,/const off=new Set\(\), agents=new Set\(\);/);
- assert.match(script,/localStorage\.setItem\(KEPT,JSON\.stringify\(\[\.\.\.agents\]\)\)/);
+test('people who have never saved are selectable, with one option per id',()=>{
+ const people=[{id:'a',name:'Anne'},{id:'b',name:'Ben'}];
+ const saved=[{actor:'a',by:'old name'},{actor:'c',by:'Cal'}];
+ assert.deepEqual(plain(feed.choices(saved,people).members),[...people,{id:'c',name:'Cal'}]);
+ assert.deepEqual(plain(feed.choices([],people).members),people);
+});
+
+test('one card per Amsterdam calendar day after AI selection, including clock changes',()=>{
+ const log=feed.notes('- **2026-03-29** (Claude) One.\n- **2026-03-29** (Codex) Two.\n- **2026-03-28** (Claude) Three.');
+ const cards=feed.daily(log);
+ assert.deepEqual(plain(cards.map(c=>c.items.map(n=>n.text))),[['Two.','One.'],['Three.']]);
+ assert.equal(feed.daily(log.filter(n=>n.by==='Codex')).length,1);
+ assert.equal(feed.dayLabel('2026-03-29',new Date('2026-03-29T22:15:00Z')),'Yesterday');
+ assert.equal(feed.dayLabel('2026-10-24',new Date('2026-10-25T22:45:00Z')),'Yesterday');
+ assert.deepEqual(plain(feed.mix([{id:'x',at:'2026-03-28T23:10:00Z'}],cards)).map(x=>x.day||x.id),['x','2026-03-29','2026-03-28']);
+});
+
+test('My page is detached from both entries while Account stays reachable',()=>{
+ for(const file of ['index.html','course-profiler/index.html']){
+  assert.doesNotMatch(read(file),/my-page\.(css|js)/);
+  assert.match(read(file),/auth-ui\.js/);
+ }
+ assert.doesNotMatch(read('auth-ui.js'),/AIWiseMyPage|My page/);
 });

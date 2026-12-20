@@ -37,7 +37,8 @@ test('role revocation clears an open administrator guide and members cannot open
 test('storage failure does not break navigation or repeatedly reopen a dismissed guide in the session',async()=>{
  const f=fixture({blockStorage:true});await settle();dismiss(f);f.refresh();await settle();assert.equal(f.document.querySelector('.aw-guide'),null);
 });
-test('all Workspace areas and My page have factual guide content, including prototype limitations',async()=>{
- const f=fixture();await settle();dismiss(f);for(const id of ['login','home','common','studio','common-editor','studio-editor','beta','beta-preview','tower','release','courses','manager','profiler','team','records','my-page','account']){assert.ok(f.content.guides[id]?.cards.length);assert.ok(f.content.guides[id].cards.every(c=>c.title&&c.body&&c.steps.length));}
+test('all Workspace areas and Account have factual guide content, including prototype limitations',async()=>{
+ const f=fixture();await settle();dismiss(f);for(const id of ['login','home','common','studio','common-editor','studio-editor','beta','beta-preview','tower','release','courses','manager','profiler','team','records','account']){assert.ok(f.content.guides[id]?.cards.length);assert.ok(f.content.guides[id].cards.every(c=>c.title&&c.body&&c.steps.length));}
+ assert.doesNotMatch(JSON.stringify(f.content.guides),/my page/i);
  assert.match(JSON.stringify(f.content.guides.courses),/this browser/);assert.match(JSON.stringify(f.content.guides.manager),/not connected/);assert.match(JSON.stringify(f.content.guides.records),/not connected/);
 });

@@ -44,14 +44,16 @@
  }
 
  const zone='Europe/Amsterdam';
- const day=date=>new Intl.DateTimeFormat('en-CA',{timeZone:zone}).format(date);
+ const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
+ const day=date=>calendar.format(date);
+ const yesterday=now=>new Date(Date.parse(day(now)+'T00:00:00Z')-86400000).toISOString().slice(0,10);
  function when(value,now=new Date()){
   const date=new Date(value);
   if(Number.isNaN(date.getTime())) return '';
   const time=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(date);
   if(day(date)===day(now)) return 'Today '+time;
-  if(day(date)===day(new Date(now.getTime()-86400000))) return 'Yesterday '+time;
-  return new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',...(date.getFullYear()===now.getFullYear()?{}:{year:'numeric'})}).format(date)+' '+time;
+  if(day(date)===yesterday(now)) return 'Yesterday '+time;
+  return new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',...(day(date).slice(0,4)===day(now).slice(0,4)?{}:{year:'numeric'})}).format(date)+' '+time;
  }
 
  // The pages to ask for. C1 and Home hold shared wording only; Home has no Dutch copy yet.
@@ -96,15 +98,24 @@
  }
  function dayLabel(value,now=new Date()){
   if(value===day(now)) return 'Today';
-  if(value===day(new Date(now.getTime()-86400000))) return 'Yesterday';
+  if(value===yesterday(now)) return 'Yesterday';
   const date=new Date(value+'T12:00:00Z');
   return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'short',...(value.slice(0,4)===day(now).slice(0,4)?{}:{year:'numeric'})}).format(date);
  }
- // The filter's choices: each member with a save in the feed, then the two assistants.
- function choices(list){
-  const members=new Map();
+ // Include every active member, even before their first save.
+ function choices(list,people=[]){
+  const members=new Map(people.map(person=>[person.id,person.name||'Team member']));
   for(const entry of list) if(entry.actor && !members.has(entry.actor)) members.set(entry.actor,entry.by);
   return {members:[...members].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name)),agents:[...AGENTS]};
+ }
+ // Group after filtering and before pagination so one date never splits across cards.
+ function daily(notes){
+  const groups=new Map();
+  for(const note of notes){
+   if(!groups.has(note.day))groups.set(note.day,{day:note.day,items:[]});
+   groups.get(note.day).items.push(note);
+  }
+  return [...groups.values()];
  }
  // Saves and notes in one list, newest day first. A note carries a day and no time, so it follows that day's saves.
  function mix(saves,notes){
@@ -238,15 +249,18 @@
   return before;
  }
 
- const api={compare,when,requests,entries,notes,dayLabel,choices,mix};
+ const api={compare,when,requests,entries,notes,dayLabel,choices,daily,mix};
  if(!host) {window.AIWiseHomeFeed=Object.freeze(api);return;}
 
  // Which members are left out is for this visit; whether the assistants are mixed in is kept in this browser.
  const filter=document.getElementById('home-feed-filter'), opener=filter?.querySelector('.feed-filter-open'), panel=filter?.querySelector('.feed-filter-panel');
  const KEPT='aiwise_home_feed_agents_v1';
- const off=new Set(), agents=new Set();
- try {for(const name of JSON.parse(localStorage.getItem(KEPT)||'[]')) if(AGENTS.includes(name)) agents.add(name);} catch {}
- let owner=null, list=[], view=[], shown=0, epoch=0, pass=0, log=null;
+ const off=new Set(), agents=new Set(AGENTS);
+ try {
+  const kept=JSON.parse(localStorage.getItem(KEPT));
+  if(Array.isArray(kept)){agents.clear();for(const name of kept)if(AGENTS.includes(name))agents.add(name);}
+ } catch {}
+ let owner=null, people=[], list=[], view=[], shown=0, epoch=0, pass=0, log=null;
  const watch='IntersectionObserver' in window ? new IntersectionObserver(seen=>{
   for(const hit of seen) if(hit.isIntersecting) {
    watch.unobserve(hit.target);
@@ -273,16 +287,31 @@
  function more(){
   host.querySelector('[data-feed-more]')?.remove();
   for(const entry of view.slice(shown,shown+PAGE)) {
-   // A save links to its item in the editor; an assistant's note is text only.
-   const saved=!entry.day, card=document.createElement(saved?'a':'div'), meta=document.createElement('div'), by=document.createElement('strong'), where=document.createElement('span'),
-    time=document.createElement('time'), frame=document.createElement('div'), plain=document.createElement('p');
-   card.className='feed-entry';meta.className='feed-meta';frame.className='feed-frame';plain.className='feed-plain';
-   by.textContent=entry.by;where.textContent=saved?place(entry):'Workspace';
-   time.dateTime=saved?entry.at:entry.day;time.textContent=saved?when(entry.at):dayLabel(entry.day);meta.append(by,where,time);
-   plain.textContent=saved?entry.words.filter(Boolean).join('\n'):entry.text;
-   if(saved) {const box=document.createElement('div');box.className='feed-box';frame.append(box);card.href=link(entry);card.feedEntry=entry;}
-   frame.append(plain);card.append(meta,frame);host.append(card);
-   if(saved) {if(watch) watch.observe(card); else picture(card);}
+   const card=document.createElement(entry.day?'article':'a'), meta=document.createElement('div');
+   const by=document.createElement('strong'),where=document.createElement('span'),time=document.createElement('time');
+   card.className='feed-entry';meta.className='feed-meta';
+   meta.append(by,where,time);card.append(meta);
+   if(entry.day){
+    card.classList.add('feed-ai');
+    by.textContent='AI updates';
+    where.textContent=entry.items.length===1?'1 update':entry.items.length+' updates';
+    time.dateTime=entry.day;time.textContent=dayLabel(entry.day);
+    const updates=document.createElement('ul');
+    for(const note of entry.items){
+     const item=document.createElement('li'),author=document.createElement('strong');
+     author.textContent=note.by;
+     item.append(author,' ',note.text);updates.append(item);
+    }
+    card.append(updates);host.append(card);continue;
+   }
+   by.textContent=entry.by;where.textContent=place(entry);
+   time.dateTime=entry.at;time.textContent=when(entry.at);
+   const frame=document.createElement('div'),plain=document.createElement('p'),box=document.createElement('div');
+   frame.className='feed-frame';plain.className='feed-plain';box.className='feed-box';
+   plain.textContent=entry.words.filter(Boolean).join('\n');
+   card.href=link(entry);card.feedEntry=entry;
+   frame.append(box,plain);card.append(frame);host.append(card);
+   if(watch)watch.observe(card);else picture(card);
   }
   shown=Math.min(view.length,shown+PAGE);
   if(shown<view.length) {
@@ -297,33 +326,52 @@
  // The filter is built when the saves are read; ticking a box only draws the feed again.
  function build(){
   if(!filter) return;
-  const {members,agents:names}=choices(list);
-  for(const id of [...off]) if(!members.some(member=>member.id===id)) off.delete(id);
+  const {members,agents:names}=choices(list,people);
+  if(list.some(entry=>!entry.actor))members.push({id:'',name:'Team member'});
+  for(const id of [...off])if(!members.some(member=>member.id===id))off.delete(id);
   panel.replaceChildren();
-  const group=(label,rows)=>{
-   if(!rows.length) return;
+  const ticks=[];
+  function checkbox(box,name,on){
+   const line=document.createElement('label'),tick=document.createElement('input');
+   tick.type='checkbox';tick.checked=on;
+   line.append(tick,name);box.append(line);return tick;
+  }
+  const all=checkbox(panel,'All',false);
+  function group(label,rows){
+   if(!rows.length)return;
    const box=document.createElement('div');box.setAttribute('role','group');box.setAttribute('aria-label',label);
-   for(const row of rows) {
-    const line=document.createElement('label'), tick=document.createElement('input');
-    tick.type='checkbox';tick.checked=row.on;tick.onchange=()=>{row.set(tick.checked);mark();show();};
-    line.append(tick,row.name);box.append(line);
+   for(const row of rows){
+    const tick=checkbox(box,row.name,row.checked);
+    ticks.push({tick,set:row.set});
+    tick.onchange=()=>{row.set(tick.checked);refresh();};
    }
    panel.append(box);
+  }
+  function sync(){
+   const count=ticks.filter(row=>row.tick.checked).length;
+   all.checked=count===ticks.length;
+   all.indeterminate=count>0&&!all.checked;
+   opener.classList.toggle('on',!all.checked);
+  }
+  function refresh(){
+   sync();
+   try{localStorage.setItem(KEPT,JSON.stringify([...agents]));}catch{}
+   show();
+  }
+  group('Team members',members.map(m=>({name:m.name,checked:!off.has(m.id),set:on=>on?off.delete(m.id):off.add(m.id)})));
+  group('AI updates',names.map(name=>({name,checked:agents.has(name),set:on=>on?agents.add(name):agents.delete(name)})));
+  all.onchange=()=>{
+   for(const {tick,set} of ticks){tick.checked=all.checked;set(all.checked);}
+   refresh();
   };
-  group('Team members',members.map(member=>({name:member.name,on:!off.has(member.id),set:on=>{if(on)off.delete(member.id);else off.add(member.id);}})));
-  group('AI updates',names.map(name=>({name,on:agents.has(name),set:on=>{
-   if(on)agents.add(name);else agents.delete(name);
-   try {localStorage.setItem(KEPT,JSON.stringify([...agents]));} catch {}
-  }})));
-  filter.hidden=false;mark();
+  filter.hidden=false;sync();
  }
- const mark=()=>opener?.classList.toggle('on',off.size>0 || agents.size>0);
  if(filter) {
   opener.onclick=()=>fold(panel.hidden);
   document.addEventListener('click',event=>{if(!panel.hidden && !filter.contains(event.target)) fold(false);});
   filter.addEventListener('keydown',event=>{if(event.key==='Escape' && !panel.hidden) {fold(false);opener.focus();}});
  }
- // The Log is read the first time an assistant is ticked, and again on each later visit to the home screen.
+ // Read the Log once per home refresh if AI updates are selected.
  const readLog=()=>log||(log=fetch(new URL('../docs/course-structure.md',document.baseURI),{cache:'no-cache'})
   .then(response=>{if(!response.ok)throw Error();return response.text();}).then(notes).catch(error=>{log=null;throw error;}));
  async function show(){
@@ -334,7 +382,7 @@
    try {added=(await readLog()).filter(note=>agents.has(note.by));} catch {failed=true;}
    if(mine!==pass) return;
   }
-  view=mix(saves,added);shown=0;host.replaceChildren();
+  view=mix(saves,daily(added));shown=0;host.replaceChildren();
   if(!view.length && !failed) {say('No saved changes yet.');return;}
   if(failed) {
    say('The AI updates could not be loaded.',show);
@@ -353,10 +401,11 @@
    const client=await window.AIWiseBackend.getClient();
    const call=(name,args)=>client.rpc(name,args).then(({data,error})=>{if(error)throw error;return data;});
    const asked=requests(registry().bachelors().map(bachelor=>bachelor.id));
-   const [people,...pages]=await Promise.allSettled([call('workspace_beta_people'),...asked.map(request=>call('workspace_wording',{p_request:{...request,action:'page'}}))]);
+   const [directory,...pages]=await Promise.allSettled([call('workspace_beta_people'),...asked.map(request=>call('workspace_wording',{p_request:{...request,action:'page'}}))]);
    if(mine!==epoch) return;
+   if(directory.status==='fulfilled'&&Array.isArray(directory.value))people=directory.value;
    if(pages.every(page=>page.status==='rejected')) throw Error();
-   list=entries(pages.map((page,i)=>({request:asked[i],rows:page.status==='fulfilled'?page.value:[]})),people.status==='fulfilled'?people.value:[]);
+   list=entries(pages.map((page,i)=>({request:asked[i],rows:page.status==='fulfilled'?page.value:[]})),people);
   } catch {
    if(mine!==epoch) return;
    list=[];failed=true;
@@ -372,7 +421,7 @@
  let loadedAt=0;
  function ensure(){
   const auth=window.AIWiseAuth.snapshot(), next=auth.status==='member' && auth.role!=='member'?auth.user?.id:null;
-  if(next!==owner) {owner=next;loadedAt=0;epoch++;pass++;list=[];off.clear();host.replaceChildren();if(filter){filter.hidden=true;fold(false);}}
+  if(next!==owner) {owner=next;loadedAt=0;epoch++;pass++;list=[];people=[];off.clear();panel?.replaceChildren();host.replaceChildren();if(filter){filter.hidden=true;fold(false);}}
   const area=(location.hash.slice(1)||'home').split('/')[0];
   if(!owner || home.hidden || !['home','updates'].includes(area) || Date.now()-loadedAt<60000) return;
   loadedAt=Date.now();load();

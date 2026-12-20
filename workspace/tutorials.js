@@ -8,7 +8,7 @@
  function remember(a,id){const k=key(a,id);seen.add(k);try{localStorage.setItem(k,'seen');}catch{}}
  function context(){
   const a=auth();if(a.status!=='member')return 'login';
-  if(document.querySelector('#my-page[open]'))return 'my-page';if(document.querySelector('#aw-account-dialog[open]'))return 'account';
+  if(document.querySelector('#aw-account-dialog[open]'))return 'account';
   if(document.body.classList.contains('profiler-page'))return 'profiler';
   const [area='home',part='']=location.hash.slice(1).split('/');
   if(area==='beta'&&location.hash.includes('publish=1'))return 'release';
@@ -26,7 +26,7 @@
  function show(id,trigger){
   const a=auth();if(!guides[id]||a.status==='checking')return;
   if(a.status!=='member'&&id!=='login')return;
-  if(a.role==='member'&&!['login','welcome-member','beta','beta-preview','my-page','account'].includes(id))return;
+  if(a.role==='member'&&!['login','welcome-member','beta','beta-preview','account'].includes(id))return;
   if(session)close(false);window.AIWiseSelectControls?.close();
   dialog=document.createElement('dialog');dialog.className='aw-guide';dialog.setAttribute('aria-labelledby','aw-guide-title');dialog.setAttribute('aria-describedby','aw-guide-description');
   session={id,auth:a,owner:identity(a),route:location.pathname+location.hash,trigger,index:0,cards:cards(id,a)};
@@ -57,14 +57,14 @@
  function update(){
   queued=false;const a=auth(),owner=identity(a),id=context();
   if(session&&(session.owner!==owner||a.status!=='checking'&&session.auth.status==='member'&&a.status!=='member'))close(false);
-  const account=document.querySelector('#aw-account-dialog[open]'),personal=document.querySelector('#my-page[open]');
-  const host=personal?.querySelector('.mp-header')||account?.querySelector('.aw-account-header')||document.querySelector('.br-page .br-top')||(document.body.classList.contains('profiler-page')?document.querySelector('.top'):document.querySelector('#home:not([hidden]) .home-heading')||document.querySelector('.room-heading')||document.querySelector('.workspace-access'));
+  const account=document.querySelector('#aw-account-dialog[open]');
+  const host=account?.querySelector('.aw-account-header')||document.querySelector('.br-page .br-top')||(document.body.classList.contains('profiler-page')?document.querySelector('.top'):document.querySelector('#home:not([hidden]) .home-heading')||document.querySelector('.room-heading')||document.querySelector('.workspace-access'));
   if(host)mount(host,id);
   // Existing short descriptions remain available without duplicating the guide's ⓘ action.
   document.querySelectorAll('.help-toggle').forEach(b=>{if(b.textContent==='i'){b.textContent='Details';b.setAttribute('aria-label','Page details');}});
   if(a.status==='checking'||!host||session||window.frameElement?.closest('#site-review'))return;
   const changed=lastContext!==id||lastOwner!==owner;
-  if([...document.querySelectorAll('dialog[open]')].some(d=>d!==personal)||document.querySelector('.mod.on,.mod.open'))return;
+  if(document.querySelectorAll('dialog[open]').length||document.querySelector('.mod.on,.mod.open'))return;
   if(changed){lastContext=id;lastOwner=owner;}
   // The home screen is the feed alone: no guide opens there by itself. A first welcome waits for the next area.
   if(host.matches('#home .home-heading'))return;

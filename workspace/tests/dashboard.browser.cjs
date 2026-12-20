@@ -21,6 +21,17 @@ const server=http.createServer((req,res)=>{
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());
    if(u.origin!==origin)return route.abort();
+   if(u.pathname==='/docs/course-structure.md')return route.fulfill({body:[
+    '- **2026-12-20** (Claude) Added a label.',
+    '- **2026-12-20** (Codex) Updated the editor.',
+    '- **2026-12-19** (Claude) Checked the preview.'
+   ].join('\n')});
+   if(u.pathname==='/workspace/supabase-connection.js')return route.fulfill({contentType:'text/javascript',body:`
+    const members=[{id:'fixture',name:'Alex'},{id:'silent',name:'Sam'}];
+    const updates=[{scope:'common',item_key:'c1.block-1#Text 1',options:[{id:'save',actor:'fixture',words:['Sample'],saved_at:'2026-12-20T11:30:00Z'}]}];
+    const chain=data=>new Proxy(Promise.resolve({data,error:null}),{get:(o,k)=>k==='then'?o.then.bind(o):()=>chain(data)});
+    window.AIWiseBackend={getClient:async()=>({from:()=>chain([]),rpc:(name,a)=>chain(name==='workspace_beta_people'?members:name==='workspace_wording'&&a?.p_request?.chapter==='c1'&&a.p_request.locale==='en'?updates:[])})};
+   `});
    if(u.pathname==='/workspace/auth.js')return route.fulfill({contentType:'text/javascript',body:`
     const state={status:'member',role:'${role}',user:{id:'fixture',name:'Alex'}};
     for(const id of ['welcome','welcome-member','home','courses'])localStorage.setItem('aiwise_guides_v1:fixture:${role}:'+id,'seen');
@@ -29,6 +40,7 @@ const server=http.createServer((req,res)=>{
    return route.continue();
   });
   await page.goto(origin+'/workspace/');
+  assert.equal(await page.locator('#my-page,.mp-tab').count(),0);
   if(role==='member'){
    await page.waitForSelector('.beta-welcome');
    assert.ok(await page.isHidden('#home'));
@@ -37,7 +49,38 @@ const server=http.createServer((req,res)=>{
   }
   await page.waitForSelector('#home:not([hidden]) .home-open');
   assert.equal(await page.getAttribute('#home .home-open','href'),'editor.html?mode=edit');
-  assert.equal(await page.locator('#home-feed').count(),1);
+  await page.waitForSelector('#home-feed .feed-ai');
+  const ai=page.locator('#home-feed .feed-ai'),member=page.locator('#home-feed a.feed-entry');
+  assert.equal(await ai.count(),2);
+  assert.equal(await ai.first().locator('li').count(),2);
+  assert.equal(await member.count(),1);
+  assert.notEqual(await ai.first().evaluate(el=>getComputedStyle(el).backgroundColor),await member.evaluate(el=>getComputedStyle(el).backgroundColor));
+  assert.match(await member.getAttribute('href'),/editor.html.*item=/);
+  await page.click('.feed-filter-open');
+  const panel=page.locator('.feed-filter-panel');
+  const choice=name=>panel.getByRole('checkbox',{name,exact:true});
+  assert.deepEqual(await panel.locator('label').allTextContents(),['All','Alex','Sam','Claude','Codex']);
+  assert.ok(await choice('All').isChecked());
+  await choice('All').uncheck();
+  assert.equal(await page.locator('#home-feed .feed-entry').count(),0);
+  await choice('Sam').check();
+  assert.equal(await page.locator('#home-feed .feed-entry').count(),0);
+  assert.ok(await choice('All').evaluate(el=>el.indeterminate));
+  await choice('Codex').check();
+  await ai.first().waitFor();
+  assert.equal(await ai.count(),1);
+  assert.equal(await ai.locator('li').count(),1);
+  assert.match(await ai.innerText(),/Updated the editor/);
+  await choice('All').check();
+  await ai.nth(1).waitFor();
+  assert.equal(await member.count(),1);
+  await page.keyboard.press('Escape');
+  await panel.waitFor({state:'hidden'});
+  await page.locator('.aw-account-trigger').evaluate(el=>el.click());
+  await page.waitForSelector('#aw-account-dialog[open]');
+  await page.click('.aw-account-close');
+  await page.waitForSelector('#aw-account-dialog',{state:'hidden'});
+  console.log('PASS daily AI list, All, inactive contributor, agent selection and Account');
   assert.equal(await page.locator('#home a:is([href="#studio"],[href="#common"],[href="#manager"],[href="#profiler"]),.sidebar-area:is([data-area-row="manager"],[data-area-row="profiler"],[data-area-row="common"],[data-area-row="studio"])').count(),0);
   assert.ok(await page.isHidden('#home .campus'));
   assert.equal(await page.locator('#home a:is([href="#beta"],[href="https://aiwise-eur.github.io/AI-Wise/"]):visible').count(),0);

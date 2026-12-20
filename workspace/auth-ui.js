@@ -4,7 +4,7 @@
   const trigger = document.createElement('button');
   trigger.type = 'button'; trigger.className = 'aw-account-trigger';
   trigger.setAttribute('aria-haspopup', 'dialog'); trigger.setAttribute('aria-controls', 'aw-account-dialog');
-  trigger.innerHTML = '<span class="aw-account-dot" aria-hidden="true"></span><span id="aw-account-label">Sign in</span><span class="aw-account-caption" aria-hidden="true">My page →</span>';
+  trigger.innerHTML = '<span class="aw-account-dot" aria-hidden="true"></span><span id="aw-account-label">Sign in</span><span class="aw-account-caption" aria-hidden="true">Account →</span>';
   const bottom = document.querySelector('.sidebar-bottom');
   if (!bottom) return;
   const accountSlot = bottom.querySelector('[data-account-slot]');
@@ -73,7 +73,7 @@
     dialog.dataset.status = value.status;
     dialog.classList.toggle('aw-my-page',!!value.user);
     trigger.querySelector('.aw-account-caption').hidden=!value.user;
-    trigger.setAttribute('aria-label',value.user?(document.body.hasAttribute('data-invitation-entry')?'Account · ':'My page · ')+(value.user.displayName||'Account'):'Sign in');
+    trigger.setAttribute('aria-label',value.user?'Account · '+(value.user.displayName||'Account'):'Sign in');
     dialog.querySelector('#aw-account-title').textContent = value.user ? 'Account settings' : signup ? 'Create your account' : retrySignIn ? 'Sign-in failed' : 'Team sign in';
     dialog.querySelector('#aw-account-status').textContent = !value.user && signup && value.status !== 'checking' ?
       (document.body.hasAttribute('data-invitation-entry')?'Create an account and confirm your email, then return here to request to join the team.':'Create an account, confirm your email, then ask an administrator to approve team access.') : (document.body.hasAttribute('data-invitation-entry')&&value.status==='not-member'?'Signed in. Close this window to review and request to join the team.':value.message);
@@ -138,7 +138,7 @@
     if (!state.user && !email.disabled) (mode === 'signup' ? signupName : email).focus({preventScroll: true});
     else dialog.querySelector('.aw-account-close').focus({preventScroll: true});
   }
-  trigger.addEventListener('click', () => { if(state.user&&window.AIWiseMyPage)window.AIWiseMyPage.open();else open('signin'); });
+  trigger.addEventListener('click', () => open('signin'));
   window.AIWiseAccount=Object.freeze({open});
   dialog.querySelector('.aw-account-close').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
