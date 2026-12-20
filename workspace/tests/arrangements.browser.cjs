@@ -75,7 +75,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await item.click();
  assert.equal(await page.evaluate(()=>AIWiseLab.state.bookmarks.length),1);
  await page.click('#lab-side-open');
- assert.equal(await page.locator('#lab-side [data-tab="priority"]').innerText(),'Bookmarks');
+ assert.match(await page.locator('#lab-side [data-tab="priority"]').innerText(),/^Bookmarks\s+1$/);
  await page.click('#lab-side-open');
  await page.click('#pad-pin');
  await page.waitForSelector('#lab-dock.attached');
