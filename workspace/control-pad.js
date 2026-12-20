@@ -51,7 +51,8 @@
       pop.style.top=Math.max(8,Math.min(innerHeight-h-8,top))+'px';
     };
     pop.addEventListener('beforetoggle',e=>{if(e.newState==='open'){
-      lab()?.actions?.toggle && lab().actions.open && lab().actions.toggle(false);
+      if(lab()?.actions?.open)lab().actions.toggle(false);
+      if(trigger===versions)syncWord(lab().hub.picked(),window.AIWiseWording?.reason());
       requestAnimationFrame(position);
     }});
     pop.addEventListener('toggle',position);
@@ -61,6 +62,7 @@
   }
   function mount(toggle){
     dock.classList.add('pad');
+    q('#lab-mode').title='Switch between reading and editing';
     strip.className='pad-strip';
     strip.append(q('.lab-bar'),q('.lab-tools'),q('#edit-options'),q('#block-key'));
     dock.append(strip,pin);
@@ -80,7 +82,8 @@
     opts.prepend(versions);opts.append(more);
     menu(versions,'pad-choices',[word,layout]);
     menu(more,'pad-extras',[q('#ai-fill')]);
-    word.onclick=()=>lab().hub.picked() && window.AIWiseWording.open();
+    word.onclick=()=>lab().hub.picked() && window.AIWiseWording?.open();
+
     pin.onclick=toggle;
     strip.addEventListener('wheel',e=>{
       if(!dock.classList.contains('is-upright') && !e.ctrlKey && !e.deltaX && strip.scrollWidth>strip.clientWidth){
@@ -88,9 +91,11 @@
       }
     },{passive:false});
     const key=q('#block-key');
+    let urgent=false;
     new MutationObserver(()=>{
-      if(key.hasAttribute('data-warning') || (!key.hidden && !key.hasAttribute('data-small')))
-        key.scrollIntoView({block:'nearest',inline:'nearest'});
+      const expanded=!key.hidden && !key.hasAttribute('data-small');
+      if(expanded && !urgent)key.scrollIntoView({block:'nearest',inline:'nearest'});
+      urgent=expanded;
     }).observe(key,{attributes:true,attributeFilter:['hidden','data-warning','data-small']});
     dock.addEventListener('click',e=>{
       if(!e.target.closest('[data-actions],#pad-add') && lab()?.actions?.open)lab().actions.toggle(false);
@@ -105,9 +110,12 @@
       mode='manage';
     },true);
   }
-  function controls(tools,item,reason){
-    word.disabled=!item || !!reason;
+  function syncWord(item,reason){
+    word.disabled=!item || !window.AIWiseWording || !!reason;
     word.title=reason || (item?'Compare and save this wording':'Select existing text first');
+  }
+  function controls(tools,item,reason){
+    syncWord(item,reason);
     if(!item){lastItem=null;return}
     const acts=tools.querySelector('.lab-acts');
     if(!acts)return;
@@ -131,6 +139,7 @@
     manage.setAttribute('aria-expanded',String(mode==='manage' && !!lab()?.actions?.open));
   }
   function panel(root,at){
+    if(!dock.classList.contains('pad'))return;
     if(!at){add.setAttribute('aria-expanded','false');return}
     const sections=[...root.querySelectorAll('section')];
     const levels=['part',at.unit?'unit':null,at.section?'section':null];

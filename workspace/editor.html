@@ -46,14 +46,14 @@
 </dialog>
 <dialog id="field-confirm" class="wording-dialog" aria-labelledby="field-question">
   <h2 id="field-question">Save this chapter draft?</h2>
-  <p>Saving keeps the draft in this browser. Open Page variations to share the draft with its layout.</p>
+  <p>Saving keeps the draft in this browser. Open Versions · Page layout to share the draft with its layout.</p>
   <div class="wording-buttons">
     <button data-stay autofocus>Keep editing</button>
     <button data-discard>Discard changes</button>
     <button data-save>Save draft</button>
   </div>
 </dialog>
-<dialog id="layout-dialog" class="wording-dialog" aria-label="Page variations"></dialog>
+<dialog id="layout-dialog" class="wording-dialog" aria-label="Versions · Page layout"></dialog>
 <dialog id="popup-confirm" class="wording-dialog" aria-labelledby="popup-confirm-title">
   <h2 id="popup-confirm-title">Save your changes?</h2>
   <p data-message></p>
@@ -64,8 +64,8 @@
     <button type="button" data-share>Save</button>
   </div>
 </dialog>
-<dialog id="wording-dialog" class="wording-dialog" aria-label="Text variations"></dialog>
-<!-- The lab's own controls float over the page and can be dragged anywhere (owner, 2026-12-10). On a narrow screen they stay as bars. -->
+<dialog id="wording-dialog" class="wording-dialog" aria-label="Versions · Selected text"></dialog>
+<!-- The lab's own controls float over the page and can be dragged anywhere (owner, 2026-12-10). The editor uses a scrollable strip on narrow screens. -->
 <div class="lab-dock" id="lab-dock">
 <button type="button" id="lab-grip" class="lab-grip" aria-label="Move the controls. They rest at the nearest edge. Arrow keys move them along it or to the edge opposite; a double-click puts them back." title="Drag to move"></button>
 <div class="lab-bar">
@@ -81,7 +81,7 @@
 <div class="lab-tools" role="toolbar" aria-label="Editing tools" hidden></div>
 <div id="edit-options">
 <button type="button" class="lab-switch" id="show-edits" role="switch" aria-checked="false"><span class="lab-switch-track" aria-hidden="true"></span>Show edits</button>
-<button type="button" id="layout-open" title="Save or compare layouts, labels and examples for this page" disabled>Page variations</button>
+<button type="button" id="layout-open" title="Save or compare layouts, labels and examples for this page" disabled>Versions · Page layout</button>
 <button type="button" id="ai-fill" title="Compare and fill in the wording your AI wrote on GitHub for this page">Load from GitHub</button>
 </div>
 <section id="block-key" hidden aria-label="Block editing access">
@@ -143,7 +143,7 @@
 <script src="field-panel.js?v=1"></script>
 <script src="direct-fields.js?v=1"></script>
 <script src="editor-tools.js?v=feed-1"></script>
-<script src="block-keys.js?v=keys-4"></script>
+<script src="block-keys.js?v=pad-1"></script>
 <script src="../pipelines/course-loader.js" data-render-only></script>
 <script src="../pipelines/content-language.js" data-editor-only></script>
 <script src="chapter-options.js?v=direct-1"></script>
@@ -159,7 +159,7 @@
 <script src="../lab/contents.js?v=lab-19"></script>
 <script src="../lab/side-area.js?v=pad-1"></script>
 <script src="arrangements.js?v=pad-1"></script>
-<script src="popup-save.js?v=8"></script>
+<script src="popup-save.js?v=pad-1"></script>
 <script src="ai-dock.js?v=2"></script>
 <script src="loading-screen.js?v=1"></script>
 <script src="version-cards.js?v=pad-1"></script>

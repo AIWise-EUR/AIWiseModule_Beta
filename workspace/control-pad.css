@@ -8,14 +8,14 @@ body #lab-dock.pad{
 #lab-dock.pad::before{content:"";border-radius:26px;background:#eeedf8f7}
 #lab-dock.pad .lab-grip{display:block;cursor:grab;left:calc(50% - 44px);top:0;width:88px;height:15px}
 #lab-dock.pad .lab-grip::before{width:48px;border-top-width:4px}
-#lab-dock.pad :is(.pad-strip,.lab-bar,.lab-tools,.lab-acts,.lab-course-controls,.lab-history,#edit-options,#block-key,.timer-head,#timer-actions){
+#lab-dock.pad .pad-strip,#lab-dock.pad :is(.lab-bar,.lab-tools,.lab-acts,.lab-course-controls,.lab-history,#edit-options,#block-key,.timer-head,#timer-actions){
   display:flex;align-items:center;flex-flow:row nowrap;gap:var(--gap);margin:0;padding:0;
   border:0;height:auto;background:none;order:0;contain:none;width:auto;max-width:none;flex:none
 }
-#lab-dock.pad .pad-strip{min-width:0;flex:1 1 auto;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;padding:3px}
+#lab-dock.pad>.pad-strip{min-width:0;flex:1 1 auto;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;padding:3px}
 .pad-strip::-webkit-scrollbar{display:none}
 #lab-dock.pad .lab-course-controls label{flex:none;width:clamp(104px,var(--lab-course-width,128px),185px);font-size:0;gap:0}
-#lab-dock.pad :is(.lab-bar,.lab-tools,#edit-options,.timer-head,#timer-actions) button,
+#lab-dock.pad :where(.lab-bar,.lab-tools,#edit-options,.timer-head,#timer-actions) button,
 #lab-dock.pad :is(#pad-pin,[data-retry],[data-revoke]){
   box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;
   font:550 13px/1.2 system-ui,sans-serif;white-space:nowrap;min-width:var(--hit);height:var(--hit);padding:0 11px;
@@ -68,3 +68,17 @@ body .pad-header.pad-inline:not(.folded){height:66px;margin:0;box-shadow:none}
 #lab-actions:has(.pad-targets) .lab-actions-row button:last-child:nth-child(odd),.wording-dialog .wording-buttons>:last-child:nth-child(odd){grid-column:1/-1}
 @media(pointer:coarse){body #lab-dock.pad{--hit:44px;padding-bottom:1px}}
 @media(max-width:760px){body .lab-tab:not([hidden]){display:block}}
+
+/* The lease appears and disappears while the panel is open. Keep it on the same axis. */
+body[data-mode=edit] #lab-dock.pad:not(.is-upright):has(#block-key:not([hidden])){
+  display:flex;width:max-content;column-gap:var(--gap)
+}
+#lab-dock.pad #block-key:not([hidden]) :is(.timer-head,#timer-actions){margin:0;flex-wrap:nowrap}
+#lab-dock.pad.is-upright .pad-strip{flex:1 1 auto}
+#lab-dock.pad.is-upright #block-key button:not([hidden]){max-width:100%}
+#lab-dock.pad .lab-course-controls label{position:relative}
+#lab-dock.pad .lab-course-controls label:after{content:"";position:absolute;right:10px;width:5px;height:5px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);pointer-events:none}
+#lab-dock.pad #lab-course-trigger{padding-right:21px}
+@media(prefers-reduced-motion:no-preference){
+  #lab-dock.pad::before{transition:box-shadow .18s ease-out,background-color .18s ease-out}
+}

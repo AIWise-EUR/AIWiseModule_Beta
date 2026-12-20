@@ -27,16 +27,20 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.textContent('#status-label'),'Saved locally · Team not connected');
    assert.match(await page.locator('#status-open').evaluate(node=>getComputedStyle(node,'::before').content),/!/);
    await page.locator('#review-link').waitFor();
-   assert.match(await page.innerText('#review-link'),/^Review & publish/);
+   assert.match(await page.innerText('#review-link'),/^(Retry review access|Final review)$/);
 
-   // 2. Text variations stands with the chosen part and is closed in Tools while nothing is chosen.
+   // 2. The Versions menu is separate from recovery and reflects selection.
    await page.click('#recovery-menu-open');
    assert.equal(await page.locator('#wording-open,#tools-versions,#tools-chapter').count(),0);
    assert.equal(await page.locator('#recovery-menu [role=group] strong').first().innerText(),'Recovery');
    assert.ok(await page.isVisible('#pad-versions'));
    await page.keyboard.press('Escape');
    await frame.locator('.fn-card-title').first().click();
+   await page.click('#pad-versions');
+   assert.ok(await page.isVisible('#layout-open'));
    assert.ok(await page.isEnabled('#pad-text'));
+   await page.keyboard.press('Escape');
+   assert.ok(await page.locator('.pad-strip').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
    const row=await page.$$eval('.lab-tools button',buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,cut:b.scrollWidth>b.clientWidth};}));
    assert.equal(row.length,3);
    row.forEach((b,i)=>{assert.ok(!b.cut);if(i)assert.ok(b.top===row[0].top&&b.left>=row[i-1].right);});

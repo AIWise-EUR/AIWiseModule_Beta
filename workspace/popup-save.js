@@ -32,7 +32,7 @@
     button.disabled = !(words || added || local) || !document.body.hasAttribute('data-recovery-ready');
     row.querySelector('span').textContent = recovery.localStatus() +
       (parts.some(part => !part.added && !wording.eligible(part)) ? ' · Marked or re-scoped text is not shared' :
-       added ? ' · New parts use Page variations' : changed() && !words ? ' · Not shared with the team' : '');
+       added ? ' · New parts use Versions · Page layout' : changed() && !words ? ' · Not shared with the team' : '');
   }
   function end() {
     visit = null;

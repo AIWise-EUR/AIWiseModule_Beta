@@ -58,7 +58,8 @@ const server=http.createServer((req,res)=>{
   await ready();
   const frame=page.frameLocator('#lab-frame'), popup=frame.locator('[data-lab-popup]');
   await frame.locator('.card-title:visible').first().click();
-  await page.click('.lab-tools [data-actions]');
+  await page.click("#pad-add");
+  await page.click("#lab-actions [data-target=section]");
   await page.click('#lab-actions [data-act="section"][data-level="section"]');
   const pickers=popup.locator('[data-text-type]'),section=frame.locator('section[data-lab-added]');
   await pickers.first().selectOption('body');
