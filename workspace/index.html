@@ -54,7 +54,7 @@
   <script src="workspace.js?v=feed-1" defer></script>
   <script src="../lab/group-model.js?v=lab-9" defer></script>
   <script src="home-feed.js?v=1" defer></script>
-  <script src="share-links.js?v=course-language-links-v1" defer></script>
+  <script src="share-links.js?v=popup-1" defer></script>
 <link rel="stylesheet" href="controls.css?v=workspace-guides-v1">
 <link rel="stylesheet" href="my-page.css?v=history-2">
 <script src="my-page.js?v=history-2" defer></script>
@@ -64,8 +64,8 @@
 <script src="tutorials.js?v=history-2" defer></script>
 <link rel="stylesheet" href="feedback-flow.css?v=feedback-flow-v1">
 <script src="page-feedback.js?v=feedback-flow-v1" defer></script>
-  <link rel="stylesheet" href="dashboard.css?v=2">
-  <link rel="stylesheet" href="home-feed.css?v=1">
+  <link rel="stylesheet" href="dashboard.css?v=3">
+  <link rel="stylesheet" href="home-feed.css?v=2">
   <link rel="stylesheet" href="entry-theme.css?v=1">
 </head>
 <body>
@@ -81,10 +81,13 @@
         <h1 id="home-title"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 17C-4 17 2-4 13 4q5 4 5 13M19 18C19-4 40 2 32 13q-4 5-13 5M18 19c22 0 16 21 5 13q-5-4-5-13M17 18C17 40-4 34 4 23q4-5 13-5" fill="currentColor"/></svg>AI-Wise Workspace</h1>
         <a class="home-open" href="editor.html?mode=edit">Open editor</a>
       </header>
-      <details class="dash-share">
-        <summary>Share course links</summary>
-        <section class="share-links" aria-label="Published course share links"></section>
-      </details>
+      <button class="home-share" type="button" data-share-open aria-haspopup="dialog">Share course links</button>
+      <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-dialog-title">
+        <div class="share-dialog-body">
+          <header><h2 id="share-dialog-title">Share course links</h2><button class="button" type="button" data-share-close>Close</button></header>
+          <section class="share-links" aria-label="Published course share links"></section>
+        </div>
+      </dialog>
       <div id="home-feed" aria-label="Changes saved by the team"></div>
       <!-- Courses still use their own map. Keep its source inert on the dashboard. -->
       <div hidden>

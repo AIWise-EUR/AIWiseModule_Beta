@@ -49,14 +49,6 @@ body:has(#home:not([hidden])) .sidebar-rail {background:#ffffff65;border:0;backd
 #home .button {background:#eeebf8;min-width:38px;min-height:38px;font-size:12px;padding:6px 11px}
 #home :is(#update-prev,#update-next) {font:20px/1 var(--font-body)}
 #home #updates-open {margin-left:auto}
-.dash-share {margin-top:18px;padding:6px 12px}
-.dash-share summary {cursor:pointer;list-style:none}
-.dash-share summary::-webkit-details-marker {display:none}
-.dash-share summary::after {content:"+";margin-left:auto;font-size:20px}
-.dash-share[open] summary::after {content:"−"}
-.dash-share .share-links {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;padding:8px 16px 18px;background:none;border:0;box-shadow:none}
-.dash-share .share-links h2 {display:none}
-.dash-share .share-link-status,.dash-share .share-link-manual {grid-column:1/-1}
 #home :is(a,summary,.button) {transition:background-color .3s ease,box-shadow .3s ease,transform .3s ease}
 #home :is(.dash-tools a,summary):hover {background:#efebfa}
 #home .button:hover {background:#ded7f5}

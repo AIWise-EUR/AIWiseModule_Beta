@@ -792,6 +792,9 @@ nothing else beside the editor link and the share links.
 - The word comparison is our own, about twenty lines. It splits text the way
   `kpdecker/jsdiff` does for `diffWords`; no library was added.
 
+- Share course links opens a popup over the page instead of unfolding below (owner's
+  request, same day). Close, Escape or a click beside it closes it.
+
 Checked: the repository tests, with new cases in `workspace/tests/home-feed.test.cjs`; the
 feed with sample saves against the real module pages in a browser, at desktop and phone
 widths; and the editor link for a shared paragraph, a bachelor title in Dutch, a hidden

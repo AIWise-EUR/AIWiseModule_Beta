@@ -50,8 +50,9 @@ const server=http.createServer((req,res)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width);
   }
   assert.equal(await page.locator('#home').count(),1);
-  await page.click('.dash-share summary');
-  await page.waitForSelector('.dash-share [hreflang="nl"]');
+  await page.click('[data-share-open]');
+  await page.waitForSelector('#share-dialog[open] [hreflang="nl"]');
+  await page.click('[data-share-close]');
   await page.evaluate(()=>location.hash='#updates');
   await page.click('#updates-close');
   await page.evaluate(()=>location.hash='#courses/psychology.aws1');

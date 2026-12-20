@@ -46,8 +46,8 @@ test('times are shown in Netherlands time',()=>{
 
 test('the home screen carries the editor link, share links and the feed, and the history pages stay reachable',()=>{
  const html=read('index.html'), home=html.slice(html.indexOf('<section id="home"'),html.indexOf('<section id="room"'));
- for(const part of ['class="home-open" href="editor.html?mode=edit"','class="share-links"','id="home-feed"']) assert.ok(home.includes(part),part);
- for(const gone of ['dash-hero','dash-tools','dash-activity','home-greeting','editor-art.svg']) assert.ok(!home.includes(gone),gone);
+ for(const part of ['class="home-open" href="editor.html?mode=edit"','data-share-open','<dialog id="share-dialog"','class="share-links"','id="home-feed"']) assert.ok(home.includes(part),part);
+ for(const gone of ['dash-hero','dash-tools','dash-activity','dash-share','home-greeting','editor-art.svg']) assert.ok(!home.includes(gone),gone);
  assert.ok(html.indexOf('lab/group-model.js')<html.indexOf('home-feed.js'),'the page model loads before the feed');
  const sidebar=read('sidebar.js');
  assert.ok(sidebar.includes('#history/all" data-area="history"') && sidebar.includes('#beta/current?publish=1"'));
@@ -62,4 +62,15 @@ test('the tips script runs without the tip row the home screen used to have',()=
  vm.runInNewContext(read('overview.js'),context);
  context.window.AIWiseOverview.setHome(true);
  context.window.AIWiseOverview.setHome(false);
+});
+
+test('the share links open in a popup that Close, or a click beside it, closes',()=>{
+ const heard={}, on=(name,store)=>({addEventListener:(type,run)=>{store[name+'.'+type]=run;}});
+ const dialog={open:false,showModal(){this.open=true;},close(){this.open=false;},...on('dialog',heard),querySelector:()=>on('close',heard)};
+ const document={querySelectorAll:()=>[],getElementById:id=>id==='share-dialog'?dialog:null,querySelector:()=>on('opener',heard)};
+ vm.runInNewContext(read('share-links.js'),{document,window:{AIWiseCourseRegistry:{ready:new Promise(()=>{})}}});
+ heard['opener.click']();assert.equal(dialog.open,true);
+ heard['dialog.click']({target:{}});assert.equal(dialog.open,true,'a click inside keeps it open');
+ heard['dialog.click']({target:dialog});assert.equal(dialog.open,false);
+ heard['opener.click']();heard['close.click']();assert.equal(dialog.open,false);
 });

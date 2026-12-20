@@ -5,6 +5,13 @@
   const mounts = [...document.querySelectorAll('.share-links')];
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   for (const mount of mounts) mount.innerHTML = '<h2>Share links</h2><p class="share-link-status" role="status">Loading courses…</p>';
+  // On the home screen the links open in a popup over the page: Close, Escape or a click beside it closes it.
+  const dialog = document.getElementById('share-dialog'), opener = document.querySelector('[data-share-open]');
+  if (dialog && opener) {
+    opener.addEventListener('click', () => { if (!dialog.open) dialog.showModal(); });
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    dialog.querySelector('[data-share-close]').addEventListener('click', () => dialog.close());
+  }
   registry.ready.then(() => {
     for (const mount of mounts) {
       const status = mount.querySelector('[role="status"]');

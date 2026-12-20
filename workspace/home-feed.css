@@ -2,7 +2,19 @@
 #home {max-width:760px}
 #home .home-open {display:inline-flex;align-items:center;padding:12px 22px;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;font-weight:550}
 #home .aw-guide-trigger {display:none}
-#home .dash-share {margin:0 0 26px}
+.home-share {display:block;width:100%;margin:0 0 26px;padding:18px 26px;border:0;border-radius:23px;background:var(--glass);box-shadow:var(--lift);
+  color:var(--ink);font:500 14px/1.4 var(--font-body);text-align:left;cursor:pointer}
+.home-share:hover {background:#efebfa}
+.share-dialog {width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:0;border:0;border-radius:26px;overflow:auto;color:var(--ink);
+  background:rgba(255,255,255,.72);box-shadow:0 24px 70px #2a1f4d38,inset 0 0 0 1px #ffffffa6;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px)}
+.share-dialog::backdrop {background:rgba(34,31,51,.22);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.share-dialog-body {padding:22px 26px 24px}
+.share-dialog header {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px}
+#home .share-dialog h2 {margin:0;font-size:17px;letter-spacing:-.01em}
+.share-dialog .share-links {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:6px 22px;margin:0;padding:0;background:none;border:0;box-shadow:none}
+.share-dialog .share-links h2 {display:none}
+.share-dialog .share-link-status,.share-dialog .share-link-manual {grid-column:1/-1}
+.share-dialog .share-link-status {margin-top:8px}
 .feed-entry {display:block;background:var(--glass);box-shadow:var(--lift);border-radius:23px;padding:18px 18px 16px;margin-bottom:16px;color:inherit}
 .feed-entry:hover,.feed-entry:focus-visible {box-shadow:0 14px 40px #44346220,inset 0 0 0 1px #fff}
 .feed-meta {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 2px 12px;font-size:13px;color:var(--ink-3)}
