@@ -46,7 +46,7 @@ test('times are shown in Netherlands time',()=>{
 
 test('the home screen carries the editor link, share links and the feed, and the history pages stay reachable',()=>{
  const html=read('index.html'), home=html.slice(html.indexOf('<section id="home"'),html.indexOf('<section id="room"'));
- for(const part of ['class="home-open" href="editor.html?mode=edit"','id="home-feed-who"','data-share-open','<dialog id="share-dialog"','class="share-links"','id="home-feed"']) assert.ok(home.includes(part),part);
+ for(const part of ['class="home-open" href="editor.html?mode=edit"','id="home-feed-filter"','class="feed-filter-panel"','data-share-open','<dialog id="share-dialog"','class="share-links"','id="home-feed"']) assert.ok(home.includes(part),part);
  for(const gone of ['dash-hero','dash-tools','dash-activity','dash-share','home-greeting','editor-art.svg']) assert.ok(!home.includes(gone),gone);
  assert.ok(html.indexOf('lab/group-model.js')<html.indexOf('home-feed.js'),'the page model loads before the feed');
  const sidebar=read('sidebar.js');
@@ -115,10 +115,24 @@ test('the assistants\' notes come from the Log, newest first, as plain sentences
  assert.ok(real.every((note,i)=>!i || real[i-1].day>=note.day));
 });
 
-test('the choices are the team, each member with a save, then Claude and Codex; days read plainly',()=>{
+test('the filter offers each member with a save, then Claude and Codex; days read plainly',()=>{
  const list=[{actor:'b',by:'Ben'},{actor:'a',by:'Ann'},{actor:'b',by:'Ben'},{actor:'',by:'Team member'}];
- assert.deepEqual(plain(feed.choices(list)).map(choice=>choice.id+'='+choice.name),['team=Team','member:a=Ann','member:b=Ben','agent:Claude=Claude','agent:Codex=Codex']);
- assert.deepEqual(plain(feed.choices([])).map(choice=>choice.name),['Team','Claude','Codex']);
+ assert.deepEqual(plain(feed.choices(list)),{members:[{id:'a',name:'Ann'},{id:'b',name:'Ben'}],agents:['Claude','Codex']});
+ assert.deepEqual(plain(feed.choices([])),{members:[],agents:['Claude','Codex']});
  const now=new Date('2026-12-20T13:00:00Z');
  assert.deepEqual(['2026-12-20','2026-12-19','2026-12-17','2025-11-04'].map(value=>feed.dayLabel(value,now)),['Today','Yesterday','17 Dec','4 Nov 2025']);
+});
+
+test('AI updates mixed into the feed go by day, after that day\'s saves',()=>{
+ const saves=[{id:'s1',at:'2026-12-20T09:00:00Z'},{id:'s2',at:'2026-12-17T22:30:00Z'},{id:'s3',at:'2026-12-14T08:00:00Z'}];
+ const notes=[{id:'n1',day:'2026-12-20'},{id:'n2',day:'2026-12-17'},{id:'n3',day:'2026-12-17'},{id:'n4',day:'2026-12-16'}];
+ assert.deepEqual(plain(feed.mix(saves,notes)).map(row=>row.id),['s1','n1','s2','n2','n3','n4','s3']);
+ assert.deepEqual(plain(feed.mix(saves,[])).map(row=>row.id),['s1','s2','s3']);
+ assert.deepEqual(plain(feed.mix([],notes)).map(row=>row.id),['n1','n2','n3','n4']);
+});
+
+test('the assistants are left out until ticked, and the choice is kept in the browser',()=>{
+ const script=read('home-feed.js');
+ assert.match(script,/const off=new Set\(\), agents=new Set\(\);/);
+ assert.match(script,/localStorage\.setItem\(KEPT,JSON\.stringify\(\[\.\.\.agents\]\)\)/);
 });

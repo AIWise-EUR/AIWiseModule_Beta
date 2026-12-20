@@ -30,7 +30,7 @@ publisher bot.
 
 - `sh checks/run-tests.sh` must pass.
 - Update the Status table and add a Log line in the record you worked from.
-  The Log in `docs/course-structure.md` is also what the Workspace home shows under
+  The Log in `docs/course-structure.md` is also what the Workspace home feed shows for
   Claude and Codex: write the line as `- **YYYY-MM-DD** (Claude) …` or `(Codex)`, and
   open with one or two plain sentences a team member can read.
 - SQL and Edge Function changes are applied by the owner in the Supabase dashboard.

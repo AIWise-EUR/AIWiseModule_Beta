@@ -846,5 +846,5 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - **2026-12-20** (Claude) Share course links opens in a popup, and no guide opens by
   itself on the home screen. No SQL. See [Workspace rebuild](workspace-rebuild.md).
 
-- **2026-12-20** (Claude) The home feed can be narrowed to one member, or to what Claude
-  or Codex changed in the Workspace. No SQL. See [Workspace rebuild](workspace-rebuild.md).
+- **2026-12-20** (Claude) A filter on the home feed leaves members out, or mixes in what
+  Claude or Codex changed in the Workspace. No SQL. See [Workspace rebuild](workspace-rebuild.md).

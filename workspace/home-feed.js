@@ -100,12 +100,16 @@
   const date=new Date(value+'T12:00:00Z');
   return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'short',...(value.slice(0,4)===day(now).slice(0,4)?{}:{year:'numeric'})}).format(date);
  }
- // The choices above the feed: the whole team, each member with a save in it, then the two assistants.
+ // The filter's choices: each member with a save in the feed, then the two assistants.
  function choices(list){
   const members=new Map();
   for(const entry of list) if(entry.actor && !members.has(entry.actor)) members.set(entry.actor,entry.by);
-  return [{id:'team',name:'Team'},...[...members].map(([id,name])=>({id:'member:'+id,name})).sort((a,b)=>a.name.localeCompare(b.name)),
-   ...AGENTS.map(name=>({id:'agent:'+name,name}))];
+  return {members:[...members].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name)),agents:[...AGENTS]};
+ }
+ // Saves and notes in one list, newest day first. A note carries a day and no time, so it follows that day's saves.
+ function mix(saves,notes){
+  const rows=[...saves.map((entry,i)=>({entry,on:day(new Date(entry.at)),rank:0,i})),...notes.map((entry,i)=>({entry,on:entry.day,rank:1,i}))];
+  return rows.sort((a,b)=>a.on<b.on?1:a.on>b.on?-1:a.rank-b.rank||a.i-b.i).map(row=>row.entry);
  }
  const registry=()=>window.AIWiseCourseRegistry;
  const courseOf=entry=>registry().previewCourse(entry.scope);
@@ -234,11 +238,15 @@
   return before;
  }
 
- const api={compare,when,requests,entries,notes,dayLabel,choices};
+ const api={compare,when,requests,entries,notes,dayLabel,choices,mix};
  if(!host) {window.AIWiseHomeFeed=Object.freeze(api);return;}
 
- const bar=document.getElementById('home-feed-who');
- let owner=null, list=[], view=[], shown=0, epoch=0, who='team', log=null;
+ // Which members are left out is for this visit; whether the assistants are mixed in is kept in this browser.
+ const filter=document.getElementById('home-feed-filter'), opener=filter?.querySelector('.feed-filter-open'), panel=filter?.querySelector('.feed-filter-panel');
+ const KEPT='aiwise_home_feed_agents_v1';
+ const off=new Set(), agents=new Set();
+ try {for(const name of JSON.parse(localStorage.getItem(KEPT)||'[]')) if(AGENTS.includes(name)) agents.add(name);} catch {}
+ let owner=null, list=[], view=[], shown=0, epoch=0, pass=0, log=null;
  const watch='IntersectionObserver' in window ? new IntersectionObserver(seen=>{
   for(const hit of seen) if(hit.isIntersecting) {
    watch.unobserve(hit.target);
@@ -282,40 +290,64 @@
    if(watch) watch.observe(next); else more();
   }
  }
- // The Log is read the first time an assistant is chosen, and again on each later visit to the home screen.
+ function fold(open){
+  if(!panel) return;
+  panel.hidden=!open;opener.setAttribute('aria-expanded',String(open));
+ }
+ // The filter is built when the saves are read; ticking a box only draws the feed again.
+ function build(){
+  if(!filter) return;
+  const {members,agents:names}=choices(list);
+  for(const id of [...off]) if(!members.some(member=>member.id===id)) off.delete(id);
+  panel.replaceChildren();
+  const group=(label,rows)=>{
+   if(!rows.length) return;
+   const box=document.createElement('div');box.setAttribute('role','group');box.setAttribute('aria-label',label);
+   for(const row of rows) {
+    const line=document.createElement('label'), tick=document.createElement('input');
+    tick.type='checkbox';tick.checked=row.on;tick.onchange=()=>{row.set(tick.checked);mark();show();};
+    line.append(tick,row.name);box.append(line);
+   }
+   panel.append(box);
+  };
+  group('Team members',members.map(member=>({name:member.name,on:!off.has(member.id),set:on=>{if(on)off.delete(member.id);else off.add(member.id);}})));
+  group('AI updates',names.map(name=>({name,on:agents.has(name),set:on=>{
+   if(on)agents.add(name);else agents.delete(name);
+   try {localStorage.setItem(KEPT,JSON.stringify([...agents]));} catch {}
+  }})));
+  filter.hidden=false;mark();
+ }
+ const mark=()=>opener?.classList.toggle('on',off.size>0 || agents.size>0);
+ if(filter) {
+  opener.onclick=()=>fold(panel.hidden);
+  document.addEventListener('click',event=>{if(!panel.hidden && !filter.contains(event.target)) fold(false);});
+  filter.addEventListener('keydown',event=>{if(event.key==='Escape' && !panel.hidden) {fold(false);opener.focus();}});
+ }
+ // The Log is read the first time an assistant is ticked, and again on each later visit to the home screen.
  const readLog=()=>log||(log=fetch(new URL('../docs/course-structure.md',document.baseURI),{cache:'no-cache'})
   .then(response=>{if(!response.ok)throw Error();return response.text();}).then(notes).catch(error=>{log=null;throw error;}));
  async function show(){
-  const mine=epoch, options=choices(list);
-  if(!options.some(option=>option.id===who)) who='team';
-  if(bar) {
-   bar.hidden=false;bar.replaceChildren();
-   for(const option of options) {
-    const button=document.createElement('button');
-    button.type='button';button.className='feed-who-choice';button.textContent=option.name;button.setAttribute('aria-pressed',String(option.id===who));
-    button.onclick=()=>{if(who!==option.id){who=option.id;show();}};
-    bar.append(button);
-   }
+  const mine=++pass, saves=list.filter(entry=>!off.has(entry.actor));
+  let added=[], failed=false;
+  if(agents.size) {
+   if(!log) say('Loading…');
+   try {added=(await readLog()).filter(note=>agents.has(note.by));} catch {failed=true;}
+   if(mine!==pass) return;
   }
-  shown=0;host.replaceChildren();
-  const cut=who.indexOf(':'), kind=cut<0?who:who.slice(0,cut), id=who.slice(cut+1), chosen=who;
-  if(kind==='agent') {
-   say('Loading…');
-   try {
-    const all=await readLog();
-    if(mine!==epoch || chosen!==who) return;
-    view=all.filter(note=>note.by===id);
-   } catch {if(mine===epoch && chosen===who) say('Updates could not be loaded.',show);return;}
-  } else view=kind==='member'?list.filter(entry=>entry.actor===id):list;
-  host.replaceChildren();
-  if(!view.length) {say(kind==='agent'?'No recorded updates yet.':'No saved changes yet.');return;}
-  more();
+  view=mix(saves,added);shown=0;host.replaceChildren();
+  if(!view.length && !failed) {say('No saved changes yet.');return;}
+  if(failed) {
+   say('The AI updates could not be loaded.',show);
+   host.firstChild.classList.add('feed-note-above');
+  }
+  if(view.length) more();
  }
  async function load(){
   const mine=++epoch;
-  if(!owner) {host.replaceChildren();if(bar)bar.hidden=true;return;}
+  if(!owner) {pass++;host.replaceChildren();if(filter){filter.hidden=true;fold(false);}return;}
   log=null;
   if(!list.length) say('Loading…');
+  let failed=false;
   try {
    await registry().ready;
    const client=await window.AIWiseBackend.getClient();
@@ -326,11 +358,12 @@
    if(pages.every(page=>page.status==='rejected')) throw Error();
    list=entries(pages.map((page,i)=>({request:asked[i],rows:page.status==='fulfilled'?page.value:[]})),people.status==='fulfilled'?people.value:[]);
   } catch {
-   // The team's saves could not be read; the assistants' notes do not depend on them.
    if(mine!==epoch) return;
-   list=[];
-   if(!who.startsWith('agent:')) {await show();if(mine===epoch) say('Team changes could not be loaded.',load);return;}
+   list=[];failed=true;
   }
+  build();
+  // The assistants' notes do not depend on the team's saves, so they still show when the saves could not be read.
+  if(failed && !agents.size) {pass++;say('Team changes could not be loaded.',load);return;}
   show();
  }
  // Read when the home screen is showing: on arrival, for another account, and again after a minute away.
@@ -339,7 +372,7 @@
  let loadedAt=0;
  function ensure(){
   const auth=window.AIWiseAuth.snapshot(), next=auth.status==='member' && auth.role!=='member'?auth.user?.id:null;
-  if(next!==owner) {owner=next;loadedAt=0;epoch++;list=[];who='team';host.replaceChildren();if(bar)bar.hidden=true;}
+  if(next!==owner) {owner=next;loadedAt=0;epoch++;pass++;list=[];off.clear();host.replaceChildren();if(filter){filter.hidden=true;fold(false);}}
   const area=(location.hash.slice(1)||'home').split('/')[0];
   if(!owner || home.hidden || !['home','updates'].includes(area) || Date.now()-loadedAt<60000) return;
   loadedAt=Date.now();load();

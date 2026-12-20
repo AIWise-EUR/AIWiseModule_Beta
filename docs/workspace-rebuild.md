@@ -796,11 +796,13 @@ nothing else beside the editor link and the share links.
   request, same day). Close, Escape or a click beside it closes it.
 - No guide opens by itself on the home screen (owner's request, same day). A first
   welcome waits for the next area the person opens; the other areas' guides are unchanged.
-- Above the feed, a row of choices: Team, each member with a save in the feed, Claude and
-  Codex (owner's request, same day). Claude and Codex show what each changed in the
-  Workspace, read from the Log in `docs/course-structure.md` the first time one is chosen:
-  the date, and the first one or two sentences of the line. These are text only, with no
-  link. Team stays the default, so the assistants' notes do not push the team's saves down.
+- Above the feed, a filter button opens a small popup of tick boxes (owner's request, same
+  day): each member with a save in the feed, ticked, then Claude and Codex, not ticked.
+  Unticking a member leaves their saves out for this visit. Ticking Claude or Codex mixes
+  in what that assistant changed in the Workspace, and that choice is kept in the browser.
+  The notes are read from the Log in `docs/course-structure.md` the first time one is
+  ticked: the date and the first one or two sentences of the line, text only, placed after
+  the saves of the same day.
 
 Checked: the repository tests, with new cases in `workspace/tests/home-feed.test.cjs`; the
 feed with sample saves against the real module pages in a browser, at desktop and phone

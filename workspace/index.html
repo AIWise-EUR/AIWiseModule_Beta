@@ -53,7 +53,7 @@
   <script src="setup-status.js?v=direct-review-1" defer></script>
   <script src="workspace.js?v=feed-1" defer></script>
   <script src="../lab/group-model.js?v=lab-9" defer></script>
-  <script src="home-feed.js?v=2" defer></script>
+  <script src="home-feed.js?v=3" defer></script>
   <script src="share-links.js?v=popup-1" defer></script>
 <link rel="stylesheet" href="controls.css?v=workspace-guides-v1">
 <link rel="stylesheet" href="my-page.css?v=history-2">
@@ -65,7 +65,7 @@
 <link rel="stylesheet" href="feedback-flow.css?v=feedback-flow-v1">
 <script src="page-feedback.js?v=feedback-flow-v1" defer></script>
   <link rel="stylesheet" href="dashboard.css?v=3">
-  <link rel="stylesheet" href="home-feed.css?v=3">
+  <link rel="stylesheet" href="home-feed.css?v=4">
   <link rel="stylesheet" href="entry-theme.css?v=1">
 </head>
 <body>
@@ -88,7 +88,10 @@
           <section class="share-links" aria-label="Published course share links"></section>
         </div>
       </dialog>
-      <div id="home-feed-who" class="feed-who" role="group" aria-label="Show changes by" hidden></div>
+      <div id="home-feed-filter" class="feed-filter" hidden>
+        <button class="feed-filter-open" type="button" aria-label="Filter" title="Filter" aria-expanded="false" aria-controls="home-feed-filter-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6 1.6v-8.2z"/></svg></button>
+        <div id="home-feed-filter-panel" class="feed-filter-panel" hidden></div>
+      </div>
       <div id="home-feed" aria-label="Changes saved by the team"></div>
       <!-- Courses still use their own map. Keep its source inert on the dashboard. -->
       <div hidden>
