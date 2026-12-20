@@ -73,13 +73,17 @@ module.exports=async function layoutRaces({browser,origin,ids,call,race,winner,s
      `window.AIWiseAuth={snapshot:()=>({status:'member',role:'member',user:{id:'${user}',displayName:'Tester'}}),subscribe(f){f(this.snapshot())}};`});
     if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
     if(u.pathname==='/workspace/supabase-connection.js')return r.fulfill({contentType:'application/javascript',body:
-     'const chain=d=>new Proxy({then:f=>Promise.resolve({data:d,error:null}).then(f)},{get:(o,k)=>k==="then"?o.then:()=>chain(d)});window.AIWiseBackend={getClient:async()=>({from:()=>chain([]),rpc:(name,args)=>Object.assign(testRPC(name,args.p||args.p_request),{abortSignal(){return this}})})};'});
+     'const chain=d=>new Proxy({then:f=>Promise.resolve({data:d,error:null}).then(f)},{get:(o,k)=>k==="then"?o.then:()=>chain(d)});window.AIWiseBackend={getClient:async()=>({from:t=>chain(t==="workspace_content_sources"?[{}]:[]),rpc:(name,args)=>Object.assign(testRPC(name,args?.p||args?.p_request),{abortSignal(){return this}})})};'});
     return r.continue();
    });
    const page=await context.newPage();
    page.setDefaultTimeout(10000);
    page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(origin+url);await wait(page);
+   await page.goto(origin+url);
+   try{await wait(page);}catch(e){
+    console.error('TEAM INIT',url,errors,await page.evaluate(()=>document.body.innerText.slice(0,350)));
+    throw e;
+   }
    return page;
   };
   return {errors,requests,profile,release(results){

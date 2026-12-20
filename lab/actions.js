@@ -45,7 +45,9 @@
   let snapshot = null, origin = new WeakMap(), panel = null, chip = null;
 
   const doc = () => state.model.node.ownerDocument;
-  const shape = node => node.tagName.toLowerCase() + (node.classList[0] ? '.' + node.classList[0] : '');
+  // The course summary shares card styling but has no layout reference.
+  // It is a fixed course slot, not a movable sibling of the description.
+  const shape = node => node.matches('[data-slot="course.summary"]') ? 'course.summary' : node.tagName.toLowerCase() + (node.classList[0] ? '.' + node.classList[0] : '');
   // The neighbours of the same shape, the node itself among them, without what was deleted.
   const alike = node => [...node.parentElement.children].filter(other => shape(other) === shape(node) && other.getAttribute('data-lab-off') !== 'deleted');
   // The repeated thing a part belongs to: the nearest element at or above it with a neighbour of its shape. A card among cards, a paragraph among paragraphs.

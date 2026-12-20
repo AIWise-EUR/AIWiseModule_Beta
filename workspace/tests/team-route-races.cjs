@@ -93,6 +93,7 @@ module.exports=async function teamRoutes({ids,call,race,winner,pairOfProfiles}){
    const started=gate.then(()=>race(pair.map((r,i)=>()=>call(ids[i],r,rpc,true))));
    gate=started.catch(()=>{});
    const results=await started;
+   if(results.every(x=>x.status==='rejected'))console.error('TEAM REJECT',ctx,JSON.stringify(pair[0].ops)?.slice(0,900));
    const win=winner(results,/Another version was saved/),lose=1-win;
    profiles.release(results);
    const other=pages[lose];
