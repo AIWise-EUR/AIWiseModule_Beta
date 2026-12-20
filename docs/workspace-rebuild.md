@@ -948,3 +948,8 @@ map forms have fixed structure, so both users change map labels. Verify
 the rejected local draft after reload, explicit retry, deduplication,
 author and payload, cross-load, local save where required and another reload.
 The two language workers share one serialized start barrier per pair.
+
+Log 2026-12-20 — Home generated invalid team moves between the editable
+card description and a fixed course summary. Distinguish those two shapes
+so a move cannot use the unaddressable course slot as its destination.
+The field form test waits for the team list to finish loading before typing.

@@ -45,8 +45,13 @@ function adapter(route){
  }
  async function submit(p,i){
   await p.click(open);
-  await p.fill(dialog+(page?' [data-name]':' input'),'Race '+i);
-  await p.click(dialog+(page?' [data-save]:enabled':' [data-share]:enabled'));
+  const name=dialog+(page?' [data-name]':' form:not([inert]) input');
+  const save=dialog+(page?' [data-save]:enabled':' form:not([inert]) [data-share]:enabled');
+  // Opening the list makes the form inert until the version read finishes.
+  await p.waitForSelector(save);
+  await p.fill(name,'Race '+i);
+  assert.equal(await p.inputValue(name),'Race '+i);
+  await p.click(save);
  }
  async function status(p,conflict){
   const message=conflict?'Another version was saved':page?'Page variation saved':'Saved as a new page variation';
@@ -84,6 +89,7 @@ module.exports=async function teamRoutes({ids,call,race,winner,pairOfProfiles}){
    const before=await load(0);
    await Promise.all(pages.map(ui.submit));
    for(let n=0;n<150&&requests.length<2;n++)await new Promise(r=>setTimeout(r,20));
+   if(requests.length!==2)console.error('TEAM STATUS',await Promise.all(pages.map(p=>p.locator('dialog[open]').allInnerTexts().then(a=>a.join(' ').slice(0,320)))));
    assert.equal(requests.length,2);
    const pair=ids.map((_,i)=>requests.find(x=>x.i===i).r);
    for(const r of pair){
