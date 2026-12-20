@@ -2,6 +2,7 @@
 # Local HTTP fixtures only. No user credentials or live team writes.
 set -eu
 cd "$(dirname "$0")/.."
+node workspace/tests/dashboard.browser.cjs
 node workspace/tests/editor-structure.browser.cjs
 node workspace/tests/editor-random.browser.cjs
 failed=""
@@ -13,4 +14,4 @@ if [ -n "$failed" ]; then
   echo "Failed Editor checks:$failed" >&2
   exit 1
 fi
-echo "All nine Editor browser checks passed."
+echo "All ten Editor browser checks passed."

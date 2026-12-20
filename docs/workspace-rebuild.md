@@ -12,7 +12,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
-| Workspace home | Dashboard replaces the campus on the administrator home. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
+| Workspace home | Daily AI update lists and all-member filtering. Account opens directly while My page is paused. Course Profiler hidden from home and navigation. Course maps and reviewer access remain separate. |
 | [Drag and resize boxes](#drag-and-resize-boxes) | Deferred for the next update. No implementation started. |
 | Editor release checks | Two-member page saves across all Editor routes and concurrent wording writes, two-browser handoff, random structure checks across all routes, C2 card histories, two shuffled rewrites per field across all routes and six interaction suites on CI branches and development. See [Editor release checks](#editor-release-checks). |
 | Editor popup | Formatted paragraphs in one field, explicit team Save, local recovery status, Cancel and close confirmation |
@@ -1005,3 +1005,9 @@ Log 2026-12-20 — Integrated the Editor checks and fixes with the latest
 Workspace home feed and sharing changes. The release candidate includes
 both changes to the Editor entry point. Run the repository and Editor
 workflows on the candidate before advancing development. No SQL changes.
+
+Log 2026-12-20 — Home groups selected Claude and Codex log entries before
+pagination. The filter combines the active directory and saved contributors.
+All selects or clears members and assistants. AI preferences remain local.
+My page no longer mounts on Workspace or Course Profiler. Stored notes are
+untouched. Run the dashboard browser check as part of the Editor suite.

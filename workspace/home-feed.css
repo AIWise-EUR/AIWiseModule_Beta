@@ -42,3 +42,17 @@ a.feed-entry:hover,a.feed-entry:focus-visible {box-shadow:0 14px 40px #44346220,
 .feed-source {position:fixed;left:-9999px;top:0;width:1200px;height:800px;border:0;visibility:hidden;pointer-events:none}
 @media(max-width:560px) {.feed-meta time {margin-left:0;width:100%}}
 @media(prefers-reduced-motion:no-preference) {.feed-entry {transition:box-shadow .15s}}
+
+/* One list per day, separate from the clickable wording previews. */
+.feed-entry.feed-ai {background:#f0edfc;color:#393354;box-shadow:inset 0 0 0 1px #7560b326,0 5px 16px #3e305008}
+.feed-ai .feed-meta {color:#655983;align-items:center}
+.feed-ai .feed-meta strong {color:#594294}
+.feed-ai ul {list-style:disc;margin:0;padding:0 2px 0 21px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.feed-ai li::marker {color:#927acb}
+.feed-ai li+li {margin-top:10px}
+.feed-ai li strong {color:#594294;font-weight:600;margin-right:4px}
+.feed-filter-panel>label {font-weight:650;border-bottom:1px solid #221f331f;margin-bottom:5px}
+.feed-filter-panel [aria-label="AI updates"] {color:#594294}
+.feed-filter-panel [aria-label="AI updates"] label {background:#f0edfc;color:inherit}
+.feed-filter-panel [aria-label="AI updates"] label:hover {background:#e5dffa}
+.feed-filter-panel [aria-label="AI updates"] input {accent-color:#624aa1}
