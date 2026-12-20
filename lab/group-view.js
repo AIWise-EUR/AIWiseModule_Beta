@@ -1156,7 +1156,7 @@
      slides to where it now belongs, and the glass changes size under them, all over
      the same time and with the same easing. Nothing moves where the system asks for
      less motion. */
-  const TURN = pad ? {duration: 210, easing: 'cubic-bezier(.25,0,.2,1)'} : {duration: 380, easing: 'cubic-bezier(.3,.7,.1,1)'}, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TURN = pad ? {duration: 360, easing: 'cubic-bezier(.32,0,.18,1)'} : {duration: 380, easing: 'cubic-bezier(.3,.7,.1,1)'}, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sideways = (x, y) => {
     x = Math.max(0, Math.min(x, innerWidth)); y = Math.max(0, Math.min(y, innerHeight));
     return Math.min(x, innerWidth - x) < Math.min(y, innerHeight - y) + (upright ? 24 : -24);
@@ -1167,13 +1167,12 @@
     const pane = size?.at || dock.getBoundingClientRect(), page = frame.getBoundingClientRect();
     return {left: pane.left - page.left, right: pane.right - page.left, top: pane.top - page.top, bottom: pane.bottom - page.top, upright};
   }
-  let pinned=false, previous=null;
+  let pinned=false;
   function attach(on) {
     if (!pad || pinned===on) return;
-    if (on && !upright) previous=docking;
     pinned=on;
     pad.joined(on);
-    docking=on?null:previous;
+    docking=null;
   }
   function togglePin(){
     const from=dock.getBoundingClientRect();
@@ -1182,7 +1181,7 @@
     if(!calm() && !stand){
       slide?.cancel();
       slide=dock.animate([{transform:'translate('+(from.left-size.at.left)+'px,'+(from.top-size.at.top)+'px)'},{transform:'none'}],
-        {duration:260,easing:pinned?TURN.easing:'cubic-bezier(0,0,.3,1)'});
+        {duration:460,easing:TURN.easing});
     }
   }
   function moor() {
@@ -1208,8 +1207,9 @@
     size = {width, height, at: {left, top: down, right: left + width, bottom: down + height, upright}};
     place(); emit('dock');
     if (grew) {
-      slide = dock.animate([{transform: 'translate(' + (was.left - left) + 'px,' + (was.top - down) + 'px)'}, {transform: 'none'}], TURN);
-      glass = dock.animate([{width: glassWas[0] + 'px', height: glassWas[1] + 'px'}, {width: width + 'px', height: height + 'px'}], {...TURN, pseudoElement: '::before'});
+      const centeredResize=pad && !upright && !hold && Math.abs(was.top-down)<1;
+      if(!centeredResize)slide = dock.animate([{transform: 'translate(' + (was.left - left) + 'px,' + (was.top - down) + 'px)'}, {transform: 'none'}], TURN);
+      glass = dock.animate([{left:(centeredResize?(width-glassWas[0])/2:0)+'px',width: glassWas[0] + 'px', height: glassWas[1] + 'px'}, {left:'0px',width: width + 'px', height: height + 'px'}], {...TURN, pseudoElement: '::before'});
     }
   }
   /* Put away (owner: like the mini player of a phone that slips off the side of the
@@ -1229,7 +1229,7 @@
     tab.dataset.side = side; tab.hidden = false;
     tab.style.top = Math.max(8, Math.min(size.at.top + 16, innerHeight - tab.offsetHeight - 8)) + 'px';
     if (focused) tab.focus({preventScroll: true});
-    if (!calm()) dock.animate([{visibility: 'visible', opacity: 1, transform: 'translateX(' + (from - size.at.left) + 'px)'}, {visibility: 'visible', opacity: 0, transform: 'translateX(' + beyond(side) + 'px)'}], {duration: 300, easing: 'cubic-bezier(.4,0,.9,.5)'});
+    if (!calm()) dock.animate([{visibility: 'visible', opacity: 1, transform: 'translateX(' + (from - size.at.left) + 'px)'}, {visibility: 'visible', opacity: 0, transform: 'translateX(' + beyond(side) + 'px)'}], {duration: pad?360:300, easing: 'cubic-bezier(.4,0,.9,.5)'});
     place(); emit('dock');
   }
   function untuck() {
@@ -1254,11 +1254,12 @@
     if (!floating() || !size || away) return;
     const was = dock.getBoundingClientRect(), [dx, dy] = handle(), x = size.at.left + dx, y = size.at.top + dy, top = roof();
     if (pad && !upright && y-top<=innerHeight-y) { attach(true); moor(); }
+    else if (pad && !upright) { docking=null; moor(); }
     else if (upright) settle(x > innerWidth / 2 ? innerWidth - size.width - GAP : GAP, size.at.top);
     else settle(size.at.left, y - top > innerHeight - y ? innerHeight - size.height - GAP : top + GAP);
     if (atOnce || calm() || (Math.abs(was.left - size.at.left) < 1 && Math.abs(was.top - size.at.top) < 1)) return;
     slide?.cancel();
-    slide = dock.animate([{transform: 'translate(' + (was.left - size.at.left) + 'px,' + (was.top - size.at.top) + 'px)'}, {transform: 'none'}], {duration: pad?190:320, easing: TURN.easing});
+    slide = dock.animate([{transform: 'translate(' + (was.left - size.at.left) + 'px,' + (was.top - size.at.top) + 'px)'}, {transform: 'none'}], {duration: pad?360:320, easing: TURN.easing});
   }
   // The pane lies flat or stands upright. Each control is measured before and after, against the pane, and slides the difference.
   function turn(stand, put) {
@@ -1308,6 +1309,11 @@
     dock.addEventListener('dblclick', event => { if (document.elementFromPoint(event.clientX, event.clientY) === grip) { if(pad)return togglePin(); aim = null; turn(false, () => { docking = null; moor(); }); } });
     grip.addEventListener('keydown', event => {
       if(pad && ['Enter',' '].includes(event.key)){event.preventDefault();togglePin();return}
+      if(pad && pinned && (event.key==='ArrowUp'||event.key==='ArrowDown')){
+        event.preventDefault();
+        if(event.key==='ArrowDown')togglePin();
+        return;
+      }
       if(pad && event.key.startsWith('Arrow') && pinned)attach(false);
       const step = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key];
       if (!step || !floating()) return;
@@ -1317,6 +1323,7 @@
       if (step[upright ? 0 : 1]) {
         const far = upright ? (now[0] > innerWidth / 2 ? 1 : -1) : (now[1] - roof() > innerHeight - now[1] ? 1 : -1), push = Math.sign(step[upright ? 0 : 1]);
         aim = null;
+        if (pad && !upright) { if(push<0)togglePin(); else rest(); return; }
         if (push !== far) { const was = dock.getBoundingClientRect(); if (upright) settle(far > 0 ? GAP : innerWidth - size.width - GAP, size.at.top); else settle(size.at.left, far > 0 ? roof() + GAP : innerHeight - size.height - GAP); if (!calm()) { slide?.cancel(); slide = dock.animate([{transform: 'translate(' + (was.left - size.at.left) + 'px,' + (was.top - size.at.top) + 'px)'}, {transform: 'none'}], TURN); } }
         else if (upright && tab) tuck(far > 0 ? 'right' : 'left');
         return;

@@ -81,5 +81,11 @@ body[data-mode=edit] #lab-dock.pad:not(.is-upright):has(#block-key:not([hidden])
 #lab-dock.pad .lab-course-controls label:after{content:"";position:absolute;right:10px;width:5px;height:5px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);pointer-events:none}
 #lab-dock.pad #lab-course-trigger{padding-right:21px}
 @media(prefers-reduced-motion:no-preference){
-  #lab-dock.pad::before{transition:box-shadow .18s ease-out,background-color .18s ease-out}
+  #lab-dock.pad::before{transition:box-shadow .32s ease-out,background-color .32s ease-out}
 }
+
+/* Grow around the reading row. Keep side rails in their original order. */
+body[data-mode=edit] #lab-dock.pad:not(.is-upright) #edit-options{display:contents}
+#lab-dock.pad:not(.is-upright) #edit-options .pad-leading{order:-1}
+#lab-dock.pad:not(.is-upright) .lab-bar:has(#lab-mode){margin-inline-start:var(--lead,0px)}
+#lab-dock.pad:not(.is-upright)>.pad-strip{padding-inline-end:calc(3px + var(--tail,0px))}

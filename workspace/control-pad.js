@@ -66,6 +66,8 @@
     const refreshGap=()=>{if(dock.classList.contains('attached'))reflow()};
     const headerSize=new ResizeObserver(refreshGap);
     for(const node of q('#editor-tools').children)headerSize.observe(node);
+    const contents=new ResizeObserver(()=>{if(!dock.classList.contains('is-upright'))reflow()});
+    for(const node of [q('.lab-bar'),q('.lab-tools'),q('#block-key')])contents.observe(node);
     q('#editor-tools').addEventListener('scroll',refreshGap);
     q('#lab-mode').title='Switch between reading and editing';
     strip.className='pad-strip';
@@ -183,12 +185,35 @@
     pin.setAttribute('aria-label',pin.title);
     for(const pop of document.querySelectorAll('.pad-menu:popover-open'))pop.hidePopover();
   }
-  // Reserve the origin of a full editing row even while reading. Only the
-  // right edge grows. Never ask the header's flex items to make room.
+  // Keep the reading controls stationary. Balance the extra tools around them,
+  // leaving overflow inside the strip when the header is too narrow.
+  function balance(limit){
+    const gap=parseFloat(getComputedStyle(strip).columnGap);
+    const span=node=>node.offsetWidth ? node.offsetWidth+gap : 0;
+    const history=span(q('.lab-history'));
+    const bar=q('.lab-bar');
+    const core=bar.offsetWidth-history+span(pin)+
+      2*(parseFloat(getComputedStyle(dock).paddingLeft)+parseFloat(getComputedStyle(strip).paddingLeft));
+    const room=Math.max(0,(limit-core)/2);
+    const choices=[versions,q('#show-edits'),more];
+    const total=history+span(q('.lab-tools'))+span(q('#block-key'))+choices.reduce((n,b)=>n+span(b),0);
+    let before=0;
+    for(const b of choices){
+      const width=span(b);
+      const leading=width>0 && before+width<=room && before+width/2<=total/2;
+      b.classList.toggle('pad-leading',leading);
+      if(leading)before+=width;
+    }
+    const after=total-before;
+    const side=Math.min(room,Math.max(before,after));
+    bar.style.setProperty('--lead',Math.max(0,side-before)+'px');
+    strip.style.setProperty('--tail',Math.max(0,side-after)+'px');
+  }
   function anchor(pinned,upright,docking){
     const start=Math.ceil(q('#recovery-menu-open').getBoundingClientRect().right)+10;
     const end=Math.floor(q('#status-open').getBoundingClientRect().left)-10;
-    const inline=pinned && !header.classList.contains('folded') && end-start>=360;
+    const available=Math.min(innerWidth-2*start,2*end-innerWidth);
+    const inline=pinned && !header.classList.contains('folded') && available>=360;
     header.classList.toggle('pad-inline',inline);
     dock.classList.toggle('in-gap',inline);
     if(upright){
@@ -199,13 +224,10 @@
       return null;
     }
     dock.style.removeProperty('max-height');
-    const right=inline?end:innerWidth-8;
-    const base=inline?start:8;
-    const preferred=1000;
-    const origin=base+Math.max(0,Math.round((right-base-preferred)/2));
-    const left=!pinned && docking?.left!==undefined
-      ? Math.max(8,Math.min(docking.left,Math.max(8,right-360))) : origin;
-    dock.style.maxWidth=Math.max(0,right-left)+'px';
+    const limit=Math.max(0,inline?available:innerWidth-16);
+    dock.style.maxWidth=limit+'px';
+    balance(limit);
+    const left=(!pinned && docking?.left!==undefined) ? docking.left : (innerWidth-dock.offsetWidth)/2;
     if(!pinned)return {left};
     const r=header.getBoundingClientRect();
     return {left,top:inline?r.top+(r.height-dock.offsetHeight)/2:r.bottom};

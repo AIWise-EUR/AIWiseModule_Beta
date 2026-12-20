@@ -72,6 +72,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
        status:rect('#status-open'),refresh:rect('#wording-reload'),review:rect('#review-link'),header:rect('header')};
    });
  };
+ const centered=({pad})=>assert.ok(Math.abs(pad.x+pad.width/2-page.viewportSize().width/2)<=1,JSON.stringify(pad));
  const fixedMode=async()=>{
    await page.click('#lab-mode');
    const read=await geometry();
@@ -80,10 +81,11 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
    const edit=await geometry();
    assert.equal(await page.getAttribute('#lab-mode','aria-checked'),'true');
    assert.equal(await dock.locator('.lab-hint').count(),0);
-   assert.ok(edit.pad.width>read.pad.width,'Edit controls expand to the right');
+   assert.ok(edit.pad.width>read.pad.width,'Edit controls expand around the reading row');
+   centered(read);centered(edit);
    for(const axis of ['x','y'])assert.ok(Math.abs(read.mode[axis]-edit.mode[axis])<=1,JSON.stringify({read,edit}));
    await frame(page).click('.fn-card-title');
-   const selected=await geometry();
+   const selected=await geometry();centered(selected);
    assert.ok(Math.abs(read.mode.x-selected.mode.x)<=1,'Selection must preserve Edit mode');
  };
  const aligned=async vertical=>{
@@ -127,7 +129,12 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.click('#pad-pin');
  await page.waitForSelector('#lab-dock:not(.attached)');
  await settled();
+ centered(await geometry());
  await page.emulateMedia({reducedMotion:'reduce'});
+ const handle=await page.locator('#lab-grip').boundingBox();
+ await page.mouse.move(handle.x+handle.width/2,handle.y+6);
+ await page.mouse.down();await page.mouse.move(550,920,{steps:6});await page.mouse.up();
+ centered(await geometry());
  for(const x of [120, page.viewportSize().width-120]){
    const grip=await page.locator('#lab-grip').boundingBox();
    await page.mouse.move(grip.x+grip.width/2,grip.y+6);
@@ -141,6 +148,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  await page.click('#pad-pin');
  await page.setViewportSize({width:390,height:800});
  await aligned(false);
+ centered(await geometry());
  assert.ok(await dock.evaluate(el=>el.offsetWidth<=innerWidth));
  await page.setViewportSize({width:1440,height:1000});
  await settled();
