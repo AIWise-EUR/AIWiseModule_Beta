@@ -1,5 +1,5 @@
-/* Keep the editor palette local to the entry screens. */
-body:has(#home:not([hidden])), body:has(#room:not([hidden]) :is(.workspace-access,.beta-welcome)) {
+/* The home palette; every Workspace page uses it (owner, 2026-12-21). */
+body:has(:is(#home,#room):not([hidden])) {
   --paper:#f1eff8; --paper-2:#e9e6f3; --card:#fff; --ink:#221f33; --ink-2:#38334c;
   --ink-3:#565069; --line:#221f3317; --line-2:#221f3310; --signal:#59498c;
   --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;
@@ -14,7 +14,6 @@ body:has(#home:not([hidden])) .sidebar-rail {background:#ffffff65;border:0;backd
 #home h2 {margin:0;font-size:19px;line-height:1.25;font-weight:650;letter-spacing:-.035em}
 #home .home-heading {flex-direction:row;align-items:center;gap:14px;background:none;border:0;padding:0;margin:0 0 26px;box-shadow:none}
 #home-title {display:flex;align-items:center;gap:11px;font-size:21px;letter-spacing:-.04em;margin:0 auto 0 0}
-#home-title svg {width:33px;color:#7864ba;flex:none}
 #home-greeting {font-size:14px;color:var(--ink-3);overflow-wrap:anywhere;max-width:40%}
 #home .aw-guide-trigger {align-self:center;background:var(--glass);border:0;color:var(--ink)}
 .dash-icon {flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

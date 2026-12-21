@@ -48,6 +48,10 @@ test('the home screen carries the editor link, share links and the feed, and the
  const html=read('index.html'), home=html.slice(html.indexOf('<section id="home"'),html.indexOf('<section id="room"'));
  for(const part of ['class="home-open" href="editor.html?mode=edit"','id="home-feed-filter"','class="feed-filter-panel"','data-share-open','<dialog id="share-dialog"','class="share-links"','id="home-feed"']) assert.ok(home.includes(part),part);
  for(const gone of ['dash-hero','dash-tools','dash-activity','dash-share','home-greeting','editor-art.svg']) assert.ok(!home.includes(gone),gone);
+ const heading=home.slice(home.indexOf('<header class="home-heading">'),home.indexOf('</header>'));
+ assert.ok(heading.includes('data-share-open')&&heading.indexOf('data-share-open')<heading.indexOf('class="home-open"'),'Share course links sits in the heading, before Open editor');
+ assert.ok(heading.includes('<h1 id="home-title">AI-Wise Workspace</h1>'),'the home title is text only');
+ assert.ok(html.includes('href="room-theme.css?v=1"')&&read('dashboard.css').includes('body:has(:is(#home,#room):not([hidden]))'),'every Workspace page uses the home palette');
  assert.ok(html.indexOf('lab/group-model.js')<html.indexOf('home-feed.js'),'the page model loads before the feed');
  const sidebar=read('sidebar.js');
  assert.ok(sidebar.includes('#history/all" data-area="history"') && sidebar.includes('#beta/current?publish=1"'));

@@ -797,6 +797,14 @@ nothing else beside the editor link and the share links.
 
 - Share course links opens a popup over the page instead of unfolding below (owner's
   request, same day). Close, Escape or a click beside it closes it.
+- Share course links is a button to the left of Open editor (owner's request, 2026-12-21);
+  the full-width bar is gone. On a narrow screen the two buttons wrap under the title.
+- The home title is text only; the mark beside it is gone (owner's request, 2026-12-21).
+- The other Workspace pages use the home screen's look (owner's request, 2026-12-21): the
+  home palette in `workspace/dashboard.css` now applies whenever `#home` or `#room` is shown,
+  and `workspace/room-theme.css` gives panels, buttons, fields and labels the same shapes.
+  Team management and Setup status sit in a 760px column like the feed. Layout rules stay in
+  each page's own stylesheet; no script changed.
 - No guide opens by itself on the home screen (owner's request, same day). A first
   welcome waits for the next area the person opens; the other areas' guides are unchanged.
 - Above the feed, a filter button opens a small popup of tick boxes (owner's request, same

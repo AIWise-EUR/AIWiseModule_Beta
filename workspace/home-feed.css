@@ -2,8 +2,9 @@
 #home {max-width:760px}
 #home .home-open {display:inline-flex;align-items:center;padding:12px 22px;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;font-weight:550}
 #home .aw-guide-trigger {display:none}
-.home-share {display:block;width:100%;margin:0 0 20px;padding:18px 26px;border:0;border-radius:23px;background:var(--glass);box-shadow:var(--lift);
-  color:var(--ink);font:500 14px/1.4 var(--font-body);text-align:left;cursor:pointer}
+#home .home-heading {flex-wrap:wrap}
+.home-share {display:inline-flex;align-items:center;padding:12px 22px;border:0;border-radius:99px;background:var(--glass);box-shadow:var(--lift);
+  color:var(--ink);font:500 14px/1.55 var(--font-body);cursor:pointer}
 .home-share:hover {background:#efebfa}
 .share-dialog {width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:0;border:0;border-radius:26px;overflow:auto;color:var(--ink);
   background:rgba(255,255,255,.72);box-shadow:0 24px 70px #2a1f4d38,inset 0 0 0 1px #ffffffa6;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px)}

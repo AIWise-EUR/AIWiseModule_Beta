@@ -1,0 +1,19 @@
+/* The other Workspace pages take the home screen's look (owner, 2026-12-21): the same
+   background, type, glass panels and pill buttons. The palette is set in dashboard.css;
+   each page's layout stays in its own file. */
+#room .room-heading h1 {font-size:21px;font-weight:650;letter-spacing:-.04em}
+#room {--font-mono:var(--font-body)}
+#room :is(pre,code,kbd,samp) {--font-mono:'JetBrains Mono',ui-monospace,monospace}
+#room .room-lead {font-size:14px;line-height:1.5}
+#room :is(.section-label,.setup-group h2) {font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink-3)}
+#room :is(.card,.team-panel,.setup-bar,.setup-group ul) {border:0;border-radius:23px;background:var(--glass);box-shadow:var(--lift)}
+#room .card.link:hover {transform:none;background:#fff;box-shadow:var(--lift)}
+#room .button {padding:8px 18px;border:0;border-radius:99px;background:#efebfa;color:var(--ink);font-weight:550}
+#room .button:hover {background:#e4ddf6}
+#room .button.primary {background:var(--ink);color:#fff}
+#room .button.primary:hover {background:var(--ink-2)}
+#room :is(input:not([type="checkbox"],[type="radio"]),select,textarea) {border:1px solid var(--line);border-radius:14px;background:#fff}
+#room .badge {padding:3px 10px;border-radius:99px;background:var(--paper-2);color:var(--ink-2);font-size:12px}
+#room .help-toggle {border:0;background:var(--glass);box-shadow:var(--lift);font-family:var(--font-body)}
+.team-dialog {border:0;border-radius:26px;box-shadow:0 24px 70px #2a1f4d38}
+#room:has(.setup-bar,.team-panel) {max-width:760px;margin-inline:auto}

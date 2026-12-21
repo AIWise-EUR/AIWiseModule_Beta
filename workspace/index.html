@@ -62,9 +62,10 @@
 <script src="tutorials.js?v=daily-1" defer></script>
 <link rel="stylesheet" href="feedback-flow.css?v=feedback-flow-v1">
 <script src="page-feedback.js?v=feedback-flow-v1" defer></script>
-  <link rel="stylesheet" href="dashboard.css?v=3">
-  <link rel="stylesheet" href="home-feed.css?v=daily-1">
+  <link rel="stylesheet" href="dashboard.css?v=4">
+  <link rel="stylesheet" href="home-feed.css?v=header-1">
   <link rel="stylesheet" href="entry-theme.css?v=1">
+  <link rel="stylesheet" href="room-theme.css?v=1">
 </head>
 <body>
   <a class="skip" href="#main">Skip to workspace</a>
@@ -76,13 +77,13 @@
     </aside>
     <section id="home" aria-labelledby="home-title">
       <header class="home-heading" style="flex-wrap:wrap">
-        <h1 id="home-title"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 17C-4 17 2-4 13 4q5 4 5 13M19 18C19-4 40 2 32 13q-4 5-13 5M18 19c22 0 16 21 5 13q-5-4-5-13M17 18C17 40-4 34 4 23q4-5 13-5" fill="currentColor"/></svg>AI-Wise Workspace</h1>
+        <h1 id="home-title">AI-Wise Workspace</h1>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <a href="practice.html" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-size:14px">Practice Mode ↗</a>
+          <button class="home-share" type="button" data-share-open aria-haspopup="dialog">Share course links</button>
           <a class="home-open" href="editor.html?mode=edit">Open editor</a>
         </div>
       </header>
-      <button class="home-share" type="button" data-share-open aria-haspopup="dialog">Share course links</button>
       <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-dialog-title">
         <div class="share-dialog-body">
           <header><h2 id="share-dialog-title">Share course links</h2><button class="button" type="button" data-share-close>Close</button></header>
