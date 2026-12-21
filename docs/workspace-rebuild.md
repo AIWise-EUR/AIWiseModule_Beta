@@ -9,6 +9,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 
 | Step | State |
 | --- | --- |
+| Practice Mode | Standalone sample in a separate tab. Team saves and final review are simulated in memory. |
 | Control pad | One screen-centered row aligned with the header controls or at the bottom, one column at either side. Versions opens wording or layout. |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
@@ -1038,3 +1039,10 @@ Log 2026-12-20 — Measure the space between Tools and save status. Keep the lef
 Log 2026-12-21 — Center the pad using its measured width and the smaller half of the header gap. Balance tools around Edit mode and lengthen motion while respecting reduced motion.
 
 Log 2026-12-21 — Align 32px controls within the 44px desktop header. Check equal margins and grip clearance in reading, editing and selection states.
+
+Log 2026-12-21 — Practice Mode shares the lab model, actions, history and pad.
+Only practice.html loads the sample adapter. It ignores course and draft URLs,
+renders a scriptless sandboxed sample, and denies connections with CSP.
+Keep the practice script list free of authentication, locks, recovery and publishing.
+The Chromium fixture checks requests and browser storage in a disposable context.
+Practice data lasts until reset, reload or exit. No database setup is needed.

@@ -1,0 +1,21 @@
+.workspace-recovery{background:#fff1bf;color:#60470e}
+#editor-tools #recovery-menu-open{color:inherit;margin:0 6px}
+#editor-tools #status-open{min-width:0;max-width:155px;font-size:12px;color:inherit}
+#editor-tools #status-open::before{display:none}
+#editor-tools #save,#practice-dialog .primary{background:#242137;color:white}
+#practice-dialog{color:#242137;background:#f8f7fc;border:0;border-radius:24px;width:min(440px,92vw);max-height:80dvh;padding:26px;box-shadow:0 20px 80px #201a3e30;overflow-wrap:anywhere}
+#practice-dialog::backdrop{background:#10162d55}
+#practice-dialog h2{margin:10px 0;font-size:23px}
+#practice-dialog small{background:#fff1bf;color:#60470e;padding:4px 9px;border-radius:8px;font-weight:650}
+#practice-dialog p{font-size:14px;color:#555369;line-height:1.5;white-space:pre-line}
+#practice-dialog button{cursor:pointer;font:inherit;padding:10px 14px;border:0;border-radius:16px;background:white;color:inherit}
+#dismiss{float:right}
+#entries{display:grid;gap:8px}
+#entries p{margin:0;background:white;padding:12px;border-radius:14px}
+@media(max-width:700px){
+ #editor-tools{gap:4px}
+ #editor-tools #status-open{display:none}
+ #editor-tools #save{margin-left:auto}
+ #editor-tools button{font-size:12px;padding:4px 6px}
+ #editor-tools #recovery-menu-open{font-size:12px;white-space:normal;max-width:60px}
+}

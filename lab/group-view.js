@@ -15,7 +15,9 @@
   const G = window.AIWiseLabGroups, $ = selector => document.querySelector(selector);
   const frame = $('#lab-frame'), tools = $('.lab-tools'), status = $('.lab-status'), courseSelect = $('#lab-course'), modeSwitch = $('#lab-mode');
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const params = new URL(location.href).searchParams;
+  // Only the stand-alone practice document supplies this local page adapter.
+  const practice = document.querySelector('#practice-sample') ? window.AIWisePractice : null;
+  const params = practice ? new URLSearchParams('mode=edit&page=c2') : new URL(location.href).searchParams;
   // An address written for the earlier two-group view still opens: it lands on that group with edit mode on.
   const pilot = G.PILOTS[params.get('pilot')] || null;
   const state = {chapter: G.PAGES[params.get('page')] ? params.get('page') : pilot ? pilot.chapter : 'c1', course: params.get('course') || '',
@@ -127,6 +129,7 @@
     // The page fades out while another is read, and in again when it is ready (group-view.css).
     frame.setAttribute('data-loading', '');
     say('Loading the module page…'); render(); emit('loading');
+    if (practice) { frame.srcdoc = practice.source; return; }
     frame.src = '../common/' + G.PAGES[state.chapter].file + '?course=' + encodeURIComponent(courseId(course())) + '&fixed=1&lang=' + state.language;
   }
   // Goes to a place: a page, a section on it, or one part. Another page is loaded first and the place is reached when it is ready.
@@ -165,12 +168,12 @@
   async function analyse() {
     const chapter = state.chapter, win = frame.contentWindow, live = frame.contentDocument;
     try {
-      if (!win.AIWiseCommonContent) throw Error('The module page did not load its catalogue.');
+      if (!practice && !win.AIWiseCommonContent) throw Error('The module page did not load its catalogue.');
       await Promise.allSettled([win.AIWiseCommonReady, win.AIWiseCourseReady]);
       if (live.getElementById('aiwise-course-unavailable')) throw Error('The module page could not load this course.');
       await new Promise(resolve => setTimeout(resolve, 150));
       // The catalogue tidies text nodes, so it runs on a copy and never on the shown page.
-      const copy = live.cloneNode(true), blocks = win.AIWiseCommonContent.catalog(copy, chapter);
+      const copy = live.cloneNode(true), blocks = practice ? practice.catalog(copy) : win.AIWiseCommonContent.catalog(copy, chapter);
       const model = G.page(copy, blocks, chapter), recorded = state.schema[chapter].slots;
       const differs = model.blockPaths.filter(path => { const block = blocks.find(b => b.path === path); return JSON.stringify(Object.keys(block.fields)) !== JSON.stringify(Object.keys(recorded[path] || {})); });
       const swap = node => locate(live, position(node));
@@ -1001,7 +1004,7 @@
       + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
-      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (window.AIWisePopup ? ' Text types and styles stay in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Text variations to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
+      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (practice ? ' Practice only. Changes disappear when you leave.' : window.AIWisePopup ? ' Text types and styles stay in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Text variations to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
     box.querySelectorAll('[data-paragraph]').forEach(field => window.AIWiseParagraph.mount(field, items()[field.dataset.item]));
     box.querySelectorAll('textarea').forEach(field => {
@@ -1371,6 +1374,7 @@
     let where;
     try { where = frame.contentWindow.location; if (!frame.contentDocument?.body?.childElementCount) return; }
     catch { state.model = null; say('The frame left the module pages. Open the Map to choose a page.', true); render(); emit('page'); return; }
+    if (practice) { if (where.href === 'about:srcdoc') analyse(); return; }
     const file = where.pathname.split('/').pop(), chapter = Object.keys(G.PAGES).find(id => G.PAGES[id].file === file), query = new URLSearchParams(where.search);
     if (!chapter) { state.model = null; say('This page is outside Home and C1 to C3. Open the Map to choose a page.', true); render(); emit('page'); return; }
     const pinned = query.get('fixed') === '1' && query.get('lang') === state.language && query.get('course') === courseId(course());
@@ -1435,7 +1439,9 @@
       window.AIWiseLab.options?.restore(saved.options);
     }
   };
-  Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]).then(async ([registry, schema]) => {
+  const inputs = practice ? Promise.resolve(practice.inputs)
+    : Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]);
+  inputs.then(async ([registry, schema]) => {
     state.registry = registry; state.schema = schema;
     if (window.AIWiseWorkspaceRecovery && document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
     await window.AIWiseWorkspaceRecovery?.start(window.AIWiseLab);

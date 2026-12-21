@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Practice Mode · AI-Wise Workspace</title>
+<link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
+<link rel="stylesheet" href="recovery-session.css?v=recovery-2">
+<link rel="stylesheet" href="editor-shell.css?v=compact-home-1">
+<link rel="stylesheet" href="version-cards.css?v=direct-2">
+<link rel="stylesheet" href="control-pad.css?v=4">
+<link rel="stylesheet" href="practice.css">
+</head>
+<body data-mode="edit">
+<header class="lab-banner workspace-recovery">
+ <div id="editor-tools">
+  <strong id="recovery-menu-open">Practice Mode</strong>
+  <span id="status-open" role="status">Sample only</span>
+  <button id="save">Team save</button><button id="review">Final review</button>
+  <button id="reset">Reset</button><button id="exit">Exit</button>
+ </div>
+</header>
+<div class="lab-dock" id="lab-dock">
+<button type="button" id="lab-grip" class="lab-grip" aria-label="Move the controls. They rest at the nearest edge. Arrow keys move them along it or to the edge opposite; a double-click puts them back." title="Drag to move"></button>
+<div class="lab-bar">
+  <button type="button" id="lab-mode" class="lab-switch" role="switch" aria-checked="false"><span class="lab-switch-track" aria-hidden="true"></span>Edit mode</button>
+  <button type="button" id="lab-map-open" class="lab-button" aria-haspopup="dialog">Map</button>
+  <button type="button" id="lab-side-open" class="lab-button" aria-expanded="false" aria-controls="lab-side">Side menu</button>
+  <div class="lab-course-controls"><label>Course <select id="lab-course"></select></label><div class="lab-history" role="group" aria-label="Edit history">
+  <button type="button" id="lab-undo" aria-label="Undo last change" title="Undo last change" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button type="button" id="lab-redo" aria-label="Redo last change" title="Redo last change" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path transform="translate(24 0) scale(-1 1)" d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button>
+</div></div>
+  <span class="lab-status" role="status"></span>
+</div>
+<div class="lab-tools" role="toolbar" aria-label="Editing tools" hidden></div>
+<div id="edit-options">
+<button type="button" class="lab-switch" id="show-edits" role="switch" aria-checked="false"><span class="lab-switch-track" aria-hidden="true"></span>Show edits</button>
+<button type="button" id="layout-open" title="Save or compare layouts, labels and examples for this page" disabled>Versions · Page layout</button>
+<button type="button" id="ai-fill" title="Compare and fill in the wording your AI wrote on GitHub for this page">Load from GitHub</button>
+</div>
+<section id="block-key" hidden></section>
+</div>
+<button type="button" id="lab-tab" class="lab-tab" hidden>Show controls</button>
+<main class="lab-main">
+ <aside class="lab-side" id="lab-side" aria-label="Side menu" hidden></aside>
+ <iframe id="lab-frame" sandbox="allow-same-origin" title="Practice sample" data-loading></iframe>
+</main>
+<dialog id="practice-dialog" aria-labelledby="heading">
+ <button id="dismiss" aria-label="Close">×</button>
+ <small>Practice Mode</small><h2 id="heading"></h2>
+ <p id="note"></p><div id="entries"></div>
+</dialog>
+<template id="practice-sample">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6faf9;color:#10383b;font:16px/1.52 system-ui,sans-serif;padding-bottom:160px}
+.hero{padding:clamp(36px,6vw,92px) 6%;text-align:center;color:white;background:#07393c}
+h2{font-size:clamp(32px,4vw,56px);letter-spacing:-.045em;line-height:1.1;margin:12px auto}
+.hero p{max-width:570px;margin:14px auto 0;color:#d8eae9}
+small,.card-tag{font-size:11px;letter-spacing:.15em;font-weight:750;text-transform:uppercase}
+small{color:#ffe1a0}
+.section{max-width:1100px;margin:34px auto;padding:0 5%}
+h3{font-size:22px;letter-spacing:-.02em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:16px}
+.fn-card{padding:24px 22px 34px;border:1px solid #d4e3df;border-top:3px solid #29766c;border-radius:16px;background:white}
+.fn-card-title{margin:12px 0;font-size:22px;font-weight:700;line-height:1.23;letter-spacing:-.025em}
+.fn-card-body{color:#486565}.card-tag{color:#207267}
+</style>
+<section class="hero" id="intro">
+ <small>Sample lesson · Practice only</small>
+ <h2>Working with AI</h2>
+ <p>Double-click a title to edit it. Select a card to add or move it. Your changes stay in this tab and disappear on refresh or exit.</p>
+</section>
+<section class="section" id="steps">
+ <h3>Three habits for better writing</h3>
+ <div class="cards">
+  <article class="fn-card"><div class="card-tag">Plan</div><div class="fn-card-title">Start with a question</div><div class="fn-card-body">Write down what you want to learn before asking for suggestions.</div></article>
+  <article class="fn-card"><div class="card-tag">Check</div><div class="fn-card-title">Follow the evidence</div><div class="fn-card-body">Read the original source and check whether it supports the claim.</div></article>
+  <article class="fn-card"><div class="card-tag">Reflect</div><div class="fn-card-title">Keep your voice</div><div class="fn-card-body">Explain the idea in your own words and describe how you used AI.</div></article>
+ </div>
+</section>
+</template>
+<script src="practice-data.js"></script>
+<script src="../lab/group-model.js?v=lab-9"></script>
+<script src="control-pad.js?v=4"></script>
+<script src="../lab/group-view.js?v=practice-1"></script>
+<script src="../lab/actions.js?v=pad-1"></script>
+<script src="../lab/options.js?v=lab-4"></script>
+<script src="../lab/side-area.js?v=pad-1"></script>
+<script src="practice.js"></script>
+</body>
+</html>
