@@ -16,4 +16,4 @@
 #room .badge {padding:3px 10px;border-radius:99px;background:var(--paper-2);color:var(--ink-2);font-size:12px}
 #room .help-toggle {border:0;background:var(--glass);box-shadow:var(--lift);font-family:var(--font-body)}
 .team-dialog {border:0;border-radius:26px;box-shadow:0 24px 70px #2a1f4d38}
-#room:has(.setup-bar,.team-panel) {max-width:760px;margin-inline:auto}
+#room:has(.setup-bar,.team-panel,.course-list) {max-width:760px;margin-inline:auto}

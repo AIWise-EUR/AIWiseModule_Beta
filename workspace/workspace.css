@@ -136,13 +136,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 22px; border: 1px
 .course-form p { margin: 8px 0; overflow-wrap: anywhere; }
 .course-form #course-message { color: #91452e; }
 #room .card h3, #room .room-heading h1 { overflow-wrap: anywhere; }
-.course-dashboard .course-tile { padding: 0; overflow: hidden; }
-.course-cover { display: flex; align-items: end; min-height: 112px; padding: 20px 22px; background: #DDE7EA; color: #355F70; }
-.course-cover span { font: 700 23px var(--font-heading); overflow-wrap: anywhere; }
-.course-tone-1 .course-cover { background: #E6E0EE; color: #62517B; }
-.course-tone-2 .course-cover { background: #EAE3D2; color: #786441; }
-.course-tile-body { padding: 20px 22px; }
-.course-dashboard .course-add { display: flex; flex-direction: column; justify-content: center; }
+.course-list { border-radius: 23px; background: var(--glass, var(--card)); box-shadow: var(--lift, var(--sh)); overflow: hidden; }
+.course-row { display: flex; align-items: baseline; gap: 16px; padding: 16px 22px; border-top: 1px solid var(--line-2); text-decoration: none; }
+.course-row:first-child { border-top: 0; }
+.course-row:hover { background: #fff; }
+.course-row strong { flex: 0 0 150px; font-weight: 650; overflow-wrap: anywhere; }
+.course-row span { flex: 1; min-width: 0; font-size: 14px; color: var(--ink-3); overflow-wrap: anywhere; }
+.course-row em { font-style: normal; font-size: 13px; color: var(--signal); white-space: nowrap; }
+@media (max-width: 600px) { .course-row { flex-direction: column; gap: 2px; } .course-row strong { flex: none; } }
 .home-status-heading { flex: 1; min-width: 0; }
 .home-update-row { display: flex; gap: 10px; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); min-width: 0; }
 #workspace-update { flex: 1; min-width: 0; white-space: normal; line-height: 1.6; font-size: 13px; color: var(--signal); text-decoration: none; }

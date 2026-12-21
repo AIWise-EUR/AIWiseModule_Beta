@@ -868,4 +868,4 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 - **2026-12-20** (Codex) The control pad fits between Tools and save status. Switch Edit mode on or off without losing the toggle under your pointer.
 
-- **2026-12-21** (Claude) On Workspace home, Share course links is a button next to Open editor and the title has no logo. Team management, Setup status and the other Workspace pages use the home screen's look. No SQL. See [Workspace rebuild](workspace-rebuild.md).
+- **2026-12-21** (Claude) On Workspace home, Share course links is a button next to Open editor and the title has no logo. Team management, Setup status and the other Workspace pages use the home screen's look, and Courses is a plain list. No SQL. See [Workspace rebuild](workspace-rebuild.md).

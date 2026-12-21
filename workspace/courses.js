@@ -88,7 +88,7 @@
   function canLeave() { if (saving) return false; return !dirty() || window.confirm('Leave without saving these course details?'); }
   function dispose() { generation++; form = null; initial = ''; snapshot = null; saving = false; }
   const sharedNote = '<p>Choose how to manage C2 and C3 examples. All courses use the same common chapters. Students see changes after publication.</p>';
-  const refreshToolbar = () => '<div class="toolbar"><button id="shared-courses-refresh" class="button" type="button">Refresh shared list</button><span id="shared-courses-status" role="status"></span></div>';
+  const refreshToolbar = () => '<div class="toolbar"><a class="button course-add" href="#courses/new">Add course</a><button id="shared-courses-refresh" class="button" type="button">Refresh</button><span id="shared-courses-status" role="status"></span></div>';
   function mountRefresh(updated) {
     const button = document.getElementById('shared-courses-refresh'), status = document.getElementById('shared-courses-status');
     if (!button) return;
@@ -98,14 +98,15 @@
       try {
         await window.AIWiseSharedCourses.refresh();
         if (generation !== token || !button.isConnected) return;
-        loadError = ''; updated(); status.textContent = 'Shared list is up to date.';
+        loadError = ''; updated(); status.textContent = '';
       } catch (error) { if (generation === token && button.isConnected) status.textContent = error.message; }
       finally { if (button.isConnected) button.disabled = false; }
     };
     button.click();
   }
+  // The list is one plain row per course (owner, 2026-12-21): its short name, its full name, and a note only when it still needs registering.
   function dashboardCards() {
-    return list().map((c, index) => `<a class="card link course-tile course-tone-${index % 3}" href="#courses/${c.id}"><div class="course-cover"><span>${esc(c.short_name)}</span></div><div class="course-tile-body"><span class="badge">${c.connected ? 'Team course' : 'Browser only · Register with team'}</span><h3>${esc(c.full_name)}</h3><p>${esc(c.id)}</p><span class="arrow">${c.connected ? 'Open course' : 'Register and connect'} →</span></div></a>`).join('') + addCard();
+    return list().map(c => `<a class="course-row" href="#courses/${c.id}"><strong>${esc(c.short_name)}</strong><span>${esc(c.full_name)}</span>${c.connected ? '' : '<em>Register with team</em>'}</a>`).join('');
   }
   function render(part, shell) {
     let all;
@@ -275,7 +276,7 @@
       wireCourseViews();
       return;
     }
-    shell(null, 'Courses', '<p>Team courses share their bachelor’s examples. Register browser-only courses to connect them. Their original copies are preserved.</p>', refreshToolbar() + '<div id="course-dashboard" class="cards course-dashboard">' + dashboardCards() + '</div>', false);
+    shell(null, 'Courses', '', refreshToolbar() + '<div id="course-dashboard" class="course-list">' + dashboardCards() + '</div>', false);
     mountRefresh(() => { document.getElementById('course-dashboard').innerHTML = dashboardCards(); });
   }
   function missing(shell) { shell(null, 'Course not found', '', '<p class="room-lead">This course is not in the loaded course list. Open All courses to refresh it.</p><a class="button" href="#courses">All courses</a>', false); }

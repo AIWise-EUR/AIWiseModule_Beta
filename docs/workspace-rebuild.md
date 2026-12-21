@@ -804,7 +804,11 @@ nothing else beside the editor link and the share links.
   home palette in `workspace/dashboard.css` now applies whenever `#home` or `#room` is shown,
   and `workspace/room-theme.css` gives panels, buttons, fields and labels the same shapes.
   Team management and Setup status sit in a 760px column like the feed. Layout rules stay in
-  each page's own stylesheet; no script changed.
+  each page's own stylesheet.
+- Courses is one plain row per course (owner's request, 2026-12-21): short name and full
+  name, with "Register with team" only on a course that still needs it. The coloured covers,
+  the badge, the course id, "Open course", the help text and the "up to date" message are
+  gone; Add course is a button beside Refresh. `workspace/courses.js` `dashboardCards()`.
 - No guide opens by itself on the home screen (owner's request, same day). A first
   welcome waits for the next area the person opens; the other areas' guides are unchanged.
 - Above the feed, a filter button opens a small popup of tick boxes (owner's request, same
