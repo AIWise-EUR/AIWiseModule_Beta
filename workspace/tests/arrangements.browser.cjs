@@ -73,12 +73,33 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
    });
  };
  const centered=({pad})=>assert.ok(Math.abs(pad.x+pad.width/2-page.viewportSize().width/2)<=1,JSON.stringify(pad));
- const fixedMode=async()=>{
+ const headerRow=async()=>{
+   const row=await page.evaluate(()=>{
+     const rect=el=>el.getBoundingClientRect();
+     const header=rect(document.querySelector('header'));
+     const grip=rect(document.querySelector('#lab-grip'));
+     const buttons=[...document.querySelectorAll('#editor-tools>button,#editor-tools>a,#lab-dock button:not(.lab-grip)')]
+       .filter(el=>el.offsetWidth).map(el=>{
+         const r=rect(el);
+         return {id:el.id||el.innerText,height:r.height,top:r.top-header.top,bottom:header.bottom-r.bottom};
+       });
+     return {buttons,gripBottom:grip.bottom-header.top,gripTop:grip.top-header.top};
+   });
+   assert.ok(row.buttons.some(b=>b.id==='lab-mode') && row.buttons.some(b=>b.id==='pad-pin'));
+   for(const b of row.buttons){
+     assert.equal(b.height,32,JSON.stringify(b));
+     assert.ok(Math.abs(b.top-b.bottom)<=1,JSON.stringify(b));
+     assert.ok(row.gripTop>=0 && row.gripBottom<=b.top+0.5,JSON.stringify(row));
+   }
+ };
+ const fixedMode=async(pinned=false)=>{
    await page.click('#lab-mode');
    const read=await geometry();
+   if(pinned)await headerRow();
    assert.equal(await page.getAttribute('#lab-mode','aria-checked'),'false');
    await page.click('#lab-mode');
    const edit=await geometry();
+   if(pinned)await headerRow();
    assert.equal(await page.getAttribute('#lab-mode','aria-checked'),'true');
    assert.equal(await dock.locator('.lab-hint').count(),0);
    assert.ok(edit.pad.width>read.pad.width,'Edit controls expand around the reading row');
@@ -86,6 +107,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
    for(const axis of ['x','y'])assert.ok(Math.abs(read.mode[axis]-edit.mode[axis])<=1,JSON.stringify({read,edit}));
    await frame(page).click('.fn-card-title');
    const selected=await geometry();centered(selected);
+   if(pinned)await headerRow();
    assert.ok(Math.abs(read.mode.x-selected.mode.x)<=1,'Selection must preserve Edit mode');
  };
  const aligned=async vertical=>{
@@ -118,7 +140,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,new URL(req.ur
  const beforePin=await geometry();
  await page.click('#pad-pin');
  await page.waitForSelector('#lab-dock.attached');
- await fixedMode();
+ await fixedMode(true);
  const pinned=await geometry();
  for(const name of ['tools','status','refresh','review']){
    for(const axis of ['x','y'])assert.ok(Math.abs(beforePin[name][axis]-pinned[name][axis])<=1,name+' moved on docking');

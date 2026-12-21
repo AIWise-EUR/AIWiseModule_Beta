@@ -49,9 +49,16 @@ body #lab-dock.pad.is-upright{
 #lab-dock.pad.is-upright #edit-options #pad-more{width:100%}
 body .pad-header{margin-bottom:66px;box-shadow:0 66px 0 var(--bg)}
 body .pad-header.pad-inline{margin-bottom:0;box-shadow:none}
-/* The inline pad fits the existing header, including its drag handle. */
-body #lab-dock.pad.in-gap{--hit:32px;padding:10px 4px 2px}
-#lab-dock.pad.in-gap .lab-grip{height:10px}
+/* The 44px header leaves 6px on each side of the button row.
+   The absolute grip uses only the upper gutter and never covers a button. */
+@media(min-width:761px){
+  #editor-tools>:is(button,a){box-sizing:border-box;height:32px}
+  #editor-tools #review-link:not([hidden]){display:inline-flex;align-items:center;padding-block:0}
+  #editor-tools #status-open::before{vertical-align:middle}
+}
+body #lab-dock.pad.in-gap{--hit:32px;padding:6px 4px}
+#lab-dock.pad.in-gap .lab-grip{height:6px;display:grid;place-items:center}
+#lab-dock.pad.in-gap .lab-grip::before{border-top-width:3px}
 #lab-dock.pad.in-gap>.pad-strip{padding-block:0}
 #lab-dock.pad.in-gap :is(.timer-head span,.lab-status.is-warning){max-height:32px;overflow:auto}
 #lab-dock.pad.attached::before{background:transparent;border:0;backdrop-filter:none;box-shadow:none}

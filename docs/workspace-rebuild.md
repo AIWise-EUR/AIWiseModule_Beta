@@ -9,7 +9,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 
 | Step | State |
 | --- | --- |
-| Control pad | One screen-centered row in the free header space or at the bottom, one column at either side. Versions opens wording or layout. |
+| Control pad | One screen-centered row aligned with the header controls or at the bottom, one column at either side. Versions opens wording or layout. |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
 | Sidebar and account entry | Editor palette, responsive navigation and direct sign-in and registration choices. Authentication and role checks are unchanged. |
@@ -1036,3 +1036,5 @@ Log 2026-12-20 — The editor keeps one row, turns into a column on side edges a
 Log 2026-12-20 — Measure the space between Tools and save status. Keep the left edge in place across mode changes, remove the selection prompt and let overflow scroll inside the pad.
 
 Log 2026-12-21 — Center the pad using its measured width and the smaller half of the header gap. Balance tools around Edit mode and lengthen motion while respecting reduced motion.
+
+Log 2026-12-21 — Align 32px controls within the 44px desktop header. Check equal margins and grip clearance in reading, editing and selection states.
