@@ -526,7 +526,8 @@
     deleteDialog.querySelector('#lab-confirm-target').textContent = label;
     deleteDialog.querySelector('#lab-confirm-note').textContent =
       (kind==='item'?'':'This removes everything inside the '+kind+'. ') +
-      'This layout is shared across courses in this language. Undo is available.';
+      (window.AIWisePractice ? 'Only the sample changes. Undo is available.' :
+       'This layout is shared across courses in this language. Undo is available.');
     deleteDialog.returnValue = '';
     return new Promise(resolve => {
       deleteDialog.addEventListener('close', () => {

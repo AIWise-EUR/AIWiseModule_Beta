@@ -23,6 +23,7 @@
   by('lab-course').disabled=true;
   by('lab-course').title='One sample course';
   by('lab-map-open').onclick=()=>{
+    if(!state.model)return;
     open('Sample lesson','Jump to a section in this practice page.');
     for(const section of state.model.sections)row(section.title,()=>{
       dialog.close();
@@ -69,8 +70,6 @@
     open('Practice edits','All changes since you opened or reset this sample.');
     summary();
   };
-  by('ai-fill').textContent='Reset practice';
-  by('ai-fill').title='Discard all practice versions';
   by('ai-fill').onclick=()=>by('reset').click();
   by('review').onclick=()=>{
     open('Final review','Review the current sample. Approval is simulated and publishes nothing.');

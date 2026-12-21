@@ -26,7 +26,20 @@ const {start,server}=require('./editor-targets.browser.cjs');
    if(req.method()==='GET' && url.origin===origin && allowed.includes(url.pathname.split('/').pop()))return route.continue();
    unexpected.push([req.method(),url.pathname]);return route.abort();
   });
+  // A clean second practice session must not see another tab's mock saves.
+  const second=await context.newPage();
+  const blocked="Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.";
+  let denials=0;
+  function inspect(m){
+   if(m.type()!=='error')return;
+   // Chromium also reports browser automation injected into a scriptless frame.
+   if(m.text()===blocked){denials++;return}
+   console.log(m.text());errors.push(m.text());
+  }
+  second.on('console',inspect);
+  second.on('pageerror',e=>errors.push(e.message));
   await context.addInitScript(()=>{
+   if(window!==window.top)return;
    for(const [proto,keys] of [[Storage.prototype,['getItem','setItem','removeItem','clear']],
       [IDBFactory.prototype,['open','deleteDatabase']],[window,['fetch','WebSocket','BroadcastChannel']],
       [Navigator.prototype,['sendBeacon']],[XMLHttpRequest.prototype,['open']]]){
@@ -36,7 +49,7 @@ const {start,server}=require('./editor-targets.browser.cjs');
   const page=await context.newPage();
   page.setDefaultTimeout(7000);
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
-  page.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text())}});
+  page.on('console',inspect);
   const frame=page.frameLocator('#lab-frame');
   const ready=()=>page.waitForFunction(()=>window.AIWiseLab?.state.model&&!document.querySelector('#lab-frame').hasAttribute('data-loading'));
   const first=frame.locator('.fn-card-title').first();
@@ -69,11 +82,23 @@ const {start,server}=require('./editor-targets.browser.cjs');
    await ready();
    assert.equal(await page.evaluate(()=>AIWiseLab.state.course),'sample.lesson');
    assert.equal(await page.evaluate(()=>!!(window.AIWiseBackend||window.AIWiseKeys||window.AIWiseWorkspaceRecovery||window.opener)),false);
+   // Independently check the sandbox boundary, including failure of a script probe.
+   assert.equal(await page.locator('#lab-frame').getAttribute('sandbox'),'allow-same-origin');
+   assert.equal(await page.evaluate(()=>{
+     const d=document.querySelector('#lab-frame').contentDocument;
+     return d.scripts.length;
+   }),0);
    const original=await first.innerText();
    await edit('Sample edit');
    await click('#lab-undo');await ready();assert.equal(await first.innerText(),original);
    await click('#lab-redo');await ready();assert.equal(await first.innerText(),'Sample edit');
    await click('#save');await button('Save practice version');
+   await second.goto(origin+'/workspace/practice.html');
+   await second.waitForFunction(()=>window.AIWiseLab?.state.model);
+   assert.equal(await second.evaluate(()=>document.querySelector('#lab-frame').contentDocument.querySelector('.fn-card-title').innerText),original);
+   await second.click('#pad-versions');await second.click('#layout-open');
+   assert.match(await second.innerText('#entries'),/No practice saves/);
+   await second.close();
    await first.click();await act('copy');
    await closePopup();
    assert.equal(await frame.locator('.fn-card').count(),4);
@@ -83,6 +108,7 @@ const {start,server}=require('./editor-targets.browser.cjs');
    await first.click();await act('hide');
    assert.equal(await frame.locator('.fn-card[data-lab-off="hidden"]').count(),1);
    await frame.locator('.fn-card-title').nth(1).click();await act('delete');
+   assert.match(await page.innerText('#lab-confirm-note'),/Only the sample changes/);
    await click('#lab-confirm-delete [value="delete"]');
    await frame.locator('.fn-card[data-lab-off="deleted"]').waitFor({state:'attached'});
    await click('#review');await button('Simulate approval');await button('Continue editing');
@@ -98,6 +124,18 @@ const {start,server}=require('./editor-targets.browser.cjs');
    await edit('Temporary');await page.reload();await ready();assert.equal(await first.innerText(),original);
    await page.setViewportSize({width:390,height:800});
    assert.ok(await page.locator('#exit').evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+   assert.ok(await page.locator('#recovery-menu-open').isVisible());
+   const previous=denials;
+   assert.equal(await page.evaluate(()=>{
+     const d=document.querySelector('#lab-frame').contentDocument;
+     const script=d.createElement('script');
+     script.textContent='document.body.dataset.executed="true"';
+     d.body.append(script);
+     return d.body.dataset.executed;
+   }),undefined);
+   await page.waitForTimeout(100);
+   assert.ok(denials>previous,'Chromium must enforce the scriptless frame');
+   console.log('PASS sample sandbox denied execution. Total sandbox denials:',denials);
    await click('#exit');await button('Exit practice');
    if(!page.isClosed())await Promise.race([page.waitForEvent('close'),page.waitForURL('**/practice-ended.html')]).catch(e=>{if(!page.isClosed())throw e});
    assert.deepEqual(await snapshot(),before);

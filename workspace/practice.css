@@ -1,5 +1,5 @@
 .workspace-recovery{background:#fff1bf;color:#60470e}
-#editor-tools #recovery-menu-open{color:inherit;margin:0 6px}
+#editor-tools #recovery-menu-open{display:block;color:inherit;margin:0 6px}
 #editor-tools #status-open{min-width:0;max-width:155px;font-size:12px;color:inherit}
 #editor-tools #status-open::before{display:none}
 #editor-tools #save,#practice-dialog .primary{background:#242137;color:white}
@@ -12,10 +12,10 @@
 #dismiss{float:right}
 #entries{display:grid;gap:8px}
 #entries p{margin:0;background:white;padding:12px;border-radius:14px}
-@media(max-width:700px){
+@media(max-width:760px){
  #editor-tools{gap:4px}
  #editor-tools #status-open{display:none}
  #editor-tools #save{margin-left:auto}
- #editor-tools button{font-size:12px;padding:4px 6px}
- #editor-tools #recovery-menu-open{font-size:12px;white-space:normal;max-width:60px}
+ #editor-tools button{font-size:12px;padding:4px 5px}
+ #editor-tools #recovery-menu-open{font-size:12px;white-space:normal;max-width:56px;margin:0 2px}
 }
