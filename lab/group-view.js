@@ -1003,10 +1003,10 @@
     // Redrawn for the same block, the window stays where the author has scrolled it.
     const stay = state.shown === block && !state.jump ? scroller(box).scrollTop : null;
     box.innerHTML = '<div class="head" tabindex="0" role="group" aria-label="Move edit window with arrow keys" title="Drag to move"><span class="kind">' + escape(block.role === 'Block' ? clip(block.name, 44) : item.kind.name) + '</span>'
-      + (common ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
+      + (common && !practice ? '<span class="tag is-common' + (differing ? ' has-more' : '') + '">Common</span>' : '')
       + (differing ? '<span class="tag is-bachelor">' + (common ? differing + (differing === 1 ? ' differs' : ' differ') + ' by bachelor' : 'Differs by bachelor') + '</span>' : '')
       + '<button type="button" class="close" data-close aria-label="Close">×</button></div>'
-      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + escape(reach(parts)) + (practice ? ' Practice only. Changes disappear when you leave.' : window.AIWisePopup ? ' Text types and styles stay in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Text variations to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
+      + '<div class="body">' + parts.map(partHtml).join('') + '<p class="foot">' + (practice ? '' : escape(reach(parts))) + (practice ? 'Practice only. Changes disappear when you leave.' : window.AIWisePopup ? ' Text types and styles stay in this browser.' : window.AIWiseWording ? ' Typing stays in browser recovery. Use Text variations to save for the team.' : window.AIWiseWorkspaceRecovery ? ' Typing stays in browser recovery.' : ' Preview only: nothing is saved.') + '</p></div>'
       + '<div class="styles" data-styles>' + stylesHtml(item) + '</div>';
     box.querySelectorAll('[data-paragraph]').forEach(field => window.AIWiseParagraph.mount(field, items()[field.dataset.item]));
     box.querySelectorAll('textarea').forEach(field => {
@@ -1115,7 +1115,7 @@
     // One short row: what can be done with the chosen part. What it is and who sees it ("Title · Common") and where it is
     // ("in C2 › …") stood above it until the owner took both out on 2026-12-10: the page marks the part, and the window says who sees it.
     // They are still said to someone who cannot see the marks, as the name of the tools.
-    tools.setAttribute('aria-label', item ? 'Selected part: ' + item.kind.name + ', ' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + bachelor().name) : 'Editing tools');
+    tools.setAttribute('aria-label', item ? 'Selected part: ' + item.kind.name + (practice ? '' : ', ' + (item.scope === 'common' ? 'Common' : 'Differs by bachelor · showing ' + bachelor().name)) : 'Editing tools');
     const variations = window.AIWiseWording?.reason, why = item && variations ? variations() : '';
     tools.innerHTML = (item ? '<span class="lab-acts' + (variations ? ' has-variations' : '') + '"><button type="button" data-edit>Edit<span class="lab-long"> selected part</span></button>'
       // Adding, moving and taking out are in a panel of their own (actions.js), opened from here.
@@ -1431,13 +1431,17 @@
       return structuredClone({chapter: state.chapter, course: state.course, language: state.language, made: state.made,
         visits: [...visits.filter(([language]) => language !== state.language), [state.language, current]], options: window.AIWiseLab.options?.capture() || []});
     },
-    restore(saved) {
+    // With keep, the restore is one more step of the author's history: Undo goes back over it (Practice Mode).
+    restore(saved, keep) {
+      if (keep) flushHistory();
+      const step = keep && {past: history.past, before: history.current, place: {chapter: state.chapter, course: state.course, section: state.section, top: frame.contentWindow.scrollY}};
       for (const [language, visit] of saved.visits) languageVisits.set(language, {...visit, scopes: new Map(visit.scopes),
         past: [], future: [], current: {ops: structuredClone(visit.ops), scopes: structuredClone(visit.scopes)}});
       state.language = saved.language; state.chapter = saved.chapter; state.course = saved.course; state.made = saved.made;
       const visit = languageVisits.get(state.language);
       state.ops = visit.ops; state.scopes = visit.scopes; state.bookmarks = visit.bookmarks;
       history.past = []; history.future = []; history.current = snapshot();
+      if (step) history.past = [...step.past, {before: step.before, after: history.current, place: step.place}];
       window.AIWiseLab.options?.restore(saved.options);
     }
   };
@@ -1445,7 +1449,8 @@
     : Promise.all([json('../common/courses/registry.json'), json('../pipelines/orientation-schema.json')]);
   inputs.then(async ([registry, schema]) => {
     state.registry = registry; state.schema = schema;
-    if (window.AIWiseWorkspaceRecovery && document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
+    // Practice waits too: a sample read before actions.js arrives has no page copy, and no card can be added (2026-12-21).
+    if ((window.AIWiseWorkspaceRecovery || practice) && document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
     await window.AIWiseWorkspaceRecovery?.start(window.AIWiseLab);
     // A course or chapter shortcut changes the view once, after restoring all
     // language visits. Ordinary reloads and imported copies resume as before.

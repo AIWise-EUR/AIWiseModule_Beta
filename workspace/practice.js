@@ -54,7 +54,7 @@
       else row('Restore '+label,()=>{
         dialog.close();
         hub.close(false);
-        lab.session.restore(structuredClone(version.sample));
+        lab.session.restore(structuredClone(version.sample),true);
         hub.reload();
         status.textContent='Restored '+label;
       });
@@ -66,10 +66,58 @@
   window.AIWiseWording={reason:()=>'',apply:()=>{},open:()=>history(hub.picked())};
   by('layout-open').disabled=false;
   by('layout-open').onclick=()=>history();
-  by('show-edits').onclick=()=>{
-    open('Practice edits','All changes since you opened or reset this sample.');
-    summary();
-  };
+  // Show edits is a switch here too: it outlines what changed in this sample, on the page.
+  const toggle=by('show-edits'), frame=by('lab-frame'), layer=document.createElement('div');
+  layer.className='versions';
+  layer.hidden=true;
+  document.body.append(layer);
+  let showing=false, marks=new Map(), tick;
+  function draw(){
+    layer.replaceChildren();
+    marks=new Map();
+    if(!showing||!state.model)return;
+    for(const change of lab.changes()){
+      const item=hub.items().find(each=>each.id===change.place.item);
+      if(!item)continue;
+      const node=change.what.includes('added')?item.node.closest('[data-lab-added]')||item.node
+        :change.what.includes('moved')?lab.actions.unitOf(item.node)||item.node:item.node;
+      if(!marks.has(node)){
+        const mark=document.createElement('div');
+        mark.className='version-mark';
+        mark.append(Object.assign(document.createElement('span'),{className:'version-badge'}));
+        marks.set(node,mark);
+        layer.append(mark);
+      }
+      const badge=marks.get(node).firstChild;
+      badge.textContent=[...new Set([...badge.textContent.split(', ').filter(Boolean),...change.what])].join(', ');
+    }
+    if(!marks.size)layer.append(Object.assign(document.createElement('span'),{className:'version-note',textContent:'No edits yet'}));
+  }
+  // The frame scrolls on its own, so the outlines follow it frame by frame.
+  function follow(){
+    tick=requestAnimationFrame(follow);
+    layer.hidden=!!state.editing||!state.model;
+    if(layer.hidden)return;
+    const rect=frame.getBoundingClientRect();
+    Object.assign(layer.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+    for(const [node,mark] of marks){
+      const r=node.getBoundingClientRect();
+      mark.hidden=!node.isConnected||!r.width||r.bottom<0||r.top>rect.height;
+      if(!mark.hidden)Object.assign(mark.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+    }
+  }
+  function show(on){
+    showing=on&&state.mode==='edit';
+    toggle.setAttribute('aria-checked',String(showing));
+    cancelAnimationFrame(tick);
+    layer.hidden=true;
+    draw();
+    if(showing)follow();
+  }
+  toggle.onclick=()=>show(!showing);
+  toggle.title='Outline what you changed in this sample';
+  lab.on('mode',()=>{if(state.mode!=='edit')show(false)});
+  for(const event of ['edits','structure'])lab.on(event,draw);
   by('ai-fill').onclick=()=>by('reset').click();
   by('review').onclick=()=>{
     open('Final review','Review the current sample. Approval is simulated and publishes nothing.');
@@ -93,6 +141,7 @@
   by('exit').onclick=()=>discard(true);
   lab.on('edits',()=>{status.textContent='Practice edits'});
   lab.on('page',()=>{
+    draw();
     if(!state.model)return;
     const doc=state.model.node.ownerDocument;
     for(const type of ['click','auxclick'])doc.addEventListener(type,e=>{

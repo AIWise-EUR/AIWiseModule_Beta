@@ -29,8 +29,8 @@
     const edits = lab.changes();
     // Marks belong to editing: while reading, the page is left unmarked and the switch says so.
     const reading = state.mode !== 'edit';
-    return '<label class="lab-check"><input type="checkbox" data-audience' + (state.audience ? ' checked' : '') + (reading ? ' disabled' : '') + '> Mark the parts that differ by bachelor</label>'
-      + '<p class="lab-side-note"><span class="lab-swatch is-bachelor"></span>Differs by bachelor. Every other part is Common and is shown to every bachelor.' + (reading ? ' Marks are shown while Edit mode is on.' : '') + '</p>'
+    return (window.AIWisePractice ? '' : '<label class="lab-check"><input type="checkbox" data-audience' + (state.audience ? ' checked' : '') + (reading ? ' disabled' : '') + '> Mark the parts that differ by bachelor</label>'
+      + '<p class="lab-side-note"><span class="lab-swatch is-bachelor"></span>Differs by bachelor. Every other part is Common and is shown to every bachelor.' + (reading ? ' Marks are shown while Edit mode is on.' : '') + '</p>')
       // Hidden items can also be deleted here; direct deletion is available in Actions.
       + (hiddenNow().length ? '<h3>Hidden</h3><p class="lab-side-note">Hidden parts stay for authors and are not shown to readers. Show one again, or delete it here.</p><ol class="lab-places lab-hidden">'
         + hiddenNow().map((op, index) => { const place = op.places[op.targets[0]], name = place.label.replace(/^Hidden: /, '');
@@ -41,7 +41,7 @@
         + '<button type="button" class="lab-remove" data-back="' + index + '" aria-label="Undo: ' + escape(edit.place.label) + '" title="Undo this change">↶</button></li>').join('') + '</ol>'
         + '<button type="button" class="lab-side-action" data-undo>Undo all changes</button>'
         : '<p class="lab-side-empty">Nothing changed yet. What you type, style, add, move or take out in Edit mode is listed here until the page is reloaded.</p>')
-      + (state.check ? '<h3>Prototype check</h3><p class="lab-side-note" data-check' + (state.check.detail ? ' title="Different fields: ' + escape(state.check.detail) + '"' : '') + '>' + escape(state.check.text) + '.</p>' : '');
+      + (state.check && !window.AIWisePractice ? '<h3>Prototype check</h3><p class="lab-side-note" data-check' + (state.check.detail ? ' title="Different fields: ' + escape(state.check.detail) + '"' : '') + '>' + escape(state.check.text) + '.</p>' : '');
   }
   function render() {
     if (side.hidden) return;

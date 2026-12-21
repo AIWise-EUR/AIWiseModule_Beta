@@ -1058,3 +1058,12 @@ renders a scriptless sandboxed sample, and denies connections with CSP.
 Keep the practice script list free of authentication, locks, recovery and publishing.
 The Chromium fixture checks requests and browser storage in a disposable context.
 Practice data lasts until reset, reload or exit. No database setup is needed.
+
+Log 2026-12-21 — Practice Mode fixes after a click-through on Beta (Claude).
+The sample now waits for every script before it is read, as the Workspace editor does.
+Before, a slow `actions.js` left the page copy empty and adding a card answered "This could not be added here."
+The wrap warning is not shown for the sample grid, which is made to wrap.
+Bachelor wording is left out of the practice edit window, Manage and Tools, and the course selector is hidden.
+Show edits is a switch: it outlines what was reworded, moved or added, on the page.
+`session.restore(saved, true)` keeps the author's history, so Undo steps back over a restored practice save.
+Checked in a browser with `actions.js` delayed by two seconds. No SQL.

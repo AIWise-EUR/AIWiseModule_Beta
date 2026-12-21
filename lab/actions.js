@@ -413,6 +413,8 @@
   const lines = node => node.isConnected ? new Set(alike(node).filter(each => each.offsetHeight).map(each => Math.round(each.getBoundingClientRect().top))).size : 0;
   const measure = node => ({rows: lines(node), wide: node.parentElement.scrollWidth - node.parentElement.clientWidth > 1});
   function fits(node, before) {
+    // The practice sample is a grid made to wrap.
+    if (window.AIWisePractice) { hub.say(''); return; }
     const now = measure(node);
     if (before.rows === 1 && now.rows > 1) hub.say('This row was one line and now wraps onto a second: it no longer fits its space.', true);
     else if (!before.wide && now.wide) hub.say('This row is now wider than the space it has.', true);
@@ -444,7 +446,7 @@
     html += '<section><h3>This part <span>' + escape(item.kind.name) + '</span></h3>';
     if (item.slot) html += '<p class="lab-actions-why">This part differs by bachelor already. Its kind stays as it is in this prototype.</p>';
     else html += '<label class="lab-actions-field">Kind <select data-kind>' + typeChoices(item).map(kind => '<option value="' + kind.id + '"' + (kind === item.kind ? ' selected' : '') + '>' + escape(kind.name) + (kind === item.base.kind ? ' (as the page has it)' : '') + '</option>').join('') + '</select></label>'
-      + (typeable ? '<div class="lab-actions-row">' + button('differ', 'part', item.differs ? 'Common again' : 'Different for ' + escape(b.name), true, ' aria-pressed="' + !!item.differs + '"') + '</div>'
+      + (typeable && !window.AIWisePractice ? '<div class="lab-actions-row">' + button('differ', 'part', item.differs ? 'Common again' : 'Different for ' + escape(b.name), true, ' aria-pressed="' + !!item.differs + '"') + '</div>'
         + (item.differs ? '' : '<p class="lab-actions-why">The wording becomes ' + escape(b.name) + '’s own. The other bachelors keep the Common wording.</p>') : '');
     html += '<div class="lab-actions-row">' + taking('part', item.node) + '</div>';
     html += kinds.length ? '<p class="lab-actions-sub">Add a part after this one</p><div class="lab-actions-row">' + kinds.map(kind => button('part', 'part', escape(kind.name), true, ' data-kind-id="' + kind.id + '"')).join('') + '</div>' : '';
