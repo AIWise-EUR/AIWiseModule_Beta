@@ -42,10 +42,21 @@ const {start,server}=require('./editor-targets.browser.cjs');
   const first=frame.locator('.fn-card-title').first();
   const button=name=>page.getByRole('button',{name,exact:true}).click();
   const click=s=>page.locator(s).click();
+  // Wait in the parent. The scriptless sample cannot schedule its own animation frames.
+  async function closePopup(){
+   await page.evaluate(async()=>{
+    const el=AIWiseLab.state.host;
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    await Promise.allSettled([...el.getAnimations(),...AIWiseLab.state.box.getAnimations()].map(a=>a.finished));
+   });
+   const rect=await frame.locator('[data-lab-popup] [data-close]').boundingBox();
+   await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+   await page.waitForFunction(()=>!AIWiseLab.state.editing);
+  }
   const edit=async value=>{
    await first.dblclick();
    await frame.locator('[data-current] textarea').first().fill(value);
-   await frame.locator('[data-lab-popup] [data-close]').click();
+   await closePopup();
    assert.equal(await first.innerText(),value);
   };
   async function act(name){
@@ -64,7 +75,7 @@ const {start,server}=require('./editor-targets.browser.cjs');
    await click('#lab-redo');await ready();assert.equal(await first.innerText(),'Sample edit');
    await click('#save');await button('Save practice version');
    await first.click();await act('copy');
-   await frame.locator('[data-lab-popup] [data-close]').click();
+   await closePopup();
    assert.equal(await frame.locator('.fn-card').count(),4);
    await frame.locator('[data-lab-added] .fn-card-title').first().click();
    await act('later');

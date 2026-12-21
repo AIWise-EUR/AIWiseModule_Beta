@@ -586,7 +586,9 @@
     state.host = host; state.box = shadow.querySelector('.box');
     let drag = null;
     const box = state.box;
-    new doc.defaultView.ResizeObserver(() => {
+    // The practice frame is scriptless. Schedule its layout work in the parent.
+    const view = practice ? window : doc.defaultView;
+    new view.ResizeObserver(() => {
       if (host === state.host && !host.hidden) place();
     }).observe(box);
     doc.addEventListener('pointerdown', () => { state.held = false; }, true);
@@ -832,12 +834,12 @@
     doc.addEventListener('mouseover', point);
     doc.documentElement.addEventListener('mouseleave', () => { if (!state.container?.pinned && (state.hover !== null || state.container)) { state.container=null; state.hover = null; paint(); } });
     // The page moves under the layer when a card opens, a tab switches or an entrance animation ends.
-    const again = () => { paint(); place(); };
-    const later = () => { const win = doc.defaultView; win.requestAnimationFrame(again); win.setTimeout(again, 250); win.setTimeout(again, 700); };
+    const again = () => { if (host === state.host) { paint(); place(); } };
+    const later = () => { view.requestAnimationFrame(again); view.setTimeout(again, 250); view.setTimeout(again, 700); };
     for (const type of ['transitionend', 'animationend']) doc.addEventListener(type, paint, true);
     doc.addEventListener('scroll', event => { if (!host.contains(event.target)) { paint(); track(); } }, true);
     doc.defaultView.addEventListener('resize', again);
-    new doc.defaultView.ResizeObserver(paint).observe(doc.documentElement);
+    new view.ResizeObserver(paint).observe(doc.documentElement);
     items().forEach((item, index) => { item.index = index; item.node.setAttribute('data-lab-item', index); });
     state.later = later;
   }
