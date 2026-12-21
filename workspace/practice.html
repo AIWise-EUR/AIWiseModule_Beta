@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="editor-shell.css?v=compact-home-1">
 <link rel="stylesheet" href="version-cards.css?v=direct-2">
 <link rel="stylesheet" href="control-pad.css?v=4">
-<link rel="stylesheet" href="practice.css?v=2">
+<link rel="stylesheet" href="practice.css?v=3">
 </head>
 <body data-mode="edit">
 <header class="lab-banner workspace-recovery">
@@ -46,6 +46,8 @@
 <main class="lab-main">
  <aside class="lab-side" id="lab-side" aria-label="Side menu" hidden></aside>
  <iframe id="lab-frame" sandbox="allow-same-origin" title="Practice sample" data-loading></iframe>
+ <aside id="practice-guide" aria-label="Practice guide"></aside>
+ <button type="button" id="practice-guide-open" hidden>Guide</button>
 </main>
 <dialog id="practice-dialog" aria-labelledby="heading">
  <button id="dismiss" aria-label="Close">×</button>
@@ -71,7 +73,7 @@ h3{font-size:22px;letter-spacing:-.02em}
 <section class="hero" id="intro">
  <small>Sample lesson · Practice only</small>
  <h2>Working with AI</h2>
- <p>Double-click a title to edit it. Select a card to add or move it. Your changes stay in this tab and disappear on refresh or exit.</p>
+ <p>Follow the guide, or try anything you like. Your changes stay in this tab and disappear on refresh or exit.</p>
 </section>
 <section class="section" id="steps">
  <h3>Three habits for better writing</h3>
@@ -89,6 +91,6 @@ h3{font-size:22px;letter-spacing:-.02em}
 <script src="../lab/actions.js?v=practice-2"></script>
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/side-area.js?v=practice-2"></script>
-<script src="practice.js?v=2"></script>
+<script src="practice.js?v=3"></script>
 </body>
 </html>

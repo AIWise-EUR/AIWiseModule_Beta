@@ -13,5 +13,5 @@ assert.match(script,/lab\.session\.restore\(structuredClone\(version\.sample\),t
 assert.match(script,/toggle\.onclick=\(\)=>show\(!showing\)/);
 assert.doesNotMatch(script,/Practice edits','All changes/);
 // The changed files reach browsers that cached the first release.
-for(const name of ['group-view.js?v=practice-2','actions.js?v=practice-2','side-area.js?v=practice-2','practice.js?v=2','practice.css?v=2'])assert.ok(page.includes(name),name);
+for(const name of ['group-view.js?v=practice-2','actions.js?v=practice-2','side-area.js?v=practice-2','practice.js?v=3','practice.css?v=3'])assert.ok(page.includes(name),name);
 console.log('PASS practice fixes');

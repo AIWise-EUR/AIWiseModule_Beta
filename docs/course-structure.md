@@ -871,3 +871,4 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 - **2026-12-21** (Claude) On Workspace home, Share course links is a button next to Open editor and the title has no logo. Team management, Setup status and the other Workspace pages use the home screen's look, and Courses is a plain list. No SQL. See [Workspace rebuild](workspace-rebuild.md).
 
 - **2026-12-21** (Claude) Practice Mode: adding a card works on a slow first load and no longer shows a warning, Show edits outlines your changes on the page, and Undo works after restoring a practice save. Bachelor wording is left out of the sample. No SQL. See [Workspace rebuild](workspace-rebuild.md).
+- **2026-12-21** (Claude) Practice Mode has a guide beside the sample: nine steps, each with what to press, an example of the result and a try on the sample; a ring marks the next button. No SQL. See [Workspace rebuild](workspace-rebuild.md).

@@ -1067,3 +1067,10 @@ Bachelor wording is left out of the practice edit window, Manage and Tools, and 
 Show edits is a switch: it outlines what was reworded, moved or added, on the page.
 `session.restore(saved, true)` keeps the author's history, so Undo steps back over a restored practice save.
 Checked in a browser with `actions.js` delayed by two seconds. No SQL.
+
+Log 2026-12-21 — Practice Mode guide (Claude, asked by the owner: show what each function does, which button to press and an example of the result, then let people try).
+- `workspace/practice.html` has `<aside id="practice-guide">` beside the sample frame, inside `.lab-main`. It takes 300px of the row, so it covers nothing; below 760px it sits above the sample and leaves the example out. `×` hides it, a `Guide` button brings it back.
+- Nine steps in `workspace/practice.js` (`steps`): change the wording, undo, add a card, move a card, hide or delete a card, Show edits, Team save, restore a version, Final review. Each step has `how` (what to press), `example` (a small before and after drawn with `.pg-box`, or the result) and `target` (the next thing to press).
+- A ring (`.practice-ring`, `pointer-events:none`) stands on the next thing to press and moves on as the author goes: the card, then Add, then “Add another card after it”. A new target is scrolled into view once; the ring hides while a dialog is open, when its target is covered, and when the guide is hidden.
+- A step is marked “Done.” when it is done on the sample while it is the step shown: words, add, move and off are read from `state.ops` on the `edits` event; undo from the Undo button; Show edits, Team save, restore and Final review from the practice actions themselves (`done('…')`). Next and Back always work; nothing has to be done to go on.
+- Nothing is stored: Reset or a refresh starts the guide again. The shared editor files are not touched. Cache labels: `practice.css?v=3`, `practice.js?v=3`. Test: `workspace/tests/practice-guide.test.cjs`. No SQL.

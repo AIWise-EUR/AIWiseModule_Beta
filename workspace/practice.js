@@ -42,6 +42,7 @@
       versions.unshift({sample:lab.session.capture(),text,number:versions.length+1});
       status.textContent='Practice saved';
       dialog.close();
+      done('save');
     });
   }
   by('save').onclick=save;
@@ -57,6 +58,7 @@
         lab.session.restore(structuredClone(version.sample),true);
         hub.reload();
         status.textContent='Restored '+label;
+        done('restore');
       });
     }
     if(!versions.length)row('No practice saves yet.');
@@ -112,7 +114,7 @@
     cancelAnimationFrame(tick);
     layer.hidden=true;
     draw();
-    if(showing)follow();
+    if(showing){follow();done('show')}
   }
   toggle.onclick=()=>show(!showing);
   toggle.title='Outline what you changed in this sample';
@@ -123,6 +125,7 @@
     open('Final review','Review the current sample. Approval is simulated and publishes nothing.');
     summary();
     if(lab.changes().length)primary('Simulate approval',()=>{
+      done('review');
       open('Practice complete','Nothing was published. Continue editing or exit to discard the sample.');
       primary('Continue editing',()=>dialog.close());
     });
@@ -148,5 +151,102 @@
       if(e.target.closest('a'))e.preventDefault();
     },true);
   });
+  /* The guide. For each thing the editor does: what to press, what comes of it, and a try
+     on the sample (owner, 2026-12-21). A ring marks the next thing to press. Nothing is stored. */
+  const guide=by('practice-guide'), reopen=by('practice-guide-open'), ring=document.createElement('div');
+  ring.className='practice-ring';
+  ring.hidden=true;
+  document.body.append(ring);
+  const inFrame=selector=>frame.contentDocument?.querySelector(selector);
+  const seen=el=>el?.getBoundingClientRect().width?el:null;
+  const expanded=selector=>document.querySelector(selector)?.getAttribute('aria-expanded')==='true';
+  const act=name=>seen(document.querySelector('.lab-actions [data-act="'+name+'"][data-level="unit"]'));
+  const card=()=>inFrame('.fn-card:not([data-lab-off])');
+  const manage=name=>!hub.picked()?card():expanded('.lab-tools [data-actions]')?act(name):seen(document.querySelector('.lab-tools [data-actions]'));
+  const box=(text,kind='')=>'<span class="pg-box '+kind+'">'+text+'</span>';
+  const line=(...boxes)=>'<span class="pg-row">'+boxes.join('')+'</span>';
+  const steps=[
+    {key:'words',title:'Change the wording',how:['Double-click a title.','Type the new wording.','Press Esc to close the window.'],
+      target:()=>state.editing?null:inFrame('.fn-card-title'),
+      example:[line(box('Start with a question','is-wide')),line(box('Ask first','is-wide is-new'))]},
+    {key:'undo',title:'Undo a change',how:['Press ↶ in the controls.','↷ brings the change back.'],
+      target:()=>by('lab-undo'),
+      example:[line(box('Ask first','is-wide')),line(box('Start with a question','is-wide is-new'))]},
+    {key:'add',title:'Add a card',how:['Select a card.','Press Add.','Press “Add another card after it”.'],
+      target:()=>!hub.picked()?card():expanded('#pad-add')?act('copy'):by('pad-add'),
+      example:[line(box('1'),box('2'),box('3')),line(box('1'),box('2'),box('3'),box('New','is-new'))]},
+    {key:'move',title:'Move a card',how:['Select a card.','Press Card in the controls.','Press “Move later” or “Move earlier”.'],
+      target:()=>manage('later')||manage('earlier'),
+      example:[line(box('1'),box('2'),box('3')),line(box('2'),box('1','is-new'),box('3'))]},
+    {key:'off',title:'Hide or delete a card',how:['Select a card.','Press Card in the controls.','Press “Hide”. “Delete” asks first.'],
+      target:()=>manage('hide'),
+      example:[line(box('1'),box('2'),box('3')),line(box('1'),box('2','is-off'),box('3'))]},
+    {key:'show',title:'See what you changed',how:['Press Show edits.','Press it again to switch it off.'],
+      target:()=>toggle,
+      example:[line(box('Ask first<i>reworded</i>','is-wide is-marked'))]},
+    {key:'save',title:'Save a version for the team',how:['Press Team save.','Press “Save practice version”.'],
+      target:()=>by('save'),
+      example:[line(box('Practice saved','is-status'))]},
+    {key:'restore',title:'Go back to a saved version',how:['Press Versions.','Press Page layout.','Press “Restore Version 1”. Save a version first if there is none.'],
+      target:()=>seen(by('layout-open'))||by('pad-versions'),
+      example:[line(box('Restored Version 1','is-status'))]},
+    {key:'review',title:'Send for final review',how:['Press Final review.','Press “Simulate approval”.'],
+      target:()=>by('review'),
+      example:[line(box('Practice complete','is-status'))]}
+  ];
+  const finished=new Set();
+  let at=0, guiding=true;
+  function mark(){
+    const ok=finished.has(steps[at].key), last=at===steps.length-1;
+    guide.querySelector('.pg-state').textContent=!ok?'Try it on the sample.':last?'Done. That was the last one.':'Done.';
+    guide.querySelector('.pg-state').classList.toggle('is-done',ok);
+    guide.querySelector('#pg-next').classList.toggle('primary',ok&&!last);
+  }
+  function paint(){
+    const step=steps[at];
+    guide.hidden=!guiding;
+    reopen.hidden=guiding;
+    guide.innerHTML='<button type="button" id="pg-hide" aria-label="Hide guide">×</button>'
+      +'<p class="pg-count">'+(at+1)+' of '+steps.length+'</p><h2>'+step.title+'</h2>'
+      +'<ol>'+step.how.map(text=>'<li>'+text+'</li>').join('')+'</ol>'
+      +'<div class="pg-example">'+step.example.map((html,i)=>'<p>'+(step.example.length>1?i?'After':'Before':'Result')+'</p>'+html).join('')+'</div>'
+      +'<p class="pg-state" role="status"></p>'
+      +'<div class="pg-nav"><button type="button" id="pg-back"'+(at?'':' disabled')+'>Back</button>'
+      +'<button type="button" id="pg-next"'+(at<steps.length-1?'':' disabled')+'>Next</button></div>';
+    mark();
+  }
+  // A step counts when it is done while it is the one shown.
+  function done(key){
+    if(steps[at].key!==key||finished.has(key))return;
+    finished.add(key);
+    mark();
+  }
+  guide.onclick=e=>{
+    const id=e.target.closest('button')?.id;
+    if(id==='pg-hide'){guiding=false;paint();reopen.focus()}
+    else if(id==='pg-back'||id==='pg-next'){at+=id==='pg-next'?1:-1;paint();guide.querySelector('#'+id).focus()}
+  };
+  reopen.onclick=()=>{guiding=true;paint();guide.querySelector('#pg-hide').focus()};
+  by('lab-undo').addEventListener('click',()=>done('undo'));
+  // What was just done is read from the list of operations: one more of a type, or the same one typed again.
+  let before={};
+  lab.on('edits',()=>{
+    const now={};
+    for(const type of ['words','add','move','off'])now[type]=state.ops.filter(op=>op.type===type);
+    for(const type in now)if(now[type].length>=(before[type]||[]).length&&JSON.stringify(now[type])!==JSON.stringify(before[type]||[]))done(type);
+    before=structuredClone(now);
+  });
+  let pointed;
+  (function point(){
+    requestAnimationFrame(point);
+    const step=steps[at], el=guiding&&state.model&&!dialog.open&&!finished.has(step.key)?step.target():null;
+    // A new thing to press is brought into view once: a card further down, a button the controls have scrolled away.
+    if(el!==pointed){pointed=el;el?.scrollIntoView({block:'nearest',inline:'nearest'})}
+    const r=el?.getBoundingClientRect(), inside=el&&el.ownerDocument!==document, f=inside?frame.getBoundingClientRect():{left:0,top:0};
+    const covered=r?.width&&!inside&&!el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    ring.hidden=!r?.width||covered||(inside&&(r.bottom<0||r.top>f.height));
+    if(!ring.hidden)Object.assign(ring.style,{left:f.left+r.left+'px',top:f.top+r.top+'px',width:r.width+'px',height:r.height+'px'});
+  })();
+  paint();
   addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();

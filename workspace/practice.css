@@ -15,7 +15,43 @@
 #dismiss{float:right}
 #entries{display:grid;gap:8px}
 #entries p{margin:0;background:white;padding:12px;border-radius:14px}
+/* The guide stands beside the sample and takes its own width, so it covers nothing. */
+#practice-guide{position:relative;flex:0 0 300px;box-sizing:border-box;overflow:auto;padding:26px 22px 110px;border-left:1px solid #e6e2f2;background:#f8f7fc;color:#242137;font-size:14px;line-height:1.5}
+#practice-guide[hidden]{display:none}
+#practice-guide h2{margin:2px 0 12px;font-size:20px;line-height:1.25;letter-spacing:-.02em}
+#practice-guide ol{margin:0 0 16px;padding-left:20px}
+#practice-guide li{margin:4px 0}
+#practice-guide button{cursor:pointer;font:inherit;border:0;border-radius:16px;padding:8px 16px;background:white;color:inherit}
+#practice-guide button:disabled{opacity:.4;cursor:default}
+#practice-guide button.primary{background:#242137;color:white}
+#practice-guide #pg-hide{position:absolute;right:14px;top:14px;padding:2px 10px}
+.pg-count,.pg-example p{margin:0;font-size:12px;color:#6b6880}
+.pg-example{margin:0 0 16px;padding:12px;border-radius:14px;background:white}
+.pg-example p+.pg-row{margin:4px 0 10px}
+.pg-example .pg-row:last-child{margin-bottom:0}
+.pg-row{display:flex;gap:6px}
+.pg-box{position:relative;flex:0 0 46px;box-sizing:border-box;padding:9px 6px;border:1px solid #d4e3df;border-top:2px solid #29766c;border-radius:8px;background:white;color:#10383b;font-size:12px;font-weight:650;text-align:center}
+.pg-box.is-wide{flex:1;text-align:left;padding-inline:10px}
+.pg-box.is-new{background:#e7f2ec}
+.pg-box.is-off{opacity:.45;border-style:dashed}
+.pg-box.is-marked{outline:2px solid #8874cd;outline-offset:2px;margin:6px 4px 2px}
+.pg-box.is-marked i{position:absolute;right:-4px;top:-11px;padding:1px 8px;border-radius:20px;background:#45366e;color:white;font-size:11px;font-style:normal}
+.pg-box.is-status{flex:none;padding:5px 12px;border:0;border-radius:99px;background:#fff1bf;color:#60470e;font-weight:500}
+.pg-state{margin:0 0 12px;color:#555369}
+.pg-state.is-done{color:#05574f;font-weight:650}
+.pg-nav{display:flex;gap:8px}
+#practice-guide-open{position:absolute;right:12px;top:12px;z-index:2;cursor:pointer;font:inherit;font-size:13px;border:0;border-radius:99px;padding:7px 14px;background:#fff1bf;color:#60470e;box-shadow:0 4px 16px #201a3e30}
+#practice-guide-open[hidden]{display:none}
+.practice-ring{position:fixed;z-index:60;box-sizing:border-box;pointer-events:none;border-radius:14px;outline:3px solid #e9a400;outline-offset:3px;animation:practice-ring 1.4s ease-in-out infinite}
+.practice-ring[hidden]{display:none}
+@keyframes practice-ring{50%{outline-offset:7px;outline-color:#e9a40066}}
+@media(prefers-reduced-motion:reduce){.practice-ring{animation:none}}
 @media(max-width:760px){
+ .lab-main{flex-direction:column}
+ #practice-guide{order:-1;flex:none;max-height:38dvh;padding:12px 16px;border-left:0;border-bottom:1px solid #e6e2f2}
+ #practice-guide h2{font-size:17px;margin-bottom:6px}
+ #practice-guide ol{margin-bottom:8px}
+ .pg-example{display:none}
  #editor-tools{gap:4px}
  #editor-tools #status-open{display:none}
  #editor-tools #save{margin-left:auto}
