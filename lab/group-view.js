@@ -17,6 +17,17 @@
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Only the stand-alone practice document supplies this local page adapter.
   const practice = document.querySelector('#practice-sample') ? window.AIWisePractice : null;
+  // WebKit reports an observer loop when the practice toolbar changes its
+  // own width during layout. Coalesce these writes into the next frame.
+  function onResize(update) {
+    if (!practice) return update;
+    let queued = false;
+    return () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; update(); });
+    };
+  }
   const params = practice ? new URLSearchParams('mode=edit&page=c2') : new URL(location.href).searchParams;
   // An address written for the earlier two-group view still opens: it lands on that group with edit mode on.
   const pilot = G.PILOTS[params.get('pilot')] || null;
@@ -592,9 +603,9 @@
     const box = state.box;
     // The practice frame is scriptless. Schedule its layout work in the parent.
     const view = practice ? window : doc.defaultView;
-    new view.ResizeObserver(() => {
+    new view.ResizeObserver(onResize(() => {
       if (host === state.host && !host.hidden) place();
-    }).observe(box);
+    })).observe(box);
     doc.addEventListener('pointerdown', () => { state.held = false; }, true);
     shadow.addEventListener('pointerdown', event => {
       state.held = true;
@@ -845,7 +856,7 @@
     for (const type of ['transitionend', 'animationend']) doc.addEventListener(type, paint, true);
     doc.addEventListener('scroll', event => { if (!host.contains(event.target)) { paint(); track(); } }, true);
     doc.defaultView.addEventListener('resize', again);
-    new view.ResizeObserver(paint).observe(doc.documentElement);
+    new view.ResizeObserver(onResize(paint)).observe(doc.documentElement);
     items().forEach((item, index) => { item.index = index; item.node.setAttribute('data-lab-item', index); });
     state.later = later;
   }
@@ -1293,7 +1304,8 @@
   let aim = null;
   function carry(x, y) { aim = [Math.max(0, Math.min(x, innerWidth)), Math.max(0, Math.min(y, innerHeight))]; turn(sideways(x, y), () => { const [dx, dy] = handle(); settle(x - dx, y - dy); }); }
   if (dock) {
-    pad?.mount(togglePin,moor);
+    const resizeDock = onResize(moor);
+    pad?.mount(togglePin,resizeDock);
     dock.addEventListener('pointerdown', event => {
       if (pad && event.target!==grip) return;
       if (!floating() || !event.isPrimary || event.button !== 0) return;
@@ -1366,11 +1378,11 @@
       // The click that ends a drag comes right after the pointer is let go; only then is the drag forgotten.
       tab.addEventListener('lostpointercapture', () => setTimeout(() => { pull = null; }));
     }
-    new ResizeObserver(moor).observe(dock);
+    new ResizeObserver(resizeDock).observe(dock);
     const banner = $('.lab-banner');
     if (banner) new ResizeObserver(() => {
       if (!pad && docking?.top !== undefined && !upright && !hold) docking.top = roof() + GAP;
-      moor();
+      resizeDock();
     }).observe(banner);
     addEventListener('resize', () => { aim = null; moor(); });
     moor();
