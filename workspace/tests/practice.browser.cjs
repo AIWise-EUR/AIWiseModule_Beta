@@ -86,7 +86,7 @@ const {start,server}=require('./editor-targets.browser.cjs');
    assert.equal(await first.innerText(),'Ask first');
    await page.locator('.pg-state.is-done').waitFor();
    await click('#pg-next');
-   await click('#lab-undo');await ready();
+   await click('#pg-try');await ready();
    assert.equal(await first.innerText(),'Start with a question');
    await page.locator('.pg-state.is-done').waitFor();
    await click('#pg-back');
@@ -114,7 +114,28 @@ const {start,server}=require('./editor-targets.browser.cjs');
    assert.equal(await second.evaluate(()=>document.querySelector('#lab-frame').contentDocument.querySelector('.fn-card-title').innerText),original);
    await second.click('#pad-versions');await second.click('#layout-open');
    assert.match(await second.innerText('#entries'),/No practice saves/);
+   // Walk the guide out of order too. A skipped prerequisite must give feedback.
+   const next=()=>second.click('#pg-next');
+   const attempt=()=>second.click('#pg-try');
+   await second.click('#dismiss');
+   await next();await attempt();
+   assert.match(await second.innerText('.pg-state'),/Make a change first/);
+   for(const action of ['copy','later','hide']){
+    await next();
+    if(action==='later')await second.click('.pg-example .is-new');
+    else await attempt();
+    await second.locator('#lab-actions [data-level="unit"][data-act="'+action+'"]:enabled').waitFor();
+    assert.equal(await second.evaluate(()=>AIWiseLab.state.ops.length),0);
+   }
+   await next();await attempt();
+   assert.equal(await second.getAttribute('#show-edits','aria-checked'),'true');
+   for(const title of ['Simulate team save','Page layout','Final review']){
+    await next();await attempt();
+    assert.equal(await second.innerText('#heading'),title);
+    await second.click('#dismiss');
+   }
    await second.close();
+   console.log('PASS guide actions for all nine steps without automatic deletion, saving or approval');
    await first.click();await act('copy');
    await closePopup();
    assert.equal(await frame.locator('.fn-card').count(),4);

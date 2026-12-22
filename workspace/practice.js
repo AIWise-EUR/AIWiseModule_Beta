@@ -160,8 +160,8 @@
   const inFrame=selector=>frame.contentDocument?.querySelector(selector);
   const seen=el=>el?.getBoundingClientRect().width?el:null;
   const expanded=selector=>document.querySelector(selector)?.getAttribute('aria-expanded')==='true';
-  const act=name=>seen(document.querySelector('.lab-actions [data-act="'+name+'"][data-level="unit"]'));
-  const card=()=>inFrame('.fn-card:not([data-lab-off])');
+  const act=name=>seen(document.querySelector('.lab-actions [data-act="'+name+'"][data-level="unit"]:enabled'));
+  const card=()=>inFrame('.fn-card:not([data-lab-off]):not([data-lab-off] *)');
   const sampleTitle=()=>card()?.querySelector('.fn-card-title')||inFrame('h2[data-lab-item]');
   const manage=name=>!hub.picked()?card():expanded('.lab-tools [data-actions]')?act(name):seen(document.querySelector('.lab-tools [data-actions]'));
   const box=(text,kind='')=>'<span class="pg-box '+kind+'">'+text+'</span>';
@@ -197,17 +197,18 @@
   ];
   const finished=new Set();
   let at=0, guiding=true;
+  const stepHint=()=>state.editing&&steps[at].key==='words'?'Type in the selected field.':'';
   function mark(){
     const ok=finished.has(steps[at].key), last=at===steps.length-1;
     const start=guide.querySelector('#pg-try');
     const ready=!!state.model&&!frame.hasAttribute('data-loading');
     if(start){
-      start.disabled=!ready||!sampleTitle();
+      start.disabled=!ready;
       start.textContent=!ready?'Loading sample…':'Try it on the sample';
       guide.querySelector('.pg-example').disabled=start.disabled;
     }
     guide.querySelector('.pg-state').textContent=ok?(last?'Done. That was the last one.':'Done.'):
-      start?(state.editing?'Type in the selected field.':''):'Follow the highlight on the sample.';
+      stepHint();
     guide.querySelector('.pg-state').classList.toggle('is-done',ok);
     guide.querySelector('#pg-next').classList.toggle('primary',ok&&!last);
   }
@@ -219,10 +220,8 @@
     guide.innerHTML='<button type="button" id="pg-hide" aria-label="Hide guide">×</button>'
       +'<p class="pg-count">'+(at+1)+' of '+steps.length+'</p><h2>'+step.title+'</h2>'
       +'<ol>'+step.how.map(text=>'<li>'+text+'</li>').join('')+'</ol>'
-      +(step.key==='words'
-        ? '<button type="button" id="pg-try" class="primary">Try it on the sample</button>'
-          +'<button type="button" class="pg-example" aria-label="Edit the highlighted sample title">'+example+'</button>'
-        : '<div class="pg-example">'+example+'</div>')
+      +'<button type="button" id="pg-try" class="primary">Try it on the sample</button>'
+      +'<button type="button" class="pg-example" aria-label="Try: '+step.title+'">'+example+'</button>'
       +'<p class="pg-state" role="status"></p>'
       +'<div class="pg-nav"><button type="button" id="pg-back"'+(at?'':' disabled')+'>Back</button>'
       +'<button type="button" id="pg-next"'+(at<steps.length-1?'':' disabled')+'>Next</button></div>';
@@ -236,23 +235,56 @@
   }
   // Open the same real input as a double-click. Keep focus in the user's
   // click handler so a touch keyboard can open without a second tap.
+  function hint(text){
+    guide.querySelector('.pg-state').textContent=text;
+  }
   function tryTitle(){
     const node=sampleTitle();
     const item=hub.items().find(part=>part.node===node);
-    if(!item||frame.hasAttribute('data-loading'))return;
-    if(state.mode!=='edit')lab.setMode('edit');
+    if(!item)return hint('Reset the sample to bring the titles back.');
     node.scrollIntoView({block:'center',behavior:'instant'});
     if(!state.editing||hub.picked()!==item)hub.select(item.index,true);
     const input=state.box.querySelector('[data-current] textarea');
     input?.focus({preventScroll:true});
     input?.select();
   }
+  // Both entry points use the existing editor commands. Destructive actions
+  // and team simulations always stop at the menu or confirmation.
+  function tryStep(){
+    if(!state.model||frame.hasAttribute('data-loading'))return;
+    const key=steps[at].key;
+    if(lab.actions.open)lab.actions.toggle(false);
+    if(state.mode!=='edit')lab.setMode('edit');
+    if(key==='words')return tryTitle();
+    if(state.editing)hub.close(false);
+    if(key==='undo'){
+      if(by('lab-undo').disabled)return hint('Make a change first. Go back to edit a title.');
+      return by('lab-undo').click();
+    }
+    if(key==='restore')return history();
+    if(key==='save'||key==='review')return by(key).click();
+    if(key==='show')return toggle.click();
+    const current=hub.picked()?.node.closest('.fn-card');
+    const target=current&&!current.closest('[data-lab-off]')?current:card();
+    const item=target&&hub.items().find(part=>target.contains(part.node)&&part.node.getBoundingClientRect().width);
+    if(!item)return hint('No visible cards. Undo the last change or reset the sample.');
+    target.scrollIntoView({block:'center',behavior:'instant'});
+    hub.select(item.index);
+    const opener=key==='add'?by('pad-add'):document.querySelector('.lab-tools [data-actions]');
+    opener?.click();
+    const unit=document.querySelector('#lab-actions [data-target="unit"]');
+    if(!unit)return hint('You need two cards. Undo the last change or reset the sample.');
+    unit.click();
+    const action=key==='add'?act('copy'):key==='off'?act('hide'):act('later')||act('earlier');
+    if(action)action.focus({preventScroll:true});
+    else hint('Undo the last change or reset the sample to try again.');
+  }
   for(const event of ['loading','page','select'])lab.on(event,mark);
   guide.onclick=e=>{
     const id=e.target.closest('button')?.id;
-    if(id==='pg-try'||e.target.closest('button.pg-example')){tryTitle();return}
+    if(id==='pg-try'||e.target.closest('button.pg-example')){tryStep();return}
     if(id==='pg-hide'){guiding=false;paint();reopen.focus()}
-    else if(id==='pg-back'||id==='pg-next'){at+=id==='pg-next'?1:-1;paint();guide.querySelector('#'+id).focus()}
+    else if(id==='pg-back'||id==='pg-next'){if(lab.actions.open)lab.actions.toggle(false);at+=id==='pg-next'?1:-1;paint();guide.querySelector('#'+id).focus()}
   };
   reopen.onclick=()=>{guiding=true;paint();guide.querySelector('#pg-hide').focus()};
   by('lab-undo').addEventListener('click',()=>done('undo'));
