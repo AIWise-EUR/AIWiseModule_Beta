@@ -25,9 +25,13 @@
 #practice-guide button:disabled{opacity:.4;cursor:default}
 #practice-guide button.primary{background:#242137;color:white}
 #practice-guide #pg-hide{position:absolute;right:14px;top:14px;padding:2px 10px}
-.pg-count,.pg-example p{margin:0;font-size:12px;color:#6b6880}
+.pg-count,.pg-example .pg-caption{display:block;margin:0;font-size:12px;color:#6b6880}
+#practice-guide #pg-try{width:100%;margin-bottom:12px;font-weight:600}
+#practice-guide button.pg-example{width:100%;text-align:left;border-radius:14px;padding:12px}
+#practice-guide button.pg-example:hover:enabled{box-shadow:0 0 0 2px #29766c}
+.pg-state:empty{display:none}
 .pg-example{margin:0 0 16px;padding:12px;border-radius:14px;background:white}
-.pg-example p+.pg-row{margin:4px 0 10px}
+.pg-example .pg-caption+.pg-row{margin:4px 0 10px}
 .pg-example .pg-row:last-child{margin-bottom:0}
 .pg-row{display:flex;gap:6px}
 .pg-box{position:relative;flex:0 0 46px;box-sizing:border-box;padding:9px 6px;border:1px solid #d4e3df;border-top:2px solid #29766c;border-radius:8px;background:white;color:#10383b;font-size:12px;font-weight:650;text-align:center}

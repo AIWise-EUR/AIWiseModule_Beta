@@ -74,7 +74,11 @@
     const place = history.pending; history.pending = null;
     const after = snapshot();
     if (JSON.stringify(after.ops) !== JSON.stringify(history.current.ops)) {
-      history.past.push({before: history.current, after, place});
+      // In the sample, Undo should reverse the whole title typed into one
+      // field, as shown in the guide. Never retain a detached field in history.
+      const last = history.past.at(-1);
+      if (place.typing && place.typing === last?.place.typing) last.after = after;
+      else history.past.push({before: history.current, after, place});
       history.current = after; history.future = [];
     }
     historyControls();
@@ -666,7 +670,9 @@
         item.live[at].nodeValue = was.match(/^\s*/)[0] + event.target.value + was.match(/\s*$/)[0];
       }
       if (item === picked()) state.box.querySelector('[data-reset]').hidden = !changed(item);
-      remember(item); window.AIWiseKeys?.typed(item); fit(event.target); paint(); place();
+      remember(item);
+      if (practice && history.pending) history.pending.typing = event.target.practiceTyping ??= {};
+      window.AIWiseKeys?.typed(item); fit(event.target); paint(); place();
     });
     // The words selected in a wording box: what Emphasis and Link apply to.
     const selected = event => {

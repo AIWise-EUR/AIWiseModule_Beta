@@ -9,7 +9,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 
 | Step | State |
 | --- | --- |
-| Practice Mode | Standalone sample in a separate tab. Team saves and final review are simulated in memory. |
+| Practice Mode | Standalone sample with direct editing from the first guide step. Team saves and final review are simulated in memory. |
 | Control pad | One screen-centered row aligned with the header controls or at the bottom, one column at either side. Versions opens wording or layout. |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
@@ -1074,3 +1074,8 @@ Log 2026-12-21 — Practice Mode guide (Claude, asked by the owner: show what ea
 - A ring (`.practice-ring`, `pointer-events:none`) stands on the next thing to press and moves on as the author goes: the card, then Add, then “Add another card after it”. A new target is scrolled into view once; the ring hides while a dialog is open, when its target is covered, and when the guide is hidden.
 - A step is marked “Done.” when it is done on the sample while it is the step shown: words, add, move and off are read from `state.ops` on the `edits` event; undo from the Undo button; Show edits, Team save, restore and Final review from the practice actions themselves (`done('…')`). Next and Back always work; nothing has to be done to go on.
 - Nothing is stored: Reset or a refresh starts the guide again. The shared editor files are not touched. Cache labels: `practice.css?v=3`, `practice.js?v=3`. Test: `workspace/tests/practice-guide.test.cjs`. No SQL.
+
+Log 2026-12-22 — The first practice step opens the highlighted title with
+the shared editor. Disable its buttons until the sample is ready. Check
+immediate keyboard input, Escape and Undo without programmatic field filling.
+Only the practice page groups typing into one undo step per open text field.

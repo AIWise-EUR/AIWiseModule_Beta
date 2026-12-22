@@ -162,12 +162,13 @@
   const expanded=selector=>document.querySelector(selector)?.getAttribute('aria-expanded')==='true';
   const act=name=>seen(document.querySelector('.lab-actions [data-act="'+name+'"][data-level="unit"]'));
   const card=()=>inFrame('.fn-card:not([data-lab-off])');
+  const sampleTitle=()=>card()?.querySelector('.fn-card-title')||inFrame('h2[data-lab-item]');
   const manage=name=>!hub.picked()?card():expanded('.lab-tools [data-actions]')?act(name):seen(document.querySelector('.lab-tools [data-actions]'));
   const box=(text,kind='')=>'<span class="pg-box '+kind+'">'+text+'</span>';
   const line=(...boxes)=>'<span class="pg-row">'+boxes.join('')+'</span>';
   const steps=[
-    {key:'words',title:'Change the wording',how:['Double-click a title.','Type the new wording.','Press Esc to close the window.'],
-      target:()=>state.editing?null:inFrame('.fn-card-title'),
+    {key:'words',title:'Change the wording',how:['Press “Try it on the sample” or double-click the highlighted title.','Type a new title, such as “Ask first”.','Press Esc or × to close.'],
+      target:()=>state.editing?null:sampleTitle(),
       example:[line(box('Start with a question','is-wide')),line(box('Ask first','is-wide is-new'))]},
     {key:'undo',title:'Undo a change',how:['Press ↶ in the controls.','↷ brings the change back.'],
       target:()=>by('lab-undo'),
@@ -198,7 +199,15 @@
   let at=0, guiding=true;
   function mark(){
     const ok=finished.has(steps[at].key), last=at===steps.length-1;
-    guide.querySelector('.pg-state').textContent=!ok?'Try it on the sample.':last?'Done. That was the last one.':'Done.';
+    const start=guide.querySelector('#pg-try');
+    const ready=!!state.model&&!frame.hasAttribute('data-loading');
+    if(start){
+      start.disabled=!ready||!sampleTitle();
+      start.textContent=!ready?'Loading sample…':'Try it on the sample';
+      guide.querySelector('.pg-example').disabled=start.disabled;
+    }
+    guide.querySelector('.pg-state').textContent=ok?(last?'Done. That was the last one.':'Done.'):
+      start?(state.editing?'Type in the selected field.':''):'Follow the highlight on the sample.';
     guide.querySelector('.pg-state').classList.toggle('is-done',ok);
     guide.querySelector('#pg-next').classList.toggle('primary',ok&&!last);
   }
@@ -206,10 +215,14 @@
     const step=steps[at];
     guide.hidden=!guiding;
     reopen.hidden=guiding;
+    const example=step.example.map((html,i)=>'<span class="pg-caption">'+(step.example.length>1?i?'After':'Before':'Result')+'</span>'+html).join('');
     guide.innerHTML='<button type="button" id="pg-hide" aria-label="Hide guide">×</button>'
       +'<p class="pg-count">'+(at+1)+' of '+steps.length+'</p><h2>'+step.title+'</h2>'
       +'<ol>'+step.how.map(text=>'<li>'+text+'</li>').join('')+'</ol>'
-      +'<div class="pg-example">'+step.example.map((html,i)=>'<p>'+(step.example.length>1?i?'After':'Before':'Result')+'</p>'+html).join('')+'</div>'
+      +(step.key==='words'
+        ? '<button type="button" id="pg-try" class="primary">Try it on the sample</button>'
+          +'<button type="button" class="pg-example" aria-label="Edit the highlighted sample title">'+example+'</button>'
+        : '<div class="pg-example">'+example+'</div>')
       +'<p class="pg-state" role="status"></p>'
       +'<div class="pg-nav"><button type="button" id="pg-back"'+(at?'':' disabled')+'>Back</button>'
       +'<button type="button" id="pg-next"'+(at<steps.length-1?'':' disabled')+'>Next</button></div>';
@@ -221,8 +234,23 @@
     finished.add(key);
     mark();
   }
+  // Open the same real input as a double-click. Keep focus in the user's
+  // click handler so a touch keyboard can open without a second tap.
+  function tryTitle(){
+    const node=sampleTitle();
+    const item=hub.items().find(part=>part.node===node);
+    if(!item||frame.hasAttribute('data-loading'))return;
+    if(state.mode!=='edit')lab.setMode('edit');
+    node.scrollIntoView({block:'center',behavior:'instant'});
+    if(!state.editing||hub.picked()!==item)hub.select(item.index,true);
+    const input=state.box.querySelector('[data-current] textarea');
+    input?.focus({preventScroll:true});
+    input?.select();
+  }
+  for(const event of ['loading','page','select'])lab.on(event,mark);
   guide.onclick=e=>{
     const id=e.target.closest('button')?.id;
+    if(id==='pg-try'||e.target.closest('button.pg-example')){tryTitle();return}
     if(id==='pg-hide'){guiding=false;paint();reopen.focus()}
     else if(id==='pg-back'||id==='pg-next'){at+=id==='pg-next'?1:-1;paint();guide.querySelector('#'+id).focus()}
   };
@@ -241,7 +269,10 @@
     requestAnimationFrame(point);
     const step=steps[at], el=guiding&&state.model&&!dialog.open&&!finished.has(step.key)?step.target():null;
     // A new thing to press is brought into view once: a card further down, a button the controls have scrolled away.
-    if(el!==pointed){pointed=el;el?.scrollIntoView({block:'nearest',inline:'nearest'})}
+    if(el!==pointed){
+      pointed=el;
+      el?.scrollIntoView({block:el.ownerDocument===document?'nearest':'center',inline:'nearest',behavior:'instant'});
+    }
     const r=el?.getBoundingClientRect(), inside=el&&el.ownerDocument!==document, f=inside?frame.getBoundingClientRect():{left:0,top:0};
     const covered=r?.width&&!inside&&!el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
     ring.hidden=!r?.width||covered||(inside&&(r.bottom<0||r.top>f.height));

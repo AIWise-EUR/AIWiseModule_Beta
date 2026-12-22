@@ -79,7 +79,23 @@ const {start,server}=require('./editor-targets.browser.cjs');
   }
   try{
    await page.goto(origin+'/workspace/practice.html?launch=1&course=ignored&page=c3');
-   await ready();
+   // No model wait, explicit focus or fill. A user's first click must take typing.
+   await click('#pg-try');
+   await page.keyboard.type('Ask first');
+   await page.keyboard.press('Escape');
+   assert.equal(await first.innerText(),'Ask first');
+   await page.locator('.pg-state.is-done').waitFor();
+   await click('#pg-next');
+   await click('#lab-undo');await ready();
+   assert.equal(await first.innerText(),'Start with a question');
+   await page.locator('.pg-state.is-done').waitFor();
+   await click('#pg-back');
+   await click('button.pg-example .pg-box.is-new');
+   await page.keyboard.type('Another question');
+   await page.keyboard.press('Escape');
+   assert.equal(await first.innerText(),'Another question');
+   await click('#lab-undo');await ready();
+   console.log('PASS immediate practice typing via guide and example, Escape, completion and undo');
    assert.equal(await page.evaluate(()=>AIWiseLab.state.course),'sample.lesson');
    assert.equal(await page.evaluate(()=>!!(window.AIWiseBackend||window.AIWiseKeys||window.AIWiseWorkspaceRecovery||window.opener)),false);
    // Independently check the sandbox boundary, including failure of a script probe.
@@ -125,6 +141,10 @@ const {start,server}=require('./editor-targets.browser.cjs');
    await page.setViewportSize({width:390,height:800});
    assert.ok(await page.locator('#exit').evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
    assert.ok(await page.locator('#recovery-menu-open').isVisible());
+   await click('#pg-try');
+   await page.keyboard.type('Mobile title');
+   await page.keyboard.press('Escape');
+   assert.equal(await first.innerText(),'Mobile title');
    const previous=denials;
    assert.equal(await page.evaluate(()=>{
      const d=document.querySelector('#lab-frame').contentDocument;
