@@ -36,3 +36,21 @@ jobs:
         run: sh checks/run-editor-data.sh
       - name: Exercise the Editor in Chromium
         run: sh checks/run-editor-browser.sh
+
+  practice-webkit:
+    name: Practice editing in WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exercise sample text editing in WebKit
+        run: |
+          deps="$RUNNER_TEMP/practice-deps"
+          npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+          node "$deps/node_modules/playwright-core/cli.js" install --with-deps webkit
+          PLAYWRIGHT_MODULE="$deps/node_modules/playwright-core" node workspace/tests/practice-input.browser.cjs webkit
