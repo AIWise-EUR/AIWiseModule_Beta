@@ -1,12 +1,19 @@
-// The Practice Mode guide: for each thing the editor does, what to press, what comes of it, and a try on the sample.
+// The New workspace tutorial guide: for each thing the editor does, what to press, what comes of it, and a try on the sample.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 const page=read('practice.html'), code=read('practice.js'), css=read('practice.css');
 
+// Public name and bookmarked path stay consistent at both entry points.
+for(const file of ['index.html','editor.html']){
+  assert.match(read(file),/<a href="practice.html"[^>]*>New workspace tutorial ↗<\/a>/);
+}
+assert.match(page,/<title>New workspace tutorial · AI-Wise Workspace<\/title>/);
+assert.match(page,/<small>New workspace tutorial<\/small>/);
+
 // The guide stands beside the sample, inside the same row, and can be brought back after hiding.
-assert.match(page,/<iframe id="lab-frame"[^>]*><\/iframe>\s*<aside id="practice-guide" aria-label="Practice guide"><\/aside>\s*<button type="button" id="practice-guide-open" hidden>Guide<\/button>/);
+assert.match(page,/<iframe id="lab-frame"[^>]*><\/iframe>\s*<aside id="practice-guide" aria-label="New workspace tutorial"><\/aside>\s*<button type="button" id="practice-guide-open" hidden>Guide<\/button>/);
 assert.match(css,/#practice-guide\{[^}]*flex:0 0 300px/);
 assert.match(css,/#practice-guide\[hidden\]\{display:none\}/);
 

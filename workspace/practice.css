@@ -60,5 +60,5 @@
  #editor-tools #status-open{display:none}
  #editor-tools #save{margin-left:auto}
  #editor-tools button{font-size:12px;padding:4px 5px}
- #editor-tools #recovery-menu-open{font-size:12px;white-space:normal;max-width:56px;margin:0 2px}
+ #editor-tools #recovery-menu-open{font-size:12px;white-space:normal;max-width:100px;line-height:1.25;margin:0 2px}
 }

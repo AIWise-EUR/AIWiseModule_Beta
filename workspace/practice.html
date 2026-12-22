@@ -5,18 +5,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Practice Mode · AI-Wise Workspace</title>
+<title>New workspace tutorial · AI-Wise Workspace</title>
 <link rel="stylesheet" href="../lab/group-view.css?v=lab-38">
 <link rel="stylesheet" href="recovery-session.css?v=recovery-2">
 <link rel="stylesheet" href="editor-shell.css?v=compact-home-1">
 <link rel="stylesheet" href="version-cards.css?v=direct-2">
 <link rel="stylesheet" href="control-pad.css?v=4">
-<link rel="stylesheet" href="practice.css?v=4">
+<link rel="stylesheet" href="practice.css?v=5">
 </head>
 <body data-mode="edit">
 <header class="lab-banner workspace-recovery">
  <div id="editor-tools">
-  <strong id="recovery-menu-open">Practice Mode</strong>
+  <strong id="recovery-menu-open">New workspace tutorial</strong>
   <span id="status-open" role="status">Sample only</span>
   <button id="save">Team save</button><button id="review">Final review</button>
   <button id="reset">Reset</button><button id="exit">Exit</button>
@@ -38,20 +38,20 @@
 <div id="edit-options">
 <button type="button" class="lab-switch" id="show-edits" role="switch" aria-checked="false"><span class="lab-switch-track" aria-hidden="true"></span>Show edits</button>
 <button type="button" id="layout-open" title="Save or compare layouts, labels and examples for this page" disabled>Versions · Page layout</button>
-<button type="button" id="ai-fill" title="Discard practice edits">Reset practice</button>
+<button type="button" id="ai-fill" title="Discard practice edits">Reset tutorial</button>
 </div>
 <section id="block-key" hidden></section>
 </div>
 <button type="button" id="lab-tab" class="lab-tab" hidden>Show controls</button>
 <main class="lab-main">
  <aside class="lab-side" id="lab-side" aria-label="Side menu" hidden></aside>
- <iframe id="lab-frame" sandbox="allow-same-origin" title="Practice sample" data-loading></iframe>
- <aside id="practice-guide" aria-label="Practice guide"></aside>
+ <iframe id="lab-frame" sandbox="allow-same-origin" title="Tutorial sample" data-loading></iframe>
+ <aside id="practice-guide" aria-label="New workspace tutorial"></aside>
  <button type="button" id="practice-guide-open" hidden>Guide</button>
 </main>
 <dialog id="practice-dialog" aria-labelledby="heading">
  <button id="dismiss" aria-label="Close">×</button>
- <small>Practice Mode</small><h2 id="heading"></h2>
+ <small>New workspace tutorial</small><h2 id="heading"></h2>
  <p id="note"></p><div id="entries"></div>
 </dialog>
 <template id="practice-sample">
@@ -91,6 +91,6 @@ h3{font-size:22px;letter-spacing:-.02em}
 <script src="../lab/actions.js?v=practice-2"></script>
 <script src="../lab/options.js?v=lab-4"></script>
 <script src="../lab/side-area.js?v=practice-2"></script>
-<script src="practice.js?v=4"></script>
+<script src="practice.js?v=5"></script>
 </body>
 </html>

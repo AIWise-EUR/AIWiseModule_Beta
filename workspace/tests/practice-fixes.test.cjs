@@ -1,4 +1,4 @@
-// Static checks for the Practice Mode fixes of 2026-12-21 (Claude). The browser run is Codex's practice.browser.cjs.
+// Static checks for the New workspace tutorial fixes of 2026-12-21 (Claude). The browser run is Codex's practice.browser.cjs.
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const read=path=>readFileSync(path,'utf8');
@@ -13,5 +13,5 @@ assert.match(script,/lab\.session\.restore\(structuredClone\(version\.sample\),t
 assert.match(script,/toggle\.onclick=\(\)=>show\(!showing\)/);
 assert.doesNotMatch(script,/Practice edits','All changes/);
 // The changed files reach browsers that cached the first release.
-for(const name of ['group-view.js?v=practice-4','actions.js?v=practice-2','side-area.js?v=practice-2','practice.js?v=4','practice.css?v=4'])assert.ok(page.includes(name),name);
+for(const name of ['group-view.js?v=practice-4','actions.js?v=practice-2','side-area.js?v=practice-2','practice.js?v=5','practice.css?v=5'])assert.ok(page.includes(name),name);
 console.log('PASS practice fixes');

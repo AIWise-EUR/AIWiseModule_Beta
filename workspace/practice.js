@@ -126,13 +126,13 @@
     summary();
     if(lab.changes().length)primary('Simulate approval',()=>{
       done('review');
-      open('Practice complete','Nothing was published. Continue editing or exit to discard the sample.');
+      open('Tutorial complete','Nothing was published. Continue editing or exit to discard the sample.');
       primary('Continue editing',()=>dialog.close());
     });
   };
   function discard(exit){
-    open(exit?'Exit practice?':'Reset practice?','All sample edits and practice versions will be discarded. Your project stays unchanged.');
-    primary(exit?'Exit practice':'Reset sample',()=>{
+    open(exit?'Exit tutorial?':'Reset tutorial?','All sample edits and practice versions will be discarded. Your project stays unchanged.');
+    primary(exit?'Exit tutorial':'Reset sample',()=>{
       if(!exit)return location.reload();
       // The app normally opens in a new tab. Direct visits may disallow window.close().
       window.close();
@@ -193,7 +193,7 @@
       example:[line(box('Restored Version 1','is-status'))]},
     {key:'review',title:'Send for final review',how:['Press Final review.','Press “Simulate approval”.'],
       target:()=>by('review'),
-      example:[line(box('Practice complete','is-status'))]}
+      example:[line(box('Tutorial complete','is-status'))]}
   ];
   const finished=new Set();
   let at=0, guiding=true;
