@@ -9,7 +9,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 
 | Step | State |
 | --- | --- |
-| Practice Mode | Each guide example opens its practice action on the sample. Team saves and final review are simulated in memory. |
+| Practice Mode | Each guide example opens its practice action on the sample. WebKit and Chromium check live editing. Team saves and final review are simulated in memory. |
 | Control pad | One screen-centered row aligned with the header controls or at the bottom, one column at either side. Versions opens wording or layout. |
 | Preserve starting point | Complete: GitHub annotated tag and verified full local Git bundle |
 | Name | AI-Wise Workspace for the whole; the place where Beta is previewed and commented on is **AI-Wise Preview** (owner, 2026-12-11: “그건 프리뷰로 해줘”), where the first renaming had given it the Workspace's own name |
@@ -1080,3 +1080,9 @@ the shared editor. Disable its buttons until the sample is ready. Check
 immediate keyboard input, Escape and Undo without programmatic field filling.
 Only the practice page groups typing into one undo step per open text field.
 The nine guide examples and Try buttons open the matching action. Destructive steps require a separate choice.
+
+Log 2026-12-22 — In WebKit the sample sandbox also blocked the editor’s own
+input and click handlers. Keep the sample script-free via a restrictive child
+content security policy. Only use the fixed template in practice-data.js.
+The parent still denies network connections. Check typed title and body,
+close, undo and reopen in both engines and verify script blocking in Chromium.

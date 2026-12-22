@@ -13,6 +13,14 @@
     });
   }
   const slots = Object.fromEntries(catalog(sample.content).map(b=>[b.path,b.fields]));
-  window.AIWisePractice = {source:'<!doctype html><html lang="en"><body>'+sample.innerHTML+'</body></html>',
+  // WebKit also suppresses parent-installed DOM listeners when the frame
+  // sandbox disables scripts. Enforce a script-free sample via its own CSP
+  // instead. Keep form submissions, popups and top navigation sandboxed.
+  // Only this trusted, fixed template may be used as the source.
+  const source = `<!doctype html><html lang="en"><head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+    </head><body>${sample.innerHTML}</body></html>`;
+  document.querySelector('#lab-frame').sandbox.add('allow-scripts');
+  window.AIWisePractice = {source,
     catalog,inputs:[registry,{c2:{slots}}]};
 })();

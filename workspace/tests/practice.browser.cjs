@@ -28,12 +28,10 @@ const {start,server}=require('./editor-targets.browser.cjs');
   });
   // A clean second practice session must not see another tab's mock saves.
   const second=await context.newPage();
-  const blocked="Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.";
-  let denials=0;
+  let testingPolicy=false;
   function inspect(m){
    if(m.type()!=='error')return;
-   // Chromium also reports browser automation injected into a scriptless frame.
-   if(m.text()===blocked){denials++;return}
+   if(testingPolicy && /Content Security Policy/i.test(m.text()))return;
    console.log(m.text());errors.push(m.text());
   }
   second.on('console',inspect);
@@ -99,7 +97,7 @@ const {start,server}=require('./editor-targets.browser.cjs');
    assert.equal(await page.evaluate(()=>AIWiseLab.state.course),'sample.lesson');
    assert.equal(await page.evaluate(()=>!!(window.AIWiseBackend||window.AIWiseKeys||window.AIWiseWorkspaceRecovery||window.opener)),false);
    // Independently check the sandbox boundary, including failure of a script probe.
-   assert.equal(await page.locator('#lab-frame').getAttribute('sandbox'),'allow-same-origin');
+   assert.deepEqual(await page.locator('#lab-frame').evaluate(el=>[...el.sandbox].sort()),['allow-same-origin','allow-scripts']);
    assert.equal(await page.evaluate(()=>{
      const d=document.querySelector('#lab-frame').contentDocument;
      return d.scripts.length;
@@ -166,17 +164,24 @@ const {start,server}=require('./editor-targets.browser.cjs');
    await page.keyboard.type('Mobile title');
    await page.keyboard.press('Escape');
    assert.equal(await first.innerText(),'Mobile title');
-   const previous=denials;
-   assert.equal(await page.evaluate(()=>{
+   testingPolicy=true;
+   const rejected=await page.evaluate(async()=>{
      const d=document.querySelector('#lab-frame').contentDocument;
-     const script=d.createElement('script');
-     script.textContent='document.body.dataset.executed="true"';
-     d.body.append(script);
-     return d.body.dataset.executed;
-   }),undefined);
-   await page.waitForTimeout(100);
-   assert.ok(denials>previous,'Chromium must enforce the scriptless frame');
-   console.log('PASS sample sandbox denied execution. Total sandbox denials:',denials);
+     const blocked=[];
+     d.addEventListener('securitypolicyviolation',e=>{
+       if(e.effectiveDirective.startsWith('script-src'))blocked.push(e.blockedURI);
+     });
+     const inline=d.createElement('script'),external=d.createElement('script');
+     inline.textContent='document.body.dataset.executed="true"';
+     external.src='/practice-probe.js';
+     d.body.append(inline,external);
+     await new Promise(resolve=>setTimeout(resolve,200));
+     return {blocked,executed:!!d.body.dataset.executed};
+   });
+   testingPolicy=false;
+   assert.equal(rejected.executed,false);
+   assert.ok(rejected.blocked.includes('inline') && rejected.blocked.some(url=>url.endsWith('/practice-probe.js')),JSON.stringify(rejected));
+   console.log('PASS sample policy blocked inline and same-origin scripts');
    await click('#exit');await button('Exit practice');
    if(!page.isClosed())await Promise.race([page.waitForEvent('close'),page.waitForURL('**/practice-ended.html')]).catch(e=>{if(!page.isClosed())throw e});
    assert.deepEqual(await snapshot(),before);

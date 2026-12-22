@@ -11,7 +11,7 @@ const driver=require(process.env.PLAYWRIGHT_MODULE||'playwright')[engine];
   page.setDefaultTimeout(8000);
   const errors=[],requests=[];
   page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
-  page.on('console',m=>{if(m.type()==='error'&&errors.length<3)console.log(m.text().slice(0,160))});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))});
   await page.route('**/*',route=>{
    const req=route.request(), url=new URL(req.url());
    if(req.method()==='GET'&&url.origin===origin&&/\.(css|js|html)$/.test(url.pathname))return route.continue();
@@ -53,6 +53,17 @@ const driver=require(process.env.PLAYWRIGHT_MODULE||'playwright')[engine];
    assert.ok(data.done);
   }
   assert.ok(live.open&&!after.open);
+  assert.deepEqual(errors,[]);
+  await page.click('#lab-undo');
+  await page.waitForFunction(()=>!document.querySelector('#lab-frame').hasAttribute('data-loading'));
+  const undone=await read();
+  assert.equal(undone.title,'sample');
+  assert.equal(undone.body,'Write down what you want to learn before asking for suggestions.');
+  const title=page.frameLocator('#lab-frame').locator('.fn-card-title').first();
+  await title.dblclick();
+  assert.ok((await read()).open);
+  await page.keyboard.press('Escape');
+  assert.equal((await read()).open,false);
   assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
   console.log('PASS '+engine+' practice title and body update live and survive closing');
  }finally{await browser.close()}
