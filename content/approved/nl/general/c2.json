@@ -1,27 +1,77 @@
 {
   "schema": 1,
-  "sequence": 90,
+  "sequence": 93,
   "course": "general",
   "chapter": "c2",
   "locale": "nl",
-  "submission_id": "121ec1e7-3223-40e2-8d3b-e5c067e69f56",
+  "submission_id": "a37c628c-85e8-42a3-8286-f81ee5030a7b",
   "source_release": null,
-  "approved_at": "2026-12-17T04:00:17.120797+00:00",
+  "approved_at": "2026-12-23T18:25:23.21529+00:00",
   "slots": {
+    "_studio": {
+      "boxes": [
+        {
+          "id": "box-fd9c585e-8c73-4ca3-b393-383a4fe5b947",
+          "size": 0,
+          "slot": "c2.examples",
+          "align": "left",
+          "anchor": 0,
+          "family": "box-4d99e321-117e-4569-8afe-41a1eaeb5aac",
+          "fields": [
+            [
+              {
+                "text": "Wat het model niet weet"
+              }
+            ],
+            [
+              {
+                "text": "Alles wat je niet hebt verteld: dat je denk dat het artikel je argument ondersteunt, dat je zelf al heb gedacht aan het belang van vroegtijdige signalering en ondersteuning op scholen, en dat je nog niet weet hoe je deze verbinding kunt uitwerken tot een sterk argument."
+              }
+            ]
+          ],
+          "example": 0,
+          "template": "text"
+        },
+        {
+          "id": "box-5fc65a7e-977d-468d-abdd-cf535fb75875",
+          "size": 0,
+          "slot": "c2.examples",
+          "align": "left",
+          "anchor": 0,
+          "family": "box-4d99e321-117e-4569-8afe-41a1eaeb5aac",
+          "fields": [
+            [
+              {
+                "text": "Wat het model niet weet"
+              }
+            ],
+            [
+              {
+                "text": "Alles wat je niet hebt verteld: dat je docent moeilijke vragen stelt, dat antwoordopties vaak sterk op elkaar lijken en dat precieze kennis van definities nodig is om het juiste antwoord te kunnen kiezen. "
+              }
+            ]
+          ],
+          "example": 1,
+          "template": "text"
+        }
+      ],
+      "formats": [],
+      "version": 1
+    },
     "c2.examples": [
       {
-        "title": "Twee bronnen vergelijken",
-        "typing": "Vergelijk deze verslagen.",
-        "thinking": "Beide verslagen noemen ruimere openingstijden. Ik wil weten of studenten daar gebruik van maakten.",
-        "processing": "De vraag is breed. Een vergelijking van openingstijden kan het aantal bezoekers buiten beschouwing laten.",
-        "typing_note": "Met twee fragmenten uit de verslagen"
+        "title": "Een artikel koppelen aan een argument in een wetenschappelijk essay",
+        "typing": "\"Hoe kan ik dit artikel gebruiken om mijn stelling in mijn wetenschappelijk essay te onderbouwen?\"",
+        "thinking": "Ik wil dit artikel gebruiken in mijn wetenschappelijk essay, omdat ik denk dat het mijn stelling ondersteunt, maar ik weet niet goed hoe ik die verbinding moet leggen. Mijn stelling is dat scholen een grotere rol zouden moeten spelen bij het voorkomen van kindermishandeling. Op basis van de bevindingen denk ik dat het artikel een argument zou kunnen ondersteunen over het belang van vroegtijdige signalering en ondersteuning op scholen, maar ik weet niet goed how ik dit idee kan uitwerken tot een sterk argument.",
+        "processing": "De volledige tekst van beide artikelen wordt verwerkt. De belangrijkste bevindingen, theoretische concepten en conclusies worden allemaal geëxtraheerd. Het statistisch meest waarschijnlijke \"behulpzame\" antwoordpatroon voor \"hoe kan ik dit artikel gebruiken om mijn stelling te onderbouwen?\" wordt geactiveerd. → Genereer een uitgebreid antwoord met verschillende mogelijke manieren om de bevindingen van het artikel te vertalen naar een argument:relevante bevindingen,verbanden tussen het bewijs en de stelling, theoretische verklaringen en mogelijke manieren om het artikel in het essay te verwerken. Presenteer deze als opties. Klink zelfverzekerd en grondig.",
+        "typing_note": "[uploadt twee PDF's]"
       },
       {
-        "title": "Een korte presentatie voorbereiden",
-        "typing": "Maak hier dia’s van.",
-        "thinking": "Ik heb twee minuten om één opvallend resultaat aan eerstejaars uit te leggen.",
-        "processing": "Het model kan de aantekeningen per onderwerp indelen. De tijdslimiet, doelgroep en prioriteit ontbreken.",
-        "typing_note": "Met een pagina aantekeningen"
+        "title": "Oefenvragen maken",
+        "typing": "\"Maak wat meerkeuzevragen over hoofdstuk 4.\"",
+        "thinking": "Mijn tentamen is volgende week en ik wil mezelf testen op hoofdstuk 4. De docent schrijft altijd lastige meerkeuzevragen waarbij twee antwoordopties bijna hetzelfde lijken en je de exacte definitie moet kennen om ze van elkaar te onderscheiden. Ik heb vragen nodig op dat niveau, niet de makkelijke waarbij je door uitsluiting kunt raden.",
+        "processing": "De volledige hoofdstuktekst wordt verwerkt. Kernbegrippen, definities en verbanden worden geïdentificeerd. \"Meerkeuzevraag\" activeert een standaardtype: één juist antwoord, drie afleiders, gemiddelde moeilijkheidsgraad, gericht op reproductie. → Genereer vragen die het hoofdstuk gelijkmatig dekken, maak afleiders geloofwaardig maar duidelijk te onderscheiden van het juiste antwoord.",
+        "typing_note": "[plakt tekst van hoofdstuk 4]"
       }
     ],
     "c2.sat_example": {
