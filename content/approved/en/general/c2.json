@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "sequence": 94,
+  "course": "general",
+  "chapter": "c2",
+  "locale": "en",
+  "submission_id": "cecea3da-2736-494b-accd-fbfea2741ba0",
+  "source_release": null,
+  "approved_at": "2026-12-23T18:25:23.21529+00:00",
+  "slots": {
+    "_studio": {
+      "boxes": [
+        {
+          "id": "box-fd9c585e-8c73-4ca3-b393-383a4fe5b947",
+          "size": 0,
+          "slot": "c2.examples",
+          "align": "left",
+          "anchor": 0,
+          "family": "box-4d99e321-117e-4569-8afe-41a1eaeb5aac",
+          "fields": [
+            [
+              {
+                "text": ""
+              }
+            ],
+            [
+              {
+                "text": ""
+              }
+            ]
+          ],
+          "example": 0,
+          "template": "text"
+        },
+        {
+          "id": "box-5fc65a7e-977d-468d-abdd-cf535fb75875",
+          "size": 0,
+          "slot": "c2.examples",
+          "align": "left",
+          "anchor": 0,
+          "family": "box-4d99e321-117e-4569-8afe-41a1eaeb5aac",
+          "fields": [
+            [
+              {
+                "text": ""
+              }
+            ],
+            [
+              {
+                "text": ""
+              }
+            ]
+          ],
+          "example": 1,
+          "template": "text"
+        }
+      ],
+      "formats": [],
+      "version": 1
+    },
+    "c2.examples": [
+      {
+        "title": "Comparing two sources",
+        "typing": "Compare these reports.",
+        "thinking": "Both reports mention longer opening hours. I need to know whether students actually used them.",
+        "processing": "The prompt asks for a broad comparison. A summary of opening hours could miss the question about attendance.",
+        "typing_note": "With two report excerpts attached"
+      },
+      {
+        "title": "Preparing a short talk",
+        "typing": "Make slides from these notes.",
+        "thinking": "I have two minutes to explain one surprising result to first-year students.",
+        "processing": "The model can group the notes by topic. It has no time limit, audience or priority to guide the selection.",
+        "typing_note": "With a page of notes"
+      }
+    ],
+    "c2.sat_example": {
+      "note": "I check the final claim against the original report.",
+      "phases": [
+        {
+          "label": "Self–AI",
+          "steps": [
+            {
+              "name": "Choose",
+              "text": "I pick one finding and draft an explanation.",
+              "actor": "self"
+            },
+            {
+              "name": "Suggest",
+              "text": "The model suggests two ways to introduce it.",
+              "actor": "ai"
+            },
+            {
+              "name": "Check",
+              "text": "I reject an opening that overstates the result.",
+              "actor": "self"
+            },
+            {
+              "name": "Revise",
+              "text": "The model offers a shorter opening using my wording.",
+              "actor": "ai"
+            }
+          ]
+        },
+        {
+          "label": "Self–Team",
+          "steps": [
+            {
+              "name": "Test",
+              "text": "A classmate listens and points out an unfamiliar term.",
+              "actor": "team"
+            },
+            {
+              "name": "Revise",
+              "text": "I replace the term with an example and time the talk.",
+              "actor": "self"
+            },
+            {
+              "name": "Review",
+              "text": "My classmate repeats the main point in their own words.",
+              "actor": "team"
+            },
+            {
+              "name": "Decide",
+              "text": "I keep the example and cut one detail to stay within two minutes.",
+              "actor": "self"
+            }
+          ]
+        }
+      ]
+    },
+    "c2.sat_example_title": "Planning a two-minute talk"
+  },
+  "structure_only": true,
+  "layout_review_required": true
+}
