@@ -1,182 +1,205 @@
 {
   "schema": 1,
-  "sequence": 91,
+  "sequence": 102,
   "course": "general",
   "chapter": "c3",
   "locale": "nl",
-  "submission_id": "dbdc58e3-f442-49ac-9858-60c1984da1b4",
-  "source_release": null,
-  "approved_at": "2026-12-17T04:00:49.564361+00:00",
+  "submission_id": "f4218c86-34b3-4529-b16a-099dd1bcdc49",
+  "source_release": "2aac8f1c-7bc5-46fa-8cd7-b3a21c3f50bd",
+  "approved_at": "2026-12-24T01:16:25.735213+00:00",
   "slots": {
     "c3.amd_example": {
-      "intro": "Een studieruimte bleef één vrijdag tot 20 uur open. Het logboek vermeldt 32 bezoeken. Dit zijn drie uitspraken uit een AI-samenvatting.",
+      "intro": "Een student vroeg AI om het hoofdargument uit elk van de drie artikelen te halen. AI presenteerde de volgende drie hoofdargumenten:  ",
       "items": [
         {
           "tag": "adopt",
-          "text": "De ruimte sloot die vrijdag om 20 uur.",
-          "reason": "De tijd klopt met het logboek."
+          "text": "Artikel A: \"Ondersteunende relaties tussen leerkrachten en leerlingen hangen samen met een betere sociaal-emotionele ontwikkeling van kinderen\"",
+          "reason": "Komt overeen met het hoofdargument van het oorspronkelijke artikel. Bruikbaar als startpunt voor het structureren van bewijs voor en tegen mijn stelling. "
         },
         {
           "tag": "modify",
-          "text": "Er kwamen 32 studenten.",
-          "reason": "Vervang studenten door bezoeken. Eén persoon kan twee keer komen."
+          "text": "Artikel B: \"Ouderbetrokkenheid op scholen leidt tot betere onderwijsresultaten\"",
+          "reason": "De richting klopt, maar AI heeft en positieve samenhang weergegeven als een causaal verband. Aangepast naar “positieve samenhang”. Oorspronkelijke artikel opnieuw geraadpleegd. "
         },
         {
           "tag": "discard",
-          "text": "Langer open leidde tot betere cijfers.",
-          "reason": "Het logboek bevat geen cijfers over prestaties."
+          "text": "Artikel C: \"Scholen zouden verplichte opvoedingsprogramma's voor ouders moeten invoeren\"",
+          "reason": "Ik vroeg om het hoofdargument van het artikel, niet om implicaties. Deze aanbeveling geeft de centrale claim van het artikel niet weer. Verwijderd. Registratie: “AI is buiten de reikwijdte van de opdracht getreden door implicaties toe te voegen.” "
         }
       ],
-      "title": "Een samenvatting controleren"
+      "title": "UITGEWERKT VOORBEELD – Hoofdargumenten identificeren"
     },
     "c3.full_example": [
       {
-        "tag": "role",
+        "tag": "rol",
         "lines": [
-          "Je bent een medestudent die feedback geeft."
+          "Jij bent een assistent voor academische schrijven",
+          "voor een eerstejaarsstudent pedagogische wetenschappen."
         ]
       },
       {
-        "tag": "task",
+        "tag": "taak",
         "lines": [
-          "Controleer een samenvatting aan de hand van mijn notities."
+          "Haal het hoofdargument uit elk van de",
+          "volgende drie wetenschappelijke artikelen. Richt je op",
+          "de centrale claim van de auteurs, niet op secundaire punten",
+          "of praktische implicaties."
         ]
       },
       {
         "tag": "context",
         "lines": [
-          "De notities gaan over een studieruimte.",
-          "Logboek: vrijdag, open tot 20 uur, 32 bezoeken.",
-          "Samenvatting: vrijdag kwamen 32 studenten."
+          "Ik schrijf een wetenschappelijk essay voor mijn vak",
+          "\"Inleiding in opvoeding en onderwijs\". ",
+          "Ik heb alle drie de artikelen gelezen. Ik bevind me momenteel ",
+          "in de fase van het ordenen van mijn bronnen voordat",
+          "ik een overzicht opstel. "
         ]
       },
       {
-        "tag": "constraints",
+        "tag": "randvoorwaarden",
         "lines": [
-          "Gebruik alleen mijn notities.",
-          "Geef aan waar bewijs ontbreekt."
+          "Vat niet elk artikel afzonderlijk samen. ",
+          "Baseer je antwoord uitsluitend op het bewijs",
+          "dat in elk artikel word gepresenteerd.",
+          "Voeg geen interpretaties of praktische",
+          "implicaties toe."
         ]
       },
       {
-        "tag": "steps",
+        "tag": "stappen",
         "lines": [
-          "Noteer elke bewering.",
-          "Zoek de bijbehorende notitie.",
-          "Stel een correctie voor."
+          "1. Lees de drie samenvattingen die ik hieronder aanlever. ",
+          "2. Identificeer het hoofdargument van de auteurs in elk",
+          "   artikel.",
+          "3. Formuleer elk hoofdargument helder en beknopt."
         ]
       },
       {
-        "tag": "examples",
+        "tag": "outputformaat",
         "lines": [
-          "Notitie: 32 bezoeken.",
-          "Bewering: 32 personen.",
-          "Correctie: 32 bezoeken."
+          "Genummerde lijst, één artikel per onderdeel.",
+          "Geef voor elk artikel het hoofdargument",
+          "in één of twee zinnen weer.",
+          ""
         ]
       },
       {
-        "tag": "output_format",
+        "tag": "voorbeelden",
         "lines": [
-          "Bewering | Bewijs | Correctie"
+          "Voorbeeld themaformaat:  ",
+          "Artikel A: Ondersteunende relaties tussen lerrkrachten en leerlingen hangen samen met een",
+          "betere sociaal-emotionele ontwikkeling van kinderen.\""
         ]
       }
     ],
-    "c3.critique.read": "De samenvatting zegt dat er meer studenten kwamen.",
-    "c3.critique.decide": "Behoud de nieuwe openingstijden en schrap de uitspraak over groei.",
-    "c3.critique.verify": "Slechts één verslag noemt een aantal.",
+    "c3.critique.read": "Een student vroeg: \"Haal het belangrijkste argument uit elk van deze drie artikelen.\" AI leverde drie alinea's op. Observatie: AI identificeerde voor elk artikel één hoofdargument en presenteerde de uitkomst in alineavorm.",
+    "c3.critique.decide": "Het hoofdargument van artikel A is bruikbaar als uitgangspunt. Het hoofdargument van artikel B moet worden aangepast. De implicaties van artikel C worden verwijderd – mogelijk kan ik daarna een nieuwe prompt gebruiken nadat ik het oorspronkelijke artikel heb gecontroleerd. ",
+    "c3.critique.verify": "Controle van artikel A: AI heeft het hoofdargument correct geïdentificeerd, maar ook een secundair argument toegevoegd. Controle van artikel B: AI heeft de oorspronkelijke claim gegeneraliseerd. Controle van artikel C: AI heeft op basis van de bevindingen \"implicaties\" gegeven in plaats van het hoofdargument te formuleren. De sectie \"implicaties\" behandelt een deel waar ik nog niet aan toe ben. ",
     "c3.techniques.role": {
-      "bad": "Wees een expert.",
-      "good": "Lees als eerstejaarsstudent. Welke term heeft uitleg nodig?"
+      "bad": "\"Controleer mijn zoekopdracht voor wetenschappelijke artikelen\"",
+      "good": "\"Jij bent een zoekstrategie-adviseur voor academische databases. Beoordeel de zoekopdracht voor wetenschappelijke artikelen met Booleaanse operatoren die ik heb geschreven. Als er logische fouten in zitten, los ze dan niet direct op – stel mij vragen over wat er misging.\""
     },
-    "c3.critique.question": "Betekent langer open ook meer bezoekers?",
-    "c3.full_example_title": "Een samenvatting controleren met een bezoekerslogboek",
+    "c3.critique.question": "Zijn dit daadwerkelijk de hoofdargumenten van de artikelen, of heeft AI gegeneraliseerd? Heeft AI de hoofdargumenten van de auteurs correct onderscheiden van de secundaire punten? Het argument van artikel B klinkt sterker dan ik me herinner – is dat daadwerkelijk wat de auteurs hebben geconcludeerd? Ik vroeg alleen om de belangrijkste argumenten, maar AI voegde \"implicaties\" toe – valt dat buiten de gevraagde reikwijdte? ",
+    "c3.full_example_title": "Volledig uitgewerkt voorbeeld — Artikelen koppelen aan een stelling",
     "c3.techniques.few_shot": {
-      "good": "Volg dit patroon. “Open tot 20 uur” → openingstijden. “32 bezoeken” → bezoek. Deel nu “Op zondag open” in."
+      "good": "\"Vat het kernargument van elk artikel samen in één zin, zoals dit: \nSmith (2022): Ondersteunde relaties tussen leerkrachten en leerlingen kunnen de negatieve invloed van risicofactoren binnen het gezin op de sociaal-emotionele ontwikkeling van kinderen verminderen.\nDoe hetzelfde voor de overige drie artikelen.\""
     },
     "c3.template_compare.md": [
       {
         "lines": [
-          "Je bent een medestudent die feedback geeft."
+          "Jij bent een assistent voor academisch schrijven."
         ],
-        "heading": "Role"
+        "heading": "Rol"
       },
       {
         "lines": [
-          "Controleer een samenvatting aan de hand van mijn notities."
+          "Haal het hoofdargument uit elk van",
+          "deze drie artikelen."
         ],
-        "heading": "Task"
+        "heading": "Taak"
       },
       {
         "lines": [
-          "De notities gaan over een studieruimte.",
-          "Logboek: vrijdag, open tot 20 uur, 32 bezoeken.",
-          "Samenvatting: vrijdag kwamen 32 studenten."
+          "Ik schrijf een wetenschappelijk essay voor",
+          "\"Inleiding in opvoeding en onderwijs\"."
         ],
         "heading": "Context"
       },
       {
         "lines": [
-          "Gebruik alleen mijn notities.",
-          "Geef aan waar bewijs ontbreekt."
+          "- Vat niet elk artikel afzonderlijk samen",
+          "- Baseer je antwoord uitsluitend op het bewijs dat in",
+          "  elk artikel wordt gepresenteerd",
+          "- Voeg geen interpretaties of praktische",
+          "  implicaties toe"
         ],
-        "heading": "Constraints"
+        "heading": "Randvoorwaarden"
       },
       {
         "lines": [
-          "Geef één rij per bewering."
+          "Genummerde lijst, één artikelper onderdeel. ",
+          "Geef voor elk artikel het hoofdargument",
+          "in één of twee zinnen weer."
         ],
-        "heading": "Output Format"
+        "heading": "Outputformaat"
       }
     ],
     "c3.template_compare.xml": [
       {
-        "tag": "role",
+        "tag": "rol",
         "lines": [
-          "Je bent een medestudent die feedback geeft."
+          "Jij bent een assistent voor academisch schrijven."
         ]
       },
       {
-        "tag": "task",
+        "tag": "taak",
         "lines": [
-          "Controleer een samenvatting aan de hand van mijn notities."
+          "Haal het hoofdargument uit elk van",
+          "deze drie artikelen."
         ]
       },
       {
         "tag": "context",
         "lines": [
-          "De notities gaan over een studieruimte.",
-          "Logboek: vrijdag, open tot 20 uur, 32 bezoeken.",
-          "Samenvatting: vrijdag kwamen 32 studenten."
+          "Ik schrijf een wetenschappelijk essay voor",
+          "\"Inleiding in opvoeding en onderwijs\"."
         ]
       },
       {
-        "tag": "constraints",
+        "tag": "randvoorwaarden",
         "lines": [
-          "Gebruik alleen mijn notities.",
-          "Geef aan waar bewijs ontbreekt."
+          "Vat niet elk artikel afzonderlijk samen.",
+          "Baseer je antwoord uitsluitend op het bewijs dat in",
+          "elk artikel wordt gepresenteerd.",
+          "Voeg geen interpretaties of praktische",
+          "implicaties toe."
         ]
       },
       {
-        "tag": "output_format",
+        "tag": "outputformaat",
         "lines": [
-          "Geef één rij per bewering."
+          "Genummerde lijst, één artikelper onderdeel.",
+          "Geef voor elk artikel het hoofdargument",
+          "in één of twee zinnen weer."
         ]
       }
     ],
     "c3.techniques.output_format": {
-      "bad": "Toon de resultaten.",
-      "good": "Maak een tabel met verslag, datum en aantal bezoekers. Schrijf onbekend als een aantal ontbreekt."
+      "bad": "\"Vergelijk deze drie artikelen\"",
+      "good": "\"Maak een vergelijkingstabel voor deze drie artikelen. Kolommen: auteur/jaar, onderzoeksvraag, methode, belangrijkste bevindingen, beperkingen. Eén zin per cel.\""
     },
     "c3.techniques.chain_of_thought": {
-      "bad": "Welk verslag is beter?",
-      "good": "Welk verslag onderbouwt een uitspraak over bezoek? Citeer het bewijs en leg de beperkingen uit."
+      "bad": "\"Zijn de conclusies van deze twee artikelen tegenstrijdig?\"",
+      "good": "\"Bepaal of de conclusies van deze twee artikelen elkaar tegenspreken. Vat eerst het kernargument van elk artikel samen. Vergelijk vervolgens waar ze overlappen en waar ze verschillen. Leg ten slotte stap voor stap uit of het verschil een echte tegenstrijdigheid is, of een verschil in reikwijdte of voorwaarden.\""
     },
     "c3.techniques.clear_instruction": {
-      "bad": "Vat dit samen.",
-      "good": "Geef per fragment het aantal bezoekers en citeer de bijbehorende zin."
+      "bad": "\"Vat dit artikel samen\"",
+      "good": "\"Vat het hoofdargument en de onderzoeksmethodologie van dit artikel samen in telkens twee zinnen. Dit is voor een presentatie in een bacheloropleiding pedagogie.\""
     },
     "c3.techniques.task_decomposition": {
-      "bad": "Vergelijk de verslagen.",
-      "good": "Bepaal de datums, koppel de meetwaarden en benoem verschillen in eenheden."
+      "bad": "\"Maak een overzicht voor mijn wetenschappelijk essay\"",
+      "good": "Stap 1: \"Haal het belangrijkste argument uit elk van deze drie artikelen\" → Stap 2: \"Vergelijk de belangrijkste argumenten en breng de overeenkomsten en verschillen tussen de artikelen in kaart\" → Stap 3: \"Stel mogelijke manieren voor om deze artikelen te structureren op basis van hun belangrijkste argumenten\""
     }
   }
 }
