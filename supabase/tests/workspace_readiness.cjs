@@ -31,7 +31,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  for(const f of migrations.filter(f=>f>repair))await db.exec(fs.readFileSync(path.join(dir,f),'utf8'));
  const general=JSON.parse(fs.readFileSync(path.join(root,'course-specific/general/general.json')));
  await db.exec('reset role');
- await db.exec(fs.readFileSync(path.join(dir,'20261214000000_general_orientation.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(dir,'20261224000000_general_ped_sources.sql'),'utf8'));
  const seeds=await owner("select chapter,locale,slots,workspace_valid_content(slots,slots) valid from workspace_content_sources where course='general'");
  assert.equal(seeds.length,4);
  for(const row of seeds){

@@ -157,7 +157,7 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 | # | Step | State | Notes |
 |---|---|---|---|
-| General | AI Orientation | deployed to Beta | [General setup](../supabase/GENERAL_ORIENTATION_SETUP.md) |
+| General | AI Orientation | Independent lobby, PED chapter content in English and Dutch | [General setup](../supabase/GENERAL_ORIENTATION_SETUP.md) |
 | 1 | Registry | on `development` | |
 | 2 | Content scopes | live | SQL applied by the owner on 2026-10-04 |
 | 3 | Workspace, loaders, functions | live; in regular use | approvals have been committed by the publisher bot under the new scope ids since 2026-10-05 |
@@ -205,6 +205,8 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
   Supabase safeguards. After each owner action, confirm in the workspace as well.
 
 ## Log
+
+- 2026-12-24 (Codex) Aligned General C2 and C3 source examples with the approved PED copies in both languages. C1 stays shared. The General lobby and course identity stay independent.
 
 - **2026-12-22** (Codex) Open New workspace tutorial from Home or the editor Tools menu. Existing links still work.
 
