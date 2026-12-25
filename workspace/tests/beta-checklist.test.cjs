@@ -19,3 +19,15 @@ test('preview queue navigates in place and protects unfinished feedback',async()
 test('stale preview content cannot reappear as reviewable after a filter change',async()=>{
  const f=fixture({mount:{initialData:{fingerprint:'older',changes:[],checks:[]},onOpen:()=>{}}});await settle();assert.match(f.document.querySelector('[data-check-message]').textContent,/Reopen this preview/);const filter=f.document.querySelector('select');filter.value='all';filter.onchange();assert.equal(f.document.querySelector('[data-check-item]'),null);assert.equal(f.document.querySelector('[data-check-next]').hidden,true);f.dispose();
 });
+test('wide review groups changes by page and one button checks every pending item on that page',async()=>{
+ const f=fixture({current:true,mount:{wide:true,pageName:c=>'Page '+c}});f.data.changes.push({course:'common',chapter:'c2',locale:'en',key:'c2.b',kind:'changed',before:'One',after:'Two'});await settle();
+ const chunks=[...f.document.querySelectorAll('.beta-chunk')];assert.equal(chunks.length,2);assert.match(chunks[0].querySelector('h3').textContent,/Page c1/);
+ assert.equal(chunks[0].dataset.done,'true');assert.equal(chunks[0].querySelector('.beta-chunk-rows').hidden,true);assert.equal(chunks[0].querySelector('[data-chunk-check]'),null);
+ assert.equal(chunks[1].querySelectorAll('.beta-chunk-row').length,2);assert.match(chunks[1].querySelector('[data-chunk-check]').textContent,/Mark 2 as reviewed/);assert.equal(f.document.querySelector('script'),null);
+ chunks[1].querySelector('[data-chunk-check]').click();for(let i=0;i<8;i++)await settle();
+ const writes=f.calls.filter(c=>c.name==='workspace_check_beta_draft_item');assert.deepEqual(writes.map(c=>c.args.p_key),['c2.examples','c2.b']);assert.deepEqual(writes.map(c=>c.args.p_locale),['nl','en']);assert.ok(writes.every(c=>c.args.p_reviewed===true&&c.args.p_fingerprint==='current-copy'));
+ f.document.querySelector('[data-chunk-toggle]').click();assert.equal(f.document.querySelector('.beta-chunk-rows').hidden,false);f.dispose();
+});
+test('wide review writes nothing while unfinished feedback blocks review',async()=>{
+ const f=fixture({current:true,mount:{wide:true,canAct:()=>false}});await settle();f.document.querySelector('[data-chunk-check]').click();f.document.querySelector('[data-check-all]').click();await settle();assert.equal(f.calls.filter(c=>c.name==='workspace_check_beta_draft_item').length,0);f.dispose();
+});

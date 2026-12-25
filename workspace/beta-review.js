@@ -220,9 +220,30 @@
       const publish=modal.querySelector('a[href="#beta/current?publish=1"]');
       queue.hidden=false;
       if(publish)publish.hidden=true;
+      // The panel is 350px wide; the sheet shows every change open, before beside after.
+      const sheetButton=document.createElement('button');sheetButton.type='button';sheetButton.className='button primary';sheetButton.dataset.reviewSheet='';sheetButton.textContent='Review changes';
+      modal.querySelector('.beta-preview-actions').prepend(sheetButton);
+      sheetButton.onclick=()=>{
+        if(dirty()||s.busy){status(s,'Post or cancel your draft before reviewing changes.',true);return;}
+        const d=document.createElement('dialog');d.className='br-sheet';d.setAttribute('aria-label','Review changes');
+        d.innerHTML='<div class="br-sheet-body" data-sheet></div><div class="br-sheet-foot"><p data-sheet-note></p><button type="button" class="button" data-sheet-close>Back to preview</button><a class="button primary" data-sheet-publish hidden>Publish to students…</a></div>';
+        document.body.append(d);
+        const stop=window.AIWiseBetaChecklist.mount(d.querySelector('[data-sheet]'),null,{wide:true,pageName:c=>pages.find(([v])=>v===(c==='map'?'common/aiwise-c1-anatomy-2d.html':c==='home'?'common/lobby.html':`common/aiwise-${c}-final.html`))?.[1]||c.toUpperCase(),initialData:options.review,canAct:()=>!dirty()&&!s.busy,
+          onOpen:row=>{shut();showChange(row);},afterReview:()=>queue.querySelector('[data-check-refresh]')?.click(),
+          onLoaded(data,p){const a=d.querySelector('[data-sheet-publish]');a.hidden=p.reviewed!==p.total;a.href='#beta/current?publish=1&reviewed='+encodeURIComponent(data.fingerprint);
+            d.querySelector('[data-sheet-note]').textContent=p.reviewed===p.total?'All changes reviewed.':(p.total-p.reviewed)+' left to review.';}});
+        function shut(){s.sheet=null;stop();d.close();d.remove();}
+        s.sheet=shut;
+        d.querySelector('[data-sheet-close]').onclick=()=>{shut();sheetButton.focus();};
+        d.addEventListener('cancel',e=>{e.preventDefault();shut();sheetButton.focus();});
+        d.querySelector('[data-sheet-publish]').onclick=()=>shut();
+        d.showModal();
+      };
       s.checklist=window.AIWiseBetaChecklist.mount(queue,null,{
         initialData:options.review,onOpen:showChange,canAct:()=>!dirty()&&!s.busy,
         onLoaded(data,p){
+          sheetButton.textContent='Review changes · '+p.reviewed+'/'+p.total;
+          sheetButton.classList.toggle('primary',p.reviewed!==p.total);
           if(!publish)return;
           publish.hidden=p.reviewed!==p.total;
           publish.href='#beta/current?publish=1&reviewed='+encodeURIComponent(data.fingerprint);
@@ -264,7 +285,7 @@
     if(initial)s.locale.value=new URL(initial,root).searchParams.get('lang')==='nl'?'nl':'en';
     navigate(s,new URL(initial||((chapter?`common/aiwise-${chapter}-final.html`:'common/lobby.html')+'?course='+s.course.value),root).href);
   }
-  function dispose() {const s=session;session=null;if(!s)return;s.checklist?.();s.updateNav?.dispose();s.history?.dispose();s.request++;s.unsubscribe?.();s.frameAbort?.abort();s.resize?.disconnect();s.mutation?.disconnect();clearTimeout(s.drawTimer);clearTimeout(s.targetTimer);s.modal.close?.();s.modal.remove();}
+  function dispose() {const s=session;session=null;if(!s)return;s.sheet?.();s.checklist?.();s.updateNav?.dispose();s.history?.dispose();s.request++;s.unsubscribe?.();s.frameAbort?.abort();s.resize?.disconnect();s.mutation?.disconnect();clearTimeout(s.drawTimer);clearTimeout(s.targetTimer);s.modal.close?.();s.modal.remove();}
   window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue='';}});
   window.AIWiseBetaReview=Object.freeze({open,dispose,canLeave:()=>{if(session?.busy){status(session,'Saving feedback…');return false;}if(!dirty())return true;discardPrompt(session,true);return false;},pageKey});
 })();

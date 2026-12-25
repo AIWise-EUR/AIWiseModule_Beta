@@ -27,6 +27,7 @@ personal-draft/proposal/administrator-approval demonstration is not the target.
 | Block editing keys, expiry/revocation and recovery as unstarred options | Installed and verified. Two isolated browser profiles tested against disposable PostgreSQL. |
 | Item options, shared stars and cross-language notices | Wording and team layout options installed. Independent stars verified. Unified page versions await owner SQL. Structural publication and cross-language notices remain separate work. |
 | Closing, immutable publication snapshot, archive and summary | Review & publish connects chapter requests, wording selection, Beta review and the existing site-wide release. Verified with disposable data. No student release performed. |
+| Review sheet in AI-Wise Preview | On branch `review-chunks` (2026-12-25), not pushed. “Review changes” opens a wide sheet: changes grouped by page, before beside after, one button checks a page. The side panel is unchanged. No SQL: each item is still checked by its own request. 82 test files pass; walked through in Chrome with sample data, not with a signed-in account. |
 
 ## Restore points
 

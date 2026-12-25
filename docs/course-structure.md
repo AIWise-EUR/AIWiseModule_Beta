@@ -206,6 +206,8 @@ the style of the existing `*_SETUP.md` files, because only the owner can apply i
 
 ## Log
 
+- **2026-12-25** (Claude) In AI-Wise Preview, Review changes opens a wide sheet where changes are grouped by page with before and after side by side. One button marks a page as reviewed, and Publish to students appears there when all are done. On branch `review-chunks`, not pushed.
+
 - 2026-12-24 (Codex) Aligned General C2 and C3 source examples with the approved PED copies in both languages. C1 stays shared. The General lobby and course identity stay independent.
 
 - **2026-12-22** (Codex) Open New workspace tutorial from Home or the editor Tools menu. Existing links still work.
