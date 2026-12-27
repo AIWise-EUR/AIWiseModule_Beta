@@ -5,6 +5,32 @@ them. `development` is the working branch and deploys to the Beta site on every 
 The student site is a separate repository, `AIWise-EUR/AI-Wise`, written by the
 publisher bot.
 
+## First: wording or development?
+
+- **Someone wants different wording on a module page** (a title, a sentence, an example,
+  a translation): follow [docs/ai-guide.md](docs/ai-guide.md) and stop reading here.
+  Wording is changed in the Workspace, not in this repository. **Do not edit, commit or
+  push a file to change wording**, even if you can find the sentence in one. The guide
+  names one exception, a trial on the branch `ai-fill`.
+- **Someone wants the site or the Workspace to work differently** (code, layout, SQL,
+  tests, records): read on.
+- **Not clear which?** Ask.
+
+Why: a team edit is a variation in Supabase, laid over the wording in the page file. An
+edit to the file makes no variation, so there is no name, star or review; variations
+already saved for that text stop matching and are refused; and a push deploys at once,
+while Beta may go on showing the approved wording from Supabase.
+
+These files hold wording. In development work, leave the wording in them as it is:
+
+- `common/lobby.html`, `common/lobby-language.js`, `common/aiwise-c1-final.html`,
+  `common/aiwise-c2-final.html`, `common/aiwise-c3-final.html`
+- `course-specific/*/*.json`
+- `content/approved/`, written by the publisher bot only
+
+If development work cannot avoid changing wording there, or the number or order of the
+text pieces, say so and ask the owner before you push.
+
 ## Layout
 
 - `common/`, `course-specific/`, `pipelines/` — module pages and their loaders
@@ -14,6 +40,7 @@ publisher bot.
 - `content/approved/` — approved content committed by the bot; do not edit by hand
 - `checks/` — test runner and read-only live check
 - `lab/` — prototypes for the Workspace remodel; `lab/group-view.html` is unlinked, saves nothing, and is not part of the student site. Its scripts are shared: `workspace/editor.html` (the new editor, see [docs/workspace-rebuild.md](docs/workspace-rebuild.md)) loads all of them except `together.js`, and `workspace/page-editing.js` loads `lab/group-model.js` when its switch is on. A change in `lab/` changes the editor
+- `tools/ai-dock/` — reads module wording for a member's own AI; changes nothing. See [docs/ai-dock.md](docs/ai-dock.md)
 - `docs/` — working records for larger changes; `docs/ai-guide.md` is for the AI assistants of team members, and its answer format is read by `workspace/ai-dock.js`
 
 ## Before you change anything

@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "AI Dock: reads the wording of the module for a member's own AI",
+  "engines": { "node": ">=20" },
+  "dependencies": { "linkedom": "0.18.12" }
+}
