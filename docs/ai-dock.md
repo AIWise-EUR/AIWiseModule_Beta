@@ -3,8 +3,8 @@
 Working record and handoff between Claude and Codex. Started 2026-12-27.
 Read [Status](#status) and [Who does what](#who-does-what) before you start a step.
 
-**Built so far:** the read command, on the branch `claude/ai-dock-read`, not on
-`development`; and the first version described under [What exists](#what-exists).
+**Built so far:** the read command and the rules for an AI that helps with wording, both
+on `development`; and the first version described under [What exists](#what-exists).
 
 ## The idea
 
@@ -149,12 +149,12 @@ The text format is the one in [ai-guide.md](ai-guide.md#the-answer-format), whic
 | # | Step | State |
 |---|---|---|
 | 1 | Concept, save path, conflict rules, references | Recorded here 2026-12-27; proposed points await the owner |
-| 2 | Read command: same item ids, hashes and wording as the editor | Built 2026-12-27 (Claude) on `claude/ai-dock-read`; not reviewed, not on `development`; [notes](#the-read-command) |
+| 2 | Read command: same item ids, hashes and wording as the editor | On `development` since 2026-12-27 (Claude); not reviewed; [notes](#the-read-command) |
 | 3 | Server: label, allowed calls, refusal of everything else, tests | Not started |
 | 4 | Sign-in: consent page and `login` | Postponed by the owner, 2026-12-27 |
 | 5 | Save command against a disposable database | Not started; needs 2, 3 and 4 |
 | 6 | "AI" label in the variations list and the home feed | Not started; needs 3 |
-| 7 | Guides: split in `AGENTS.md`, permissions in `ai-guide.md`, `CLAUDE.md` | Written 2026-12-27 (Claude) on `claude/ai-dock-guides`; not reviewed, not on `development` |
+| 7 | Guides: split in `AGENTS.md`, permissions in `ai-guide.md`, `CLAUDE.md` | On `development` since 2026-12-27 (Claude); not reviewed |
 | 8 | One block from start to finish with the owner's account | Not started; needs 5 and the owner's SQL |
 
 ## Who does what
@@ -190,7 +190,7 @@ push that line. If a step is already taken, choose another.
 
 ## The read command
 
-`tools/ai-dock/`, on the branch `claude/ai-dock-read`. Once: `npm ci --prefix
+`tools/ai-dock/`. Once: `npm ci --prefix
 tools/ai-dock`. Then `read <page> [language]`, with `--bachelor <id>` for the examples of
 one bachelor, `--find <words>` for one block, and `--json` for ids and hashes.
 
@@ -232,8 +232,6 @@ Both stay as they are. Whether `ai-fill` is retired once saving works is open.
 
 ## Found while preparing this, not fixed
 
-- `ai-guide.md` sends an AI that changes this repository to `AGENTS.md`, and `AGENTS.md`
-  does not say that wording is not to be changed in the page files. Step 7.
 - `supabase/TEAM_ACCESS_SETUP.md` says members cannot edit. `WORDING_SETUP.md` and the save
   function let active members save.
 - `ai-guide.md` has no team rules yet, and little on the teaching aims. The owner supplies
@@ -259,3 +257,4 @@ Both stay as they are. Whether `ai-fill` is retired once saving works is open.
   person pastes the answer into the editor. Tried in the real editor with local data:
   an answer to a block that mixes common and bachelor wording is only accepted when the
   bachelor chosen in the popup is the one given to `read`; the guide says so.
+- 2026-12-27 (Claude) Steps 2 and 7 merged into `development` at the owner's request.
