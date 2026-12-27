@@ -8,7 +8,7 @@ node workspace/tests/dashboard.browser.cjs
 node workspace/tests/editor-structure.browser.cjs
 node workspace/tests/editor-random.browser.cjs
 failed=""
-for suite in editor-targets wording-options workspace-recovery field-editor home-page chapter-options arrangements; do
+for suite in editor-targets wording-options workspace-recovery field-editor home-page chapter-options arrangements ai-dock-read; do
   echo "Editor browser check: $suite"
   node "workspace/tests/$suite.browser.cjs" || failed="$failed $suite"
 done
@@ -16,4 +16,4 @@ if [ -n "$failed" ]; then
   echo "Failed Editor checks:$failed" >&2
   exit 1
 fi
-echo "All twelve Editor browser checks passed."
+echo "All thirteen Editor browser checks passed."

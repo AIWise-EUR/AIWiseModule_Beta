@@ -348,5 +348,5 @@
     box.insertBefore(row, box.querySelector('.save-row'));
   }
   lab()?.on('loading', () => { if (dialog?.open) dialog.close(); });
-  window.AIWiseDock = Object.freeze({mount, question, read, propose, codeOf, fillFile, filled});
+  window.AIWiseDock = Object.freeze({mount, question, read, propose, describe, codeOf, fillFile, filled});
 })();
