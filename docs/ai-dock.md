@@ -151,10 +151,10 @@ The text format is the one in [ai-guide.md](ai-guide.md#the-answer-format), whic
 | 1 | Concept, save path, conflict rules, references | Recorded here 2026-12-27; proposed points await the owner |
 | 2 | Read command: same item ids, hashes and wording as the editor | Built 2026-12-27 (Claude) on `claude/ai-dock-read`; not reviewed, not on `development`; [notes](#the-read-command) |
 | 3 | Server: label, allowed calls, refusal of everything else, tests | Not started |
-| 4 | Sign-in: consent page and `login` | Not started |
+| 4 | Sign-in: consent page and `login` | Postponed by the owner, 2026-12-27 |
 | 5 | Save command against a disposable database | Not started; needs 2, 3 and 4 |
 | 6 | "AI" label in the variations list and the home feed | Not started; needs 3 |
-| 7 | Guides: split in `AGENTS.md`, permissions in `ai-guide.md`, `CLAUDE.md` | Not started |
+| 7 | Guides: split in `AGENTS.md`, permissions in `ai-guide.md`, `CLAUDE.md` | Written 2026-12-27 (Claude) on `claude/ai-dock-guides`; not reviewed, not on `development` |
 | 8 | One block from start to finish with the owner's account | Not started; needs 5 and the owner's SQL |
 
 ## Who does what
@@ -254,3 +254,8 @@ Both stay as they are. Whether `ai-fill` is retired once saving works is open.
   references and a division of work with Codex. No code, SQL or setting changed.
 - 2026-12-27 (Claude) Step 2: the read command, commit `79ef07e` on `claude/ai-dock-read`.
   Saving is not in it. No SQL, function or setting changed.
+- 2026-12-27 (Claude) Step 7: the wording rules, commit `08755e8` on `claude/ai-dock-guides`,
+  which contains `claude/ai-dock-read`. The owner put sign-in off, so until then the
+  person pastes the answer into the editor. Tried in the real editor with local data:
+  an answer to a block that mixes common and bachelor wording is only accepted when the
+  bachelor chosen in the popup is the one given to `read`; the guide says so.
