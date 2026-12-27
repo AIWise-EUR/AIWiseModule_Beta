@@ -798,3 +798,5 @@ unsaid, as far as Claude can see. None of it is decided.
 - 2026-12-17 (Claude) AI Dock: the owner chose copy and paste with a guide for the AI
   (“네, 만들어 주세요”), because the team uses personal ChatGPT plans. Built and, at
   the owner’s word (“네, 배포해 주세요”), put on `development`; see the [rebuild record](workspace-rebuild.md#2026-12-17--ai-dock-first-version-claude).
+- 2026-12-27 (Claude) AI Dock: the owner described the next version, in which a member's
+  own AI saves to the Workspace from its own conversation. See [AI Dock](ai-dock.md).
