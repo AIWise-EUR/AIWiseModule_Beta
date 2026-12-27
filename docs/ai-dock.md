@@ -3,8 +3,8 @@
 Working record and handoff between Claude and Codex. Started 2026-12-27.
 Read [Status](#status) and [Who does what](#who-does-what) before you start a step.
 
-**Nothing on this page is built yet**, except the first version described under
-[What exists](#what-exists).
+**Built so far:** the read command, on the branch `claude/ai-dock-read`, not on
+`development`; and the first version described under [What exists](#what-exists).
 
 ## The idea
 
@@ -133,12 +133,12 @@ So that both can be built at the same time. Change it here first, then in code.
    otherwise `{"agent": "codex"}`. The name of the member comes from the account, as now.
 4. Until the server half exists, the command only reads.
 
-Working names for the command, not final:
+The command, of which only `read` exists; the other names are not final:
 
 ```text
-node tools/ai-dock.mjs login
-node tools/ai-dock.mjs read c2 en            wording now, with numbers
-node tools/ai-dock.mjs save answer.txt       adds new variations
+node tools/ai-dock/cli.cjs read c2 en        wording now, with numbers
+node tools/ai-dock/cli.cjs login
+node tools/ai-dock/cli.cjs save answer.txt   adds new variations
 ```
 
 The text format is the one in [ai-guide.md](ai-guide.md#the-answer-format), which
@@ -149,7 +149,7 @@ The text format is the one in [ai-guide.md](ai-guide.md#the-answer-format), whic
 | # | Step | State |
 |---|---|---|
 | 1 | Concept, save path, conflict rules, references | Recorded here 2026-12-27; proposed points await the owner |
-| 2 | Read command: same item ids, hashes and wording as the editor | Not started |
+| 2 | Read command: same item ids, hashes and wording as the editor | Built 2026-12-27 (Claude) on `claude/ai-dock-read`; not reviewed, not on `development`; [notes](#the-read-command) |
 | 3 | Server: label, allowed calls, refusal of everything else, tests | Not started |
 | 4 | Sign-in: consent page and `login` | Not started |
 | 5 | Save command against a disposable database | Not started; needs 2, 3 and 4 |
@@ -187,6 +187,29 @@ push that line. If a step is already taken, choose another.
   works and every other public function and table refuses. Without `client_id`, all
   behaves as before.
 - **Step 5:** the five conflict cases above are tested, and the key is released after each.
+
+## The read command
+
+`tools/ai-dock/`, on the branch `claude/ai-dock-read`. Once: `npm ci --prefix
+tools/ai-dock`. Then `read <page> [language]`, with `--bachelor <id>` for the examples of
+one bachelor, `--find <words>` for one block, and `--json` for ids and hashes.
+
+- It runs the page's own scripts on the page file in the local copy of the repository, and
+  reads approved wording from Supabase with the public key, as the Beta site does. No
+  sign-in. It sends nothing else and writes nothing.
+- **It does not show variations the team saved but that are not approved.** That needs
+  step 4. Until then an AI may be looking at older wording than the editor shows.
+- Left out: examples and labels the editor opens in a form of their own (C2 cards, S.A.T).
+- An old copy of the repository can give ids that no longer match. `git pull` first.
+- Without a connection it stops. It does not fall back to the copy in `content/approved/`.
+- `workspace/ai-dock.js` exports one more function, `describe`. Nothing else in the editor
+  changed.
+
+Checked: `workspace/tests/ai-dock-read.browser.cjs` opens the real editor in Chrome for 4
+pages, 2 languages and 4 bachelors and compares id, hash, wording and numbering of 4,016
+parts; all equal. With the hash changed on purpose, all 32 fail. It is part of
+`checks/run-editor-browser.sh`. All 83 files of `checks/run-tests.sh` passed. Not checked:
+Windows, a use by Codex, and the other browser checks.
 
 ## References on GitHub
 
@@ -229,3 +252,5 @@ Both stay as they are. Whether `ai-fill` is retired once saving works is open.
 
 - 2026-12-27 (Claude) Recorded the owner's concept, the save path, conflict rules,
   references and a division of work with Codex. No code, SQL or setting changed.
+- 2026-12-27 (Claude) Step 2: the read command, commit `79ef07e` on `claude/ai-dock-read`.
+  Saving is not in it. No SQL, function or setting changed.
